@@ -1,0 +1,519 @@
+#%%
+import numpy as np
+import random
+import pandas as pd
+import time
+from numpy import amin
+from numpy import amax
+from numpy import mean
+from numpy import arange
+from numpy import std
+
+from matplotlib import pyplot
+from matplotlib import pyplot as plt
+
+from sklearn.model_selection import KFold, train_test_split, cross_val_score
+from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score, r2_score, mean_squared_error
+from sklearn.model_selection import GridSearchCV, RandomizedSearchCV
+
+from skopt import BayesSearchCV
+
+from keras.datasets import mnist
+from keras.utils import to_categorical
+from keras.models import Sequential
+from keras.layers import Conv2D, MaxPooling2D, Dense, Dropout, Flatten
+from keras.optimizers import SGD, Adam, Adadelta, RMSprop, Adagrad
+from keras.wrappers.scikit_learn import KerasRegressor
+
+
+
+
+
+
+#%%
+# def assign_hyp(hyp_names, sample):
+
+#   """Assigns the sampled values for each hyperparameter to
+#      a variable with the name of that hyperparameter.
+#   """
+#   for i in range(len(hyp_names)):
+#     globals()[hyp_names[i]] = sample[i]
+   
+
+
+
+
+#%%
+def get_dataset_info(dataset_name):
+  """Clarifies required information
+  about a dataset, such as path, dimensions, etc.
+
+  Args:
+      dataset_name (str): This script has set 13 datasets which are {"Banknote_Authentication",
+      "Balance Scale", "Blood Transformation", "Climate", "Contraceptive Method Choice",
+      "Electricity grid Stability", "Letter Recognition", "Magic Gamma Telescope",
+      "Seeds", "Spambase", "Steel plates faults", "Wall following robot", "Wholesale Customers"}
+
+  """
+  if dataset_name == 'Banknote_Authentication':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00267/data_banknote_authentication.txt'
+    dataset_column_names = ['variance of Wavelet Transformed image', 'skewness of Wavelet Transformed image',
+                         'curtosis of Wavelet Transformed image', 'entropy of image', 'class']
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep = ','
+    target_column_name = ['class']
+    input_dimension = 4
+    output_dimension = 2
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+  
+  elif dataset_name == 'Balance Scale':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data'
+    dataset_column_names = ['class', 'Left-Weight',
+                         'Left-Distance', 'Right-Weight', 'Right-Distance']
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['class']
+    input_dimension = 4
+    output_dimension = 3
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Blood Transformation':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/blood-transfusion/transfusion.data'
+    dataset_column_names = None
+
+    datset_header = 0
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['whether he/she donated blood in March 2007']
+    input_dimension = 4
+    output_dimension = 2
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Climate':
+    dataset_file_path = 'https://datahub.io/machine-learning/climate-model-simulation-crashes/r/climate-model-simulation-crashes.csv'
+    dataset_column_names = None #[str(x) for x in range(20 + 1)]
+
+    datset_header = [0]
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['Class']
+    input_dimension = 18
+    output_dimension = 2
+    drop_column = True
+    redundant_columns = ["V1", 'V2']
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Contraceptive Method Choice':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/cmc/cmc.data'
+    dataset_column_names = ['Wife age','Wife education',
+                        'Husband education','Number of children ever born',
+                        ' Wife religion','Wife now working?',
+                        'Husband occupation','Standard-of-living index',
+                        'Media exposure','class']
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['class']
+    input_dimension = 9
+    output_dimension = 3
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Electricity grid Stability':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv'
+    dataset_column_names = None
+    datset_header = [0]
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep = ','
+    target_column_name = ['stabf']
+    input_dimension = 12
+    output_dimension = 2
+    drop_column = True
+    redundant_columns = ['stab']
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Letter Recognition':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/letter-recognition/letter-recognition.data'
+    dataset_column_names = [str(x) for x in range(16 + 1)]
+
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['0']
+    input_dimension = 16
+    output_dimension = 26
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Magic Gamma Telescope':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/magic/magic04.data'
+    dataset_column_names = [str(x) for x in range(10 + 1)]
+
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['10']
+    input_dimension = 10
+    output_dimension = 2
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Seeds':
+    dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00236/seeds_dataset.txt'
+    dataset_column_names = [str(x) for x in range(7 + 1)]
+
+    datset_header = None
+    dataset_index_col = None
+    skiprows = [7, 35, 60, 68, 106, 135, 169, 170, 172, 201, 203]
+    decimal =  '.'
+    sep= "\t"
+    target_column_name = ['7']
+    input_dimension = 7
+    output_dimension = 3
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Spambase':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/spambase/spambase.data'
+    dataset_column_names = [str(x) for x in range(57 + 1)]
+
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['57']
+    input_dimension = 57
+    output_dimension = 2
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Steel plates faults':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00198/Faults.NNA'
+    dataset_column_names = ['X_Minimum', 'X_Maximum', 'Y_Minimum',
+                        'Y_Maximum', 'Pixels_Areas', 'X_Perimeter',
+                        'Y_Perimeter','Sum_of_Luminosity', 'Minimum_of_Luminosity',
+                        'Maximum_of_Luminosity', 'Length_of_Conveyer', 'TypeOfSteel_A300',
+                        'TypeOfSteel_A400', 'Steel_Plate_Thickness', 'Edges_Index',
+                        'Empty_Index', 'Square_Index','Outside_X_Index',
+                        'Edges_X_Index', 'Edges_Y_Index', 'Outside_Global_Index',
+                        'LogOfAreas', 'Log_X_Index', 'Log_Y_Index', 'Orientation_Index',
+                        'Luminosity_Index', 'SigmoidOfAreas',
+                        'Pastry', 'Z_Scratch', 'K_Scatch', 'Stains',
+                        'Dirtiness', 'Bumps', 'Other_Faults']
+
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= "\t"
+    target_column_name = ['Pastry', 'Z_Scratch', 'K_Scatch', 'Stains', 'Dirtiness',
+                       'Bumps', 'Other_Faults']
+    input_dimension = 27
+    output_dimension = 7
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = False
+  
+  elif dataset_name == 'Wall following robot':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00194/sensor_readings_24.data'
+    dataset_column_names = [str(x) for x in range(24 + 1)]
+
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.' 
+    sep= ","
+    target_column_name = ['24']
+    input_dimension = 24
+    output_dimension = 4
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+
+  elif dataset_name == 'Wholesale Customers':
+    dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
+    dataset_column_names = None
+    datset_header = 0
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep= ","
+    target_column_name = ['Region']
+    input_dimension = 6
+    output_dimension = 3
+    drop_column = True
+    redundant_columns = ['Channel']
+    do_onehot_encoding = True
+
+  return dataset_file_path, dataset_column_names, datset_header, \
+         dataset_index_col, skiprows, decimal, sep, target_column_name, \
+         input_dimension, output_dimension, drop_column, redundant_columns, \
+         do_onehot_encoding
+
+
+
+#%%
+def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
+         dataset_index_col, skiprows, decimal, sep, target_column_name,
+         drop_column, redundant_columns,
+         do_onehot_encoding, test_size, random_state_test_split):
+  """_summary_
+
+  Args:
+      dataset_file_path (url): The link to load the data. Most of the data is from
+                               The university of California at Irwine Machine Learning Repository.
+      dataset_column_names (list of strings or None): It gives you the option to
+                                                      name the columns if they don't have any.
+      datset_header (List of strings or None): It shows if the first row of the data contains headers.
+      dataset_index_col (None or int): Clarifies if the dataset has a column showing the indices of rows.
+      skiprows (None, or list of integers): Drop redundant rows.
+      decimal (comma or period): It clarifies what the original data uses to show decimals
+      sep (, or /): It is used when the data is not in CSV (Comma Seprated Values) format.
+      target_column_name (str): The column or coulumns that contain responses.
+      drop_column (True or False): _description_
+      redundant_columns (List of strings): Removing columns that are not features or they are insignificant features
+      do_onehot_encoding (True or False): If true, the response variable is one-hot coded
+      test_size (float between 0 and 1): The portion of the whole data that is used as the houldout or test.
+      random_state_test_split int): It is used to create pseudorandom numbers for
+                                    splitting the data to training and test set.
+  Returns:
+      _type_: _description_
+  """
+  
+  
+  df = pd.read_csv(dataset_file_path,
+                       header = datset_header, names=dataset_column_names,
+                       index_col=dataset_index_col, decimal = decimal,
+                       skiprows=skiprows, sep=sep)
+  if drop_column == True:
+    for i in redundant_columns:
+      df.drop(i, inplace=True, axis=1)
+
+  index_rox = 0
+  class_to_int = {}
+  for name, group in df.groupby(target_column_name):
+    class_to_int[name] = index_rox
+    index_rox +=1
+  df[target_column_name[0]].replace(class_to_int, inplace=True)
+
+  predictors = list(set(list(df.columns))-set(target_column_name))
+  df[predictors]=(df[predictors] - df[predictors].min())/(df[predictors].max()- df[predictors].min())
+  X = df[predictors].values
+  y = df[target_column_name].values
+
+  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=random_state_test_split)
+  
+  if do_onehot_encoding == True:
+    y_train = to_categorical(y_train)
+    y_test = to_categorical(y_test)
+
+  return X_train, X_test, y_train, y_test
+
+#%%
+def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
+    np.save("Datasets/X_tran&validation_{}.npy".format(dataset_name), X_train)
+    np.save("Datasets/y_tran&validation_{}.npy".format(dataset_name), y_train)
+    np.save("Datasets/X_test_{}.npy".format(dataset_name), X_test)
+    np.save("Datasets/y_test_{}.npy".format(dataset_name), y_test)
+
+
+
+#%%
+def define_DL_model(n_features, input_dimension, activation_first,
+                    neurons, activation,hidden_layers, dropout_rate,
+                    output_dimension, learning_rate, optimizer):
+    
+    DL_Model = Sequential()
+  
+    DL_Model.add(Dense(units=n_features, input_dim=input_dimension, activation=activation_first))
+    for i in range(hidden_layers):
+        DL_Model.add(Dense(units=neurons, activation= activation))
+
+    DL_Model.add(Dropout(dropout_rate))
+
+    DL_Model.add(Dense(output_dimension, activation='softmax'))
+
+    if optimizer == 'Adam':
+        DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+
+    elif optimizer == 'SGD':
+        DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+    elif optimizer == 'Adadelta':
+        DL_Model.compile(optimizer = Adadelta(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+
+    return DL_Model
+
+
+#%%
+def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
+                                  neurons, activation,hidden_layers, dropout_rate,
+                                  output_dimension, learning_rate, optimizer,
+                                  X_train, y_train, epochs, batch_size, random_state, n_folds):
+  
+  model = define_DL_model(n_features, input_dimension, activation_first,
+                    neurons, activation,hidden_layers, dropout_rate,
+                    output_dimension, learning_rate, optimizer)
+  
+  validation_scores, training_scores = list(), list()
+  # prepare cross validation
+  kfold = KFold(n_folds, shuffle=True, random_state=random_state)
+  # enumerate splits
+  for train_ix, test_ix in kfold.split(X_train):
+    # select rows for train and test
+    cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+	# fit model
+    history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
+	# evaluate model
+    _, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
+    print('> %.3f' % (modle_metric * 100.0))
+	# stores scores
+    validation_scores.append(modle_metric)
+    training_scores.append(history)
+  print('Cross-Validation score: validation_accuracy_mean={:7.5f}'.format(np.mean(validation_scores)))
+  return validation_scores, training_scores
+
+
+
+#%%
+# def test_hyperparameters(hidden_layers, batch_size, epochs,
+#                          learning_rate, dropout_rate, neurons_first,
+#                          neurons_hidden, activation_first, activation_hidden,
+#                          optimizer, input_dimension, output_dimension,
+#                          X_train, X_test, y_train, y_test):
+#   """Tests the performance of a set of hyperparameters
+#      and reports the related accuracy.
+
+#   Args:
+#       hidden_layers (int): # of hidden layers ranging from 0 to 10
+#       batch_size (int): In combination with epoch, clarifies how many time the weights are estimated
+#                         Ranges from 32 to 256.
+#       epochs (int): Shows how many time the training set is fed to the model. Usually fixed at 10 or 15.
+#       learning_rate (float): Clarifies how far the model moves from current best weights.
+#                             Ranges from 0.0001 to 0.6.
+#       dropout_rate (float): Shows what portion f data is set to zero to capture outliers.
+#                             Ranges from zeo to 0.5.
+#       neurons_first (int): Neurons on the first layer. Ranges from 50 to 200.
+#       neurons_hidden (int): Neuron in the hidden layers. Ranges from 50 to 100.
+#       activation_first (str): Transformation function on the first layer (Relu, tanh).
+#       activation_hidden (str): Transformation function on the hidden layer (Relu, tanh).
+#       optimizer (str): The optimization algorithm (Adam, SGD, RMSprop, Adadelta).
+#       X_train, X_test, y_train, y_test (ndararay): predectors and responses on the training and test sets.
+
+#   Returns:
+#       str: Accuracy of the DL model with the set of hyperparameters.
+#   """
+  
+#   DL_Model = Sequential()
+  
+#   DL_Model.add(Dense(neurons_first, input_dim=input_dimension, activation=activation_first))
+#   for i in range(hidden_layers):
+#     DL_Model.add(Dense(neurons_hidden, activation= activation_hidden))
+
+#   DL_Model.add(Dropout(dropout_rate))
+
+#   DL_Model.add(Dense(output_dimension, activation='softmax'))
+
+#   if optimizer == "Adam":
+#     DL_Model.compile(optimizer = Adam(lr=learning_rate),
+#                                  loss='categorical_crossentropy', metrics= ['accuracy'])
+
+#   elif optimizer == "SGD":
+#     DL_Model.compile(optimizer = SGD(lr=learning_rate),
+#                                  loss='categorical_crossentropy', metrics= ['accuracy'])
+
+#   elif optimizer == "Adadelta":
+#     DL_Model.compile(optimizer = Adadelta(lr=learning_rate),
+#                                  loss='categorical_crossentropy', metrics= ['accuracy'])
+
+#   elif optimizer == "RMSprop":
+#     DL_Model.compile(optimizer = RMSprop(lr=learning_rate),
+#                                  loss='categorical_crossentropy', metrics= ['accuracy']) 
+  
+#   DL_Model.fit(X_train, y_train, epochs=epochs, batch_size=batch_size, verbose=0)
+  
+#   score, acc = DL_Model.evaluate(X_test, y_test,
+#                             batch_size=batch_size)
+  
+#   return acc
+
+  
+
+#%%
+# def validate_hyperparameters(hidden_layers, batch_size, epochs, learning_rate,
+#                              dropout_rate, neurons_first, neurons_hidden,
+#                              activation_first, activation_hidden, optimizer,
+#                              input_dimension, output_dimension,
+#                              X_train, y_train, n_folds,random_state_validation_split):
+#   """Vlidates the DL model for the set of hyperparameters
+#      by performing k-fold cross-validation
+
+#   Args:
+#       hidden_layers (int): # of hidden layers ranging from 0 to 10
+#       batch_size (int): In combination with epoch, clarifies how many time the weights are estimated
+#                         Ranges from 32 to 256.
+#       epochs (int): Shows how many time the training set is fed to the model. Usually fixed at 10 or 15.
+#       learning_rate (float): Clarifies how far the model moves from current best weights.
+#                             Ranges from 0.0001 to 0.6.
+#       dropout_rate (float): Shows what portion f data is set to zero to capture outliers.
+#                             Ranges from zeo to 0.5.
+#       neurons_first (int): Neurons on the first layer. Ranges from 50 to 200.
+#       neurons_hidden (int): Neuron in the hidden layers. Ranges from 50 to 100.
+#       activation_first (str): Transformation function on the first layer (Relu, tanh).
+#       activation_hidden (str): Transformation function on the hidden layer (Relu, tanh).
+#       optimizer (str): The optimization algorithm (Adam, SGD, RMSprop, Adadelta).
+#       X_train (ndarray): Predictors that are used for training the model and validating hyperparameters
+#       y_train (ndarray): Responses that are used for training the model and validating hyperparameters
+#       n_folds (int greater than 2): The number of folds for k-fold cross-validation
+#       random_state_validation_split (int): It is used to create pseudorandom numbers for partition the data n folds.
+#   """
+#   validation_scores = list()
+#   # prepare cross validation
+#   kfold = KFold(n_folds, shuffle=True, random_state=random_state_validation_split)
+#   # enumerate splits
+#   for train_ix, test_ix in kfold.split(X_train):
+#     # select rows for train and test
+#     cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+# 	# evaluate model
+#     modle_metric = test_hyperparameters(hidden_layers, batch_size, epochs, learning_rate,
+#              dropout_rate, neurons_first, neurons_hidden,
+#               activation_first, activation_hidden, optimizer, 
+#               input_dimension, output_dimension,
+#               cv_trainX, cv_testX, cv_trainY, cv_testY)
+#     # print('> %.3f' % (modle_metric * 100.0))
+# 	# stores scores
+#     validation_scores.append(modle_metric)
+#   return validation_scores, np.mean(validation_scores), np.mean(validation_scores)*n_folds
+
