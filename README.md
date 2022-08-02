@@ -1,1 +1,1 @@
-# DOE paper 
+# First, the design are generated using design_generator.py and are saved in the designs folder.
