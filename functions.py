@@ -217,32 +217,6 @@ def get_dataset_info(dataset_name):
     redundant_columns = []
     do_onehot_encoding = True
 
-  elif dataset_name == 'Steel plates faults':
-    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00198/Faults.NNA'
-    dataset_column_names = ['X_Minimum', 'X_Maximum', 'Y_Minimum',
-                        'Y_Maximum', 'Pixels_Areas', 'X_Perimeter',
-                        'Y_Perimeter','Sum_of_Luminosity', 'Minimum_of_Luminosity',
-                        'Maximum_of_Luminosity', 'Length_of_Conveyer', 'TypeOfSteel_A300',
-                        'TypeOfSteel_A400', 'Steel_Plate_Thickness', 'Edges_Index',
-                        'Empty_Index', 'Square_Index','Outside_X_Index',
-                        'Edges_X_Index', 'Edges_Y_Index', 'Outside_Global_Index',
-                        'LogOfAreas', 'Log_X_Index', 'Log_Y_Index', 'Orientation_Index',
-                        'Luminosity_Index', 'SigmoidOfAreas',
-                        'Pastry', 'Z_Scratch', 'K_Scatch', 'Stains',
-                        'Dirtiness', 'Bumps', 'Other_Faults']
-
-    datset_header = None
-    dataset_index_col = None
-    skiprows = None
-    decimal =  '.'
-    sep= "\t"
-    target_column_name = ['Pastry', 'Z_Scratch', 'K_Scatch', 'Stains', 'Dirtiness',
-                       'Bumps', 'Other_Faults']
-    input_dimension = 27
-    output_dimension = 7
-    drop_column = False
-    redundant_columns = []
-    do_onehot_encoding = False
   
   elif dataset_name == 'Wall following robot':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00194/sensor_readings_24.data'

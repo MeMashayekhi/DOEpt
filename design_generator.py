@@ -154,4 +154,38 @@ full_factorial_design_csv_name = 'designs/full_factorial_design.csv'
 # Convert to CSV and save
 full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
 
+
+
 #%%
+# Generate full factorial design  for the meta-experiment
+# This function generates -1 and 1 which need to be converted to the 
+# levels of hyperparamters
+ff_design = fullfact([15, 4, 2])
+
+# Convert the design to a list object
+full_factorial_design = ff_design.tolist()
+
+
+# Convert -1 and 1 to hyperparameter levels
+for i in range(len(full_factorial_design)):
+    for j in range(len(hyperparamters_dic.keys())):
+        if full_factorial_design[i][j]==0:
+            full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][0]
+        elif full_factorial_design[i][j]==1:
+            if list(hyperparamters_dic.keys())[j] =="hidden_layers" or \
+                list(hyperparamters_dic.keys())[j] =="batch_size" or \
+                    list(hyperparamters_dic.keys())[j] =="neurons" :
+                full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]-1
+            else:
+                full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]
+
+
+# converting the design from a list to a dataframe object 
+#(dataframes are easily converted to csv)
+full_factorial_design_df = pd.DataFrame(full_factorial_design)  
+
+# CSV fil name and path
+full_factorial_design_csv_name = 'designs/full_factorial_design.csv'
+
+# Convert to CSV and save
+full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)

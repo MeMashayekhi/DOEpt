@@ -14,7 +14,7 @@ from keras.layers import MaxPooling2D
 from keras.layers import Dense
 from keras.layers import Dropout
 from keras.layers import Flatten
-from keras.optimizers import SGD, Adam
+from keras.optimizers import SGD, Adam, Adadelta
 from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score
 from sklearn.model_selection import train_test_split
 from keras.utils import to_categorical
@@ -22,11 +22,33 @@ from keras.utils import to_categorical
 
 
 
+
+#%%   Balance Scale (64%-87%)
+
+# dataset_name = 'balance_scale'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data'
+# dataset_column_names = ['class', 'left_weight',
+#                          'left_distance', 'right_weight', 'right_distance']
+# datset_header = None
+# dataset_index_col = None
+# skiprows = None
+# decimal =  '.'
+# sep= ","
+# target_column_name = ['class']
+# input_dimension = 4
+# output_dimension = 3
+# drop_column = False
+# redundant_columns = []
+# do_onehot_encoding = True
+# is_regression = False
+
+
 #%%  Banknote_Authentication (89%-94%)
 
+# dataset_name = 'banknote_authentication'
 # dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00267/data_banknote_authentication.txt'
-# dataset_column_names = ['variance of Wavelet Transformed image', 'skewness of Wavelet Transformed image',
-#                          'curtosis of Wavelet Transformed image', 'entropy of image', 'class']
+# dataset_column_names = ['variance_of_wavelet_transformed_image', 'skewness_of_wavelet_transformed_image',
+#                          'curtosis_of_wavelet_transformed_image', 'entropy_of_image', 'class']
 # datset_header = None
 # dataset_index_col = None
 # skiprows = None
@@ -38,72 +60,13 @@ from keras.utils import to_categorical
 # drop_column = False
 # redundant_columns = []
 # do_onehot_encoding = True
-
-
-
-#%%   Balance Scale (64%-87%)
-
-# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data'
-# dataset_column_names = ['class', 'Left-Weight',
-#                          'Left-Distance', 'Right-Weight', 'Right-Distance']
-# datset_header = None
-# dataset_index_col = None
-# skiprows = None
-# decimal =  '.'
-# sep= ","
-# target_column_name = ['class']
-# input_dimension = 4
-# output_dimension = 3
-# drop_column = False
-# redundant_columns = []
-# do_onehot_encoding = True
-
-
-
-#%%   Contraceptive Method Choice (48%)
-
-# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/cmc/cmc.data'
-# dataset_column_names = ['Wife age','Wife education',
-#                         'Husband education','Number of children ever born',
-#                         ' Wife religion','Wife now working?',
-#                         'Husband occupation','Standard-of-living index',
-#                         'Media exposure','class']
-# datset_header = None
-# dataset_index_col = None
-# skiprows = None
-# decimal =  '.'
-# sep= ","
-# target_column_name = ['class']
-# input_dimension = 9
-# output_dimension = 3
-# drop_column = False
-# redundant_columns = []
-# do_onehot_encoding = True
-
-
-
-
-#%%   Wall following robot (94%)
-
-# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00194/sensor_readings_24.data'
-# dataset_column_names = [str(x) for x in range(24 + 1)]
-
-# datset_header = None
-# dataset_index_col = None
-# skiprows = None
-# decimal =  '.'
-# sep= ","
-# target_column_name = ['24']
-# input_dimension = 24
-# output_dimension = 4
-# drop_column = False
-# redundant_columns = []
-# do_onehot_encoding = True
+# is_regression = False
 
 
 
 #%%   Blood Transformation (75% to 77%)
 
+# dataset_name = 'blood_transformation'
 # dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/blood-transfusion/transfusion.data'
 # dataset_column_names = None
 
@@ -118,11 +81,12 @@ from keras.utils import to_categorical
 # drop_column = False
 # redundant_columns = []
 # do_onehot_encoding = True
-
+# is_regression = False
 
 
 #%%  Climate (91%)
 
+# dataset_name = 'climate'
 # dataset_file_path = 'https://datahub.io/machine-learning/climate-model-simulation-crashes/r/climate-model-simulation-crashes.csv'
 # dataset_column_names = None #[str(x) for x in range(20 + 1)]
 
@@ -137,10 +101,36 @@ from keras.utils import to_categorical
 # drop_column = True
 # redundant_columns = ["V1", 'V2']
 # do_onehot_encoding = True
+# is_regression = False
+
+
+#%%   Contraceptive Method Choice (48%)
+
+# dataset_name = 'contraceptive_method_choice'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/cmc/cmc.data'
+# dataset_column_names = ['wife_age','wife_education',
+#                         'husband_education','number_of_children_ever_born',
+#                         'wife_religion','wife_now_working?',
+#                         'husband_occupation','standard_of_living_index',
+#                         'media_exposure','class']
+# datset_header = None
+# dataset_index_col = None
+# skiprows = None
+# decimal =  '.'
+# sep= ","
+# target_column_name = ['class']
+# input_dimension = 9
+# output_dimension = 3
+# drop_column = False
+# redundant_columns = []
+# do_onehot_encoding = True
+# is_regression = False
+
 
 
 #%%    Electricity grid Stability(84%-93%)
 
+# dataset_name = 'electricity_grid_stability'
 # dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv'
 # dataset_column_names = None
 # datset_header = [0]
@@ -154,11 +144,13 @@ from keras.utils import to_categorical
 # drop_column = True
 # redundant_columns = ['stab']
 # do_onehot_encoding = True
+# is_regression = False
 
 
 
 #%%   Letter Recognition (NA, 74%)
 
+# dataset_name = 'letter_recognition'
 # dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/letter-recognition/letter-recognition.data'
 # dataset_column_names = [str(x) for x in range(16 + 1)]
 
@@ -173,83 +165,34 @@ from keras.utils import to_categorical
 # drop_column = False
 # redundant_columns = []
 # do_onehot_encoding = True
+# is_regression = False
 
 
 
 #%%   Magic Gamma Telescope (NA, 84%)
 
-dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/magic/magic04.data'
-dataset_column_names = [str(x) for x in range(10 + 1)]
+# dataset_name = 'magic_gamma_telescope'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/magic/magic04.data'
+# dataset_column_names = [str(x) for x in range(10 + 1)]
 
-datset_header = None
-dataset_index_col = None
-skiprows = None
-decimal =  '.'
-sep= ","
-target_column_name = ['10']
-input_dimension = 10
-output_dimension = 2
-drop_column = False
-redundant_columns = []
-do_onehot_encoding = True
-
-#%% Pipe 1 (93%)
-
-# dataset_file_path = 'pipe_1.csv'
-# dataset_column_names = None
-
-# datset_header = [0]
+# datset_header = None
 # dataset_index_col = None
 # skiprows = None
 # decimal =  '.'
 # sep= ","
-# target_column_name = ['response']
-# input_dimension = 21
+# target_column_name = ['10']
+# input_dimension = 10
 # output_dimension = 2
 # drop_column = False
 # redundant_columns = []
 # do_onehot_encoding = True
-
-
-#%%  Pipe 2 (95%)
-
-# dataset_file_path = 'pipe_2.csv'
-# dataset_column_names = None
-
-# datset_header = [0]
-# dataset_index_col = None
-# skiprows = None
-# decimal =  '.'
-# sep= ","
-# target_column_name = ['response']
-# input_dimension = 21
-# output_dimension = 2
-# drop_column = False
-# redundant_columns = []
-# do_onehot_encoding = True
-
-
-#%%  Pipe 3 (94%)
-
-# dataset_file_path = 'pipe_3.csv'
-# dataset_column_names = None
-
-# datset_header = [0]
-# dataset_index_col = None
-# skiprows = None
-# decimal =  '.'
-# sep= ","
-# target_column_name = ['response']
-# input_dimension = 21
-# output_dimension = 2
-# drop_column = False
-# redundant_columns = []
-# do_onehot_encoding = True
+# is_regression = False
 
 
 
 #%%  Seeds (89%)
 
+# dataset_name = 'seeds'
 # dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00236/seeds_dataset.txt'
 # dataset_column_names = [str(x) for x in range(7 + 1)]
 
@@ -264,10 +207,13 @@ do_onehot_encoding = True
 # drop_column = False
 # redundant_columns = []
 # do_onehot_encoding = True
+# is_regression = False
+
 
 
 #%%   Spambase (84%)
 
+# dataset_name = 'spambase'
 # dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/spambase/spambase.data'
 # dataset_column_names = [str(x) for x in range(57 + 1)]
 
@@ -282,39 +228,33 @@ do_onehot_encoding = True
 # drop_column = False
 # redundant_columns = []
 # do_onehot_encoding = True
+# is_regression = False
 
 
-#%%%  Steel plates faults (100%)
+#%%   Wall following robot (94%)
 
-# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00198/Faults.NNA'
-# dataset_column_names = ['X_Minimum', 'X_Maximum', 'Y_Minimum',
-#                         'Y_Maximum', 'Pixels_Areas', 'X_Perimeter',
-#                         'Y_Perimeter','Sum_of_Luminosity', 'Minimum_of_Luminosity',
-#                         'Maximum_of_Luminosity', 'Length_of_Conveyer', 'TypeOfSteel_A300',
-#                         'TypeOfSteel_A400', 'Steel_Plate_Thickness', 'Edges_Index',
-#                         'Empty_Index', 'Square_Index','Outside_X_Index',
-#                         'Edges_X_Index', 'Edges_Y_Index', 'Outside_Global_Index',
-#                         'LogOfAreas', 'Log_X_Index', 'Log_Y_Index', 'Orientation_Index',
-#                         'Luminosity_Index', 'SigmoidOfAreas',
-#                         'Pastry', 'Z_Scratch', 'K_Scatch', 'Stains',
-#                         'Dirtiness', 'Bumps', 'Other_Faults']
+# dataset_name = 'wall_following_robot'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00194/sensor_readings_24.data'
+# dataset_column_names = [str(x) for x in range(24 + 1)]
 
 # datset_header = None
 # dataset_index_col = None
 # skiprows = None
-# decimal =  '.'
-# sep= "\t"
-# target_column_name = ['Pastry', 'Z_Scratch', 'K_Scatch', 'Stains', 'Dirtiness',
-#                        'Bumps', 'Other_Faults']
-# input_dimension = 27
-# output_dimension = 7
+# decimal =  '.' 
+# sep= ","
+# target_column_name = ['24']
+# input_dimension = 24
+# output_dimension = 4
 # drop_column = False
 # redundant_columns = []
-# do_onehot_encoding = False
+# do_onehot_encoding = True
+# is_regression = False
+
 
 
 #%%  Wholesale Customers (89%)
 
+# dataset_name = 'wholesale_customers'
 # dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
 # dataset_column_names = None
 # datset_header = 0
@@ -328,16 +268,44 @@ do_onehot_encoding = True
 # drop_column = True
 # redundant_columns = ['Channel']
 # do_onehot_encoding = True
+# is_regression = False
+
+
+
+#%%
+dataset_name = 'appliences_energy_prediction'
+dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00374/energydata_complete.csv'
+dataset_column_names = ['frequency', 'angle_of_attack',
+                       'chord_length', 'free_stream _velocity',
+                       'suction_side_displacement_thickness', "scaled_sound_pressure_level"]
+datset_header = 0
+dataset_index_col = None
+skiprows = None
+decimal =  '.'
+sep= ","
+target_column_name = ["Scaled sound pressure level"]
+input_dimension = 25
+output_dimension = 1
+drop_column = True
+redundant_columns = ["date"]
+do_onehot_encoding = False
+is_regression = True
+
 
 
 
 #%%
 # List of hyperparameters
+n_features = 100
+activation_first = 'relu'
+neurons = 50
 hidden_layers = 1
-epochs=20
-batch_size=264
+activation = 'relu'
+dropout_rate=0
+optimizer = 'Adam'
 learning_rate=0.0447
-dropout_rate=4.2338e-06
+batch_size=64
+epochs=10
 
 
 test_size = 0.2
@@ -360,7 +328,7 @@ df.describe()
 
 #%%
 # Drop redundant columns
-if drop_column == True:
+if drop_column:
   for i in redundant_columns:
     df.drop(i, inplace=True, axis=1)
 
@@ -411,7 +379,7 @@ print('Test: X=%s, y=%s' % (X_test.shape, y_test.shape))
 
 #%%
 # Perform onehot encoding for better classification
-if do_onehot_encoding == True:
+if do_onehot_encoding:
   y_train = to_categorical(y_train)
   y_test = to_categorical(y_test)
 
@@ -420,21 +388,42 @@ print('Response: training=%s, testing=%s' % (y_train.shape, y_test.shape))
 
 
 
-
 #%%
-# Define the neural net object
 DL_Model = Sequential()
   
-DL_Model.add(Dense(100, input_dim=input_dimension, activation='relu'))
+DL_Model.add(Dense(units=n_features, input_dim=input_dimension, activation=activation_first))
 for i in range(hidden_layers):
-  DL_Model.add(Dense(50, activation= 'relu'))
+    DL_Model.add(Dense(units=neurons, activation= activation))
 
 DL_Model.add(Dropout(dropout_rate))
 
 DL_Model.add(Dense(output_dimension, activation='softmax'))
 
-DL_Model.compile(optimizer = Adam(lr=learning_rate),
+if optimizer == 'Adam':
+    DL_Model.compile(optimizer = Adam(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])
+
+elif optimizer == 'SGD':
+    DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+elif optimizer == 'Adadelta':
+    DL_Model.compile(optimizer = Adadelta(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+
+#%%
+# Define the neural net object
+# DL_Model = Sequential()
+  
+# DL_Model.add(Dense(100, input_dim=input_dimension, activation='relu'))
+# for i in range(hidden_layers):
+#   DL_Model.add(Dense(50, activation= 'relu'))
+
+# DL_Model.add(Dropout(dropout_rate))
+
+# DL_Model.add(Dense(output_dimension, activation='softmax'))
+
+# DL_Model.compile(optimizer = Adam(lr=learning_rate),
+#                                  loss='categorical_crossentropy', metrics= ['accuracy'])
 
 
 #%%
