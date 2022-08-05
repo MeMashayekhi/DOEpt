@@ -55,26 +55,10 @@ def get_dataset_info(dataset_name):
       "Seeds", "Spambase", "Steel plates faults", "Wall following robot", "Wholesale Customers"}
 
   """
-  if dataset_name == 'Banknote_Authentication':
-    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00267/data_banknote_authentication.txt'
-    dataset_column_names = ['variance of Wavelet Transformed image', 'skewness of Wavelet Transformed image',
-                         'curtosis of Wavelet Transformed image', 'entropy of image', 'class']
-    datset_header = None
-    dataset_index_col = None
-    skiprows = None
-    decimal =  '.'
-    sep = ','
-    target_column_name = ['class']
-    input_dimension = 4
-    output_dimension = 2
-    drop_column = False
-    redundant_columns = []
-    do_onehot_encoding = True
-  
-  elif dataset_name == 'Balance Scale':
+  if dataset_name == 'balance_scale':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data'
-    dataset_column_names = ['class', 'Left-Weight',
-                         'Left-Distance', 'Right-Weight', 'Right-Distance']
+    dataset_column_names = ['class', 'left_weight',
+                         'left_distance', 'right_weight', 'right_distance']
     datset_header = None
     dataset_index_col = None
     skiprows = None
@@ -86,8 +70,26 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
+  
+  elif dataset_name == 'banknote_authentication':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00267/data_banknote_authentication.txt'
+    dataset_column_names = ['variance_of_wavelet_transformed_image', 'skewness_of_wavelet_transformed_image',
+                         'curtosis_of_wavelet_transformed_image', 'entropy_of_image', 'class']
+    datset_header = None
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep = ','
+    target_column_name = ['class']
+    input_dimension = 4
+    output_dimension = 2
+    drop_column = False
+    redundant_columns = []
+    do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Blood Transformation':
+  elif dataset_name == 'blood_transformation':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/blood-transfusion/transfusion.data'
     dataset_column_names = None
 
@@ -102,8 +104,9 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Climate':
+  elif dataset_name == 'climate':
     dataset_file_path = 'https://datahub.io/machine-learning/climate-model-simulation-crashes/r/climate-model-simulation-crashes.csv'
     dataset_column_names = None #[str(x) for x in range(20 + 1)]
 
@@ -118,14 +121,15 @@ def get_dataset_info(dataset_name):
     drop_column = True
     redundant_columns = ["V1", 'V2']
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Contraceptive Method Choice':
+  elif dataset_name == 'contraceptive_method_choice':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/cmc/cmc.data'
-    dataset_column_names = ['Wife age','Wife education',
-                        'Husband education','Number of children ever born',
-                        ' Wife religion','Wife now working?',
-                        'Husband occupation','Standard-of-living index',
-                        'Media exposure','class']
+    dataset_column_names = ['wife_age','wife_education',
+                        'husband_education','number_of_children_ever_born',
+                        'wife_religion','wife_now_working?',
+                        'husband_occupation','standard_of_living_index',
+                        'media_exposure','class']
     datset_header = None
     dataset_index_col = None
     skiprows = None
@@ -137,8 +141,9 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Electricity grid Stability':
+  elif dataset_name == 'electricity_grid_stability':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv'
     dataset_column_names = None
     datset_header = [0]
@@ -146,14 +151,15 @@ def get_dataset_info(dataset_name):
     skiprows = None
     decimal =  '.'
     sep = ','
-    target_column_name = ['stabf']
+    target_column_name = ['stab']
     input_dimension = 12
-    output_dimension = 2
+    output_dimension = 1
     drop_column = True
-    redundant_columns = ['stab']
-    do_onehot_encoding = True
+    redundant_columns = ['stabf']
+    do_onehot_encoding = False
+    is_regression = True
 
-  elif dataset_name == 'Letter Recognition':
+  elif dataset_name == 'letter_recognition':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/letter-recognition/letter-recognition.data'
     dataset_column_names = [str(x) for x in range(16 + 1)]
 
@@ -168,8 +174,9 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Magic Gamma Telescope':
+  elif dataset_name == 'magic_gamma_telescope':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/magic/magic04.data'
     dataset_column_names = [str(x) for x in range(10 + 1)]
 
@@ -184,8 +191,43 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Seeds':
+  elif dataset_name == 'parkinsons_telemonitoring':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/parkinsons/telemonitoring/parkinsons_updrs.data'
+    dataset_column_names = None
+    datset_header = [0]
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep = ','
+    target_column_name = ['motor_UPDRS', 'total_UPDRS']
+    input_dimension = 19
+    output_dimension = 2
+    drop_column = True
+    redundant_columns = ['subject#']
+    do_onehot_encoding = False
+    is_regression = True
+
+
+  elif dataset_name == 'red_wine_quality':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv'
+    dataset_column_names = None
+    datset_header = [0]
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep = ';'
+    target_column_name = ['quality']
+    input_dimension = 11
+    output_dimension = 1
+    drop_column = True
+    redundant_columns = []
+    do_onehot_encoding = False
+    is_regression = True
+
+  
+  elif dataset_name == 'seeds':
     dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00236/seeds_dataset.txt'
     dataset_column_names = [str(x) for x in range(7 + 1)]
 
@@ -200,8 +242,9 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Spambase':
+  elif dataset_name == 'spambase':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/spambase/spambase.data'
     dataset_column_names = [str(x) for x in range(57 + 1)]
 
@@ -216,9 +259,9 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  
-  elif dataset_name == 'Wall following robot':
+  elif dataset_name == 'wall_following_robot':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00194/sensor_readings_24.data'
     dataset_column_names = [str(x) for x in range(24 + 1)]
 
@@ -233,8 +276,25 @@ def get_dataset_info(dataset_name):
     drop_column = False
     redundant_columns = []
     do_onehot_encoding = True
+    is_regression = False
 
-  elif dataset_name == 'Wholesale Customers':
+  elif dataset_name == 'white_wine_quality':
+    dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-white.csv'
+    dataset_column_names = None
+    datset_header = [0]
+    dataset_index_col = None
+    skiprows = None
+    decimal =  '.'
+    sep = ';'
+    target_column_name = ['quality']
+    input_dimension = 11
+    output_dimension = 1
+    drop_column = True
+    redundant_columns = []
+    do_onehot_encoding = False
+    is_regression = True
+
+  elif dataset_name == 'wholesale_customers':
     dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
     dataset_column_names = None
     datset_header = 0
@@ -248,11 +308,12 @@ def get_dataset_info(dataset_name):
     drop_column = True
     redundant_columns = ['Channel']
     do_onehot_encoding = True
+    is_regression = False
 
   return dataset_file_path, dataset_column_names, datset_header, \
          dataset_index_col, skiprows, decimal, sep, target_column_name, \
          input_dimension, output_dimension, drop_column, redundant_columns, \
-         do_onehot_encoding
+         do_onehot_encoding, is_regression
 
 
 

@@ -17,6 +17,14 @@ hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
                        "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']}
 
 
+meta_factors_dic = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
+                                 'climate', 'contraceptive_method_choice', 'electricity_grid_stability',
+                                 'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring',
+                                 'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+                                 'white_wine_quality', 'wholesale_customers'], 
+                   "experimental_design":["plackett_burman","fractional_factorial_v",
+                                          "random", "full_factorial"],
+                   "sampling_method":["constant", "refreshing"]}
 
 
 #%%
@@ -121,38 +129,38 @@ hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
 
 
 #%%
-# Generate full factorial design  with 8 hyperparameters
-# This function generates -1 and 1 which need to be converted to the 
-# levels of hyperparamters
-ff_design = fullfact([2, 2, 2, 2, 2, 2, 2, 2])
+# # Generate full factorial design  with 8 hyperparameters
+# # This function generates -1 and 1 which need to be converted to the 
+# # levels of hyperparamters
+# ff_design = fullfact([2, 2, 2, 2, 2, 2, 2, 2])
 
-# Convert the design to a list object
-full_factorial_design = ff_design.tolist()
-
-
-# Convert -1 and 1 to hyperparameter levels
-for i in range(len(full_factorial_design)):
-    for j in range(len(hyperparamters_dic.keys())):
-        if full_factorial_design[i][j]==0:
-            full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][0]
-        elif full_factorial_design[i][j]==1:
-            if list(hyperparamters_dic.keys())[j] =="hidden_layers" or \
-                list(hyperparamters_dic.keys())[j] =="batch_size" or \
-                    list(hyperparamters_dic.keys())[j] =="neurons" :
-                full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]-1
-            else:
-                full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]
+# # Convert the design to a list object
+# full_factorial_design = ff_design.tolist()
 
 
-# converting the design from a list to a dataframe object 
-#(dataframes are easily converted to csv)
-full_factorial_design_df = pd.DataFrame(full_factorial_design)  
+# # Convert -1 and 1 to hyperparameter levels
+# for i in range(len(full_factorial_design)):
+#     for j in range(len(hyperparamters_dic.keys())):
+#         if full_factorial_design[i][j]==0:
+#             full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][0]
+#         elif full_factorial_design[i][j]==1:
+#             if list(hyperparamters_dic.keys())[j] =="hidden_layers" or \
+#                 list(hyperparamters_dic.keys())[j] =="batch_size" or \
+#                     list(hyperparamters_dic.keys())[j] =="neurons" :
+#                 full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]-1
+#             else:
+#                 full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]
 
-# CSV fil name and path
-full_factorial_design_csv_name = 'designs/full_factorial_design.csv'
 
-# Convert to CSV and save
-full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
+# # converting the design from a list to a dataframe object 
+# #(dataframes are easily converted to csv)
+# full_factorial_design_df = pd.DataFrame(full_factorial_design)  
+
+# # CSV fil name and path
+# full_factorial_design_csv_name = 'designs/full_factorial_design.csv'
+
+# # Convert to CSV and save
+# full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
 
 
 
@@ -160,32 +168,27 @@ full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hype
 # Generate full factorial design  for the meta-experiment
 # This function generates -1 and 1 which need to be converted to the 
 # levels of hyperparamters
-ff_design = fullfact([15, 4, 2])
+me_design = fullfact([15, 4, 2])
 
 # Convert the design to a list object
-full_factorial_design = ff_design.tolist()
+meta_experiment_design = me_design.tolist()
 
 
 # Convert -1 and 1 to hyperparameter levels
-for i in range(len(full_factorial_design)):
-    for j in range(len(hyperparamters_dic.keys())):
-        if full_factorial_design[i][j]==0:
-            full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][0]
-        elif full_factorial_design[i][j]==1:
-            if list(hyperparamters_dic.keys())[j] =="hidden_layers" or \
-                list(hyperparamters_dic.keys())[j] =="batch_size" or \
-                    list(hyperparamters_dic.keys())[j] =="neurons" :
-                full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]-1
-            else:
-                full_factorial_design[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]
+for i in range(len(meta_experiment_design)):
+    for j in range(len(meta_factors_dic.keys())):
+        meta_experiment_design[i][j]= meta_factors_dic[list(meta_factors_dic.keys())[j]][meta_experiment_design[i][j]]
+      
 
 
 # converting the design from a list to a dataframe object 
 #(dataframes are easily converted to csv)
-full_factorial_design_df = pd.DataFrame(full_factorial_design)  
+meta_experiment_design_df = pd.DataFrame(meta_experiment_design)  
 
 # CSV fil name and path
-full_factorial_design_csv_name = 'designs/full_factorial_design.csv'
+meta_experiment_design_csv_name = 'designs/meta_experiment_design.csv'
 
 # Convert to CSV and save
-full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
+meta_experiment_design_df.to_csv(meta_experiment_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
+
+#%%

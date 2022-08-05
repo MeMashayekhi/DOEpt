@@ -130,7 +130,9 @@ from keras.utils import to_categorical
 
 #%%    Electricity grid Stability(84%-93%)
 
-# dataset_name = 'electricity_grid_stability'
+# Classification:
+
+# dataset_name = 'electricity_grid_stability_classification'
 # dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv'
 # dataset_column_names = None
 # datset_header = [0]
@@ -145,6 +147,24 @@ from keras.utils import to_categorical
 # redundant_columns = ['stab']
 # do_onehot_encoding = True
 # is_regression = False
+
+# Regression:
+
+# dataset_name = 'electricity_grid_stability_regression'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv'
+# dataset_column_names = None
+# datset_header = [0]
+# dataset_index_col = None
+# skiprows = None
+# decimal =  '.'
+# sep = ','
+# target_column_name = ['stab']
+# input_dimension = 12
+# output_dimension = 1
+# drop_column = True
+# redundant_columns = ['stabf']
+# do_onehot_encoding = False
+# is_regression = True
 
 
 
@@ -189,6 +209,43 @@ from keras.utils import to_categorical
 # is_regression = False
 
 
+
+#%% Parkinsons Telemonitoring
+
+# dataset_name = 'parkinsons_telemonitoring'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/parkinsons/telemonitoring/parkinsons_updrs.data'
+# dataset_column_names = None
+# datset_header = [0]
+# dataset_index_col = None
+# skiprows = None
+# decimal =  '.'
+# sep = ','
+# target_column_name = ['motor_UPDRS', 'total_UPDRS']
+# input_dimension = 19
+# output_dimension = 2
+# drop_column = True
+# redundant_columns = ['subject#']
+# do_onehot_encoding = False
+# is_regression = True
+
+
+#%% Red Wine Quality (Regression)
+
+# dataset_name = 'red_wine_quality'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv'
+# dataset_column_names = None
+# datset_header = [0]
+# dataset_index_col = None
+# skiprows = None
+# decimal =  '.'
+# sep = ';'
+# target_column_name = ['quality']
+# input_dimension = 11
+# output_dimension = 1
+# drop_column = True
+# redundant_columns = []
+# do_onehot_encoding = False
+# is_regression = True
 
 #%%  Seeds (89%)
 
@@ -252,45 +309,42 @@ from keras.utils import to_categorical
 
 
 
-#%%  Wholesale Customers (89%)
+#%% White Wine Quality (Regression)
 
-# dataset_name = 'wholesale_customers'
-# dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
+# dataset_name = 'white_wine_quality'
+# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-white.csv'
 # dataset_column_names = None
-# datset_header = 0
+# datset_header = [0]
 # dataset_index_col = None
 # skiprows = None
 # decimal =  '.'
-# sep= ","
-# target_column_name = ['Region']
-# input_dimension = 6
-# output_dimension = 3
+# sep = ';'
+# target_column_name = ['quality']
+# input_dimension = 11
+# output_dimension = 1
 # drop_column = True
-# redundant_columns = ['Channel']
-# do_onehot_encoding = True
-# is_regression = False
+# redundant_columns = []
+# do_onehot_encoding = False
+# is_regression = True
 
 
+#%%  Wholesale Customers (89%)
 
-#%%
-dataset_name = 'appliences_energy_prediction'
-dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00374/energydata_complete.csv'
-dataset_column_names = ['frequency', 'angle_of_attack',
-                       'chord_length', 'free_stream _velocity',
-                       'suction_side_displacement_thickness', "scaled_sound_pressure_level"]
+dataset_name = 'wholesale_customers'
+dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
+dataset_column_names = None
 datset_header = 0
 dataset_index_col = None
 skiprows = None
 decimal =  '.'
 sep= ","
-target_column_name = ["Scaled sound pressure level"]
-input_dimension = 25
-output_dimension = 1
+target_column_name = ['Region']
+input_dimension = 6
+output_dimension = 3
 drop_column = True
-redundant_columns = ["date"]
-do_onehot_encoding = False
-is_regression = True
-
+redundant_columns = ['Channel']
+do_onehot_encoding = True
+is_regression = False
 
 
 
@@ -313,6 +367,7 @@ test_size = 0.2
 
 #%%
 # Create a dataframe from the dataset
+
 df = pd.read_csv(dataset_file_path,
                        header = datset_header, names=dataset_column_names,
                        index_col=dataset_index_col, decimal = decimal,
@@ -338,12 +393,13 @@ df.head()
 
 #%%
 # Covert categorical classes t integer values
-i = 0
-class_to_int = {}
-for name, group in df.groupby(target_column_name):
-  class_to_int[name] = i
-  i +=1
-df[target_column_name[0]].replace(class_to_int, inplace=True)
+if is_regression == False:
+    i = 0
+    class_to_int = {}
+    for name, group in df.groupby(target_column_name):
+        class_to_int[name] = i
+        i +=1
+    df[target_column_name[0]].replace(class_to_int, inplace=True)
 
 df.head()
 
@@ -388,7 +444,6 @@ print('Response: training=%s, testing=%s' % (y_train.shape, y_test.shape))
 
 
 
-
 #%%
 DL_Model = Sequential()
   
@@ -398,33 +453,27 @@ for i in range(hidden_layers):
 
 DL_Model.add(Dropout(dropout_rate))
 
-DL_Model.add(Dense(output_dimension, activation='softmax'))
+if is_regression:
+    DL_Model.add(Dense(output_dimension, activation='linear'))
+else:
+    DL_Model.add(Dense(output_dimension, activation='softmax'))
 
 if optimizer == 'Adam':
-    DL_Model.compile(optimizer = Adam(lr=learning_rate),
+    if is_regression:
+        DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+    else:
+        DL_Model.compile(optimizer = Adam(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])
 
 elif optimizer == 'SGD':
-    DL_Model.compile(optimizer = SGD(lr=learning_rate),
+    if is_regression:
+      DL_Model.compile(optimizer = SGD(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])
-elif optimizer == 'Adadelta':
-    DL_Model.compile(optimizer = Adadelta(lr=learning_rate),
+    else:
+        DL_Model.compile(optimizer = SGD(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])
 
-#%%
-# Define the neural net object
-# DL_Model = Sequential()
-  
-# DL_Model.add(Dense(100, input_dim=input_dimension, activation='relu'))
-# for i in range(hidden_layers):
-#   DL_Model.add(Dense(50, activation= 'relu'))
-
-# DL_Model.add(Dropout(dropout_rate))
-
-# DL_Model.add(Dense(output_dimension, activation='softmax'))
-
-# DL_Model.compile(optimizer = Adam(lr=learning_rate),
-#                                  loss='categorical_crossentropy', metrics= ['accuracy'])
 
 
 #%%
@@ -439,8 +488,8 @@ score, acc = DL_Model.evaluate(X_test, y_test,
 
 #%%
 # report the results
-print('Test score:', score)
-print('Test accuracy:', acc)
+print('Test loss score:', score)
+print('Test metric:', acc)
 
 
 # %%
