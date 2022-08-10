@@ -171,24 +171,28 @@ meta_factors_dic = {"case_study":['balance_scale','banknote_authentication', 'bl
 me_design = fullfact([15, 4, 2])
 
 # Convert the design to a list object
-meta_experiment_design = me_design.tolist()
+meta_experiment_runs = me_design.tolist()
+
 
 
 # Convert -1 and 1 to hyperparameter levels
-for i in range(len(meta_experiment_design)):
-    for j in range(len(meta_factors_dic.keys())):
-        meta_experiment_design[i][j]= meta_factors_dic[list(meta_factors_dic.keys())[j]][meta_experiment_design[i][j]]
-      
+meta_experiment_design =[]
+
+for run in meta_experiment_runs:
+    meta_experiment_design.append([meta_factors_dic["case_study"][int(run[0])], 
+                                   meta_factors_dic["experimental_design"][int(run[1])],
+                                   meta_factors_dic["sampling_method"][int(run[2])]])
 
 
 # converting the design from a list to a dataframe object 
 #(dataframes are easily converted to csv)
 meta_experiment_design_df = pd.DataFrame(meta_experiment_design)  
 
+
 # CSV fil name and path
 meta_experiment_design_csv_name = 'designs/meta_experiment_design.csv'
 
 # Convert to CSV and save
-meta_experiment_design_df.to_csv(meta_experiment_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
+meta_experiment_design_df.to_csv(meta_experiment_design_csv_name, header=list(meta_factors_dic.keys()), index=False)
 
 #%%
