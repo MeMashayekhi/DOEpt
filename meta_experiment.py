@@ -34,17 +34,27 @@ from functions import prepare_dataset
 #%%
 # datasets
 
-datasets_dic = {"Banknote_Authentication",
-       "Balance Scale", "Blood Transformation", "Climate", "Contraceptive Method Choice",
-     "Electricity grid Stability", "Letter Recognition", "Magic Gamma Telescope",
-      "Seeds", "Spambase", "Wall following robot", "Wholesale Customers"}
 
+hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
+                      "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
+                      "neurons":[50,201], "activation_first":['relu', 'tanh'],
+                       "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']}
+
+
+meta_factors_dic = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
+                                 'climate', 'contraceptive_method_choice', 'electricity_grid_stability',
+                                 'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring',
+                                 'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+                                 'white_wine_quality', 'wholesale_customers'], 
+                   "experimental_design":["plackett_burman","fractional_factorial_v",
+                                          "random", "full_factorial"],
+                   "sampling_method":["constant", "refreshing"]}
 # paths to load the files
-# experimental_runs_path = "Designs/definitive_screening.csv"
-# experimental_runs_path = "Designs/full_factorial_5_factors.csv"
-# experimental_runs_path = "Designs/full_factorial_8_factors.csv"
-# experimental_runs_path = "Designs/fractional_factorial_resolution_V.csv"
-meta_experiment_path = "Designs/meta_experiment.csv"
+# experimental_runs_path = "designs/definitive_screening_design.csv"
+# experimental_runs_path = "designs/full_factorial_design.csv"
+# experimental_runs_path = "designs/fractional_factorial_design.csv"
+# experimental_runs_path = "designs/random_design.csv"
+meta_experiment_path = "designs/meta_experiment_design.csv"
 
 
 gamma_training_validation_features_path = "Datasets/X_train&validation_gamma.npy"
@@ -87,16 +97,74 @@ n_folds = 3
 test_size = 0.3
 
 # list of factors for the meta experiment
-Method = "Definitive Screening"
-Case_Study = "Spambase"
-Sampling = "Random"
-Cross_Validation = "k-fold"
+experimental_design = "Definitive Screening"
+case_study = "Spambase"
+sampling_method = "Random"
+
+
+
+#%%
+dataset_name = 'climate'
+
+
+dataset_file_path, dataset_column_names, datset_header, \
+         dataset_index_col, skiprows, decimal, sep, target_column_name, \
+         input_dimension, output_dimension, drop_column, redundant_columns, \
+         do_onehot_encoding, is_regression = get_dataset_info(dataset_name)
+
+#%%
+# Create a dataframe from the dataset
+df = pd.read_csv(dataset_file_path,
+                       header = datset_header, names=dataset_column_names,
+                       index_col=dataset_index_col, decimal = decimal,
+                       skiprows=skiprows, sep=sep)
+
+
+ #%%
+# Drop redundant columns
+if drop_column:
+  for i in redundant_columns:
+    df.drop(i, inplace=True, axis=1)
+
+
+
+#%%
+# Covert categorical classes t integer values
+if is_regression == False:
+    i = 0
+    class_to_int = {}
+    for name, group in df.groupby(target_column_name):
+        class_to_int[name] = i
+        i +=1
+    df[target_column_name[0]].replace(class_to_int, inplace=True)
+
+
+df.head()
+
+#%%
+training_df = df.head(int(len(df)*(1-test_size)))
+
+training_df.head()
+
+#%%
+test_df = df.iloc[max(training_df.index)+1:]
+
+test_df.head()
+
+#%%
+print(df.shape)
+print(training_df.shape)
+print(test_df.shape)
+
+#%%
+X_train, X_test = training_df[predictors].values, training_df[predictors].values
+y = df[target_column_name].values
 
 
 #%%
 # Split datasets to training-validation and test, then save them
-for v in datasets_dic:
-    dataset_name = v
+for data_set in meta_factors_dic["case_study"]:
+    dataset_name = data_set
     dataset_file_path, dataset_column_names, datset_header, \
     dataset_index_col, skiprows, decimal, sep, target_column_name, \
     input_dimension, output_dimension, drop_column, redundant_columns, \
