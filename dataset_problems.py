@@ -469,7 +469,7 @@ if optimizer == 'Adam':
 elif optimizer == 'SGD':
     if is_regression:
       DL_Model.compile(optimizer = SGD(lr=learning_rate),
-                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+                                 loss='mae', metrics= ['mse'])
     else:
         DL_Model.compile(optimizer = SGD(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])

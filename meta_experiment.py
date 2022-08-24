@@ -113,52 +113,15 @@ dataset_file_path, dataset_column_names, datset_header, \
          do_onehot_encoding, is_regression = get_dataset_info(dataset_name)
 
 #%%
-# Create a dataframe from the dataset
-df = pd.read_csv(dataset_file_path,
-                       header = datset_header, names=dataset_column_names,
-                       index_col=dataset_index_col, decimal = decimal,
-                       skiprows=skiprows, sep=sep)
-
-
- #%%
-# Drop redundant columns
-if drop_column:
-  for i in redundant_columns:
-    df.drop(i, inplace=True, axis=1)
-
-
+X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
+         dataset_index_col, skiprows, decimal, sep, target_column_name,
+         drop_column, is_regression, redundant_columns,
+         do_onehot_encoding)
 
 #%%
-# Covert categorical classes t integer values
-if is_regression == False:
-    i = 0
-    class_to_int = {}
-    for name, group in df.groupby(target_column_name):
-        class_to_int[name] = i
-        i +=1
-    df[target_column_name[0]].replace(class_to_int, inplace=True)
 
 
-df.head()
 
-#%%
-training_df = df.head(int(len(df)*(1-test_size)))
-
-training_df.head()
-
-#%%
-test_df = df.iloc[max(training_df.index)+1:]
-
-test_df.head()
-
-#%%
-print(df.shape)
-print(training_df.shape)
-print(test_df.shape)
-
-#%%
-X_train, X_test = training_df[predictors].values, training_df[predictors].values
-y = df[target_column_name].values
 
 
 #%%

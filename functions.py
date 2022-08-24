@@ -41,6 +41,34 @@ from keras.wrappers.scikit_learn import KerasRegressor
    
 
 
+#%%
+def random_design_generator(hidden_layers_range, batch_size_range,learning_rate_range,
+                    dropout_rate_range, neurons_range, activation_first_range,
+                    activation_range, optimizer_range): 
+  """Uniformly samples a solution from the whole search space of hyperparameters.
+
+  Args:
+      hidden_layers_range (list of integers): Upper and lower bounds of the range.
+      batch_size_range (list of integers): Upper and lower bounds of the range.
+      learning_rate_range (list of integers): Upper and lower bounds of the range.
+      dropout_rate_range (list of integers): Upper and lower bounds of the range.
+      neurons_first_range (list of integers): Upper and lower bounds of the range.
+      neurons (list of integers): Upper and lower bounds of the range.
+      activation_first_range (list of strings): List of all the possible strings.
+      optimizer_range (list of strings): List of all the possible strings.
+
+  Returns:
+      List: A set of values for hyperparamters.
+  """
+  return [int(random.randrange(hidden_layers_range[0],hidden_layers_range[1])), 
+            int(random.randrange(batch_size_range[0],batch_size_range[1])),
+            float(random.uniform(learning_rate_range[0], learning_rate_range[1])),
+            float(random.uniform(dropout_rate_range[0], dropout_rate_range[1])),
+            int(random.randrange(neurons_range[0],neurons_range[1])), 
+            str(random.choice(activation_first_range)), 
+            str(random.choice(activation_range)),
+            str(random.choice(optimizer_range))]
+
 
 
 #%%
@@ -317,39 +345,13 @@ def get_dataset_info(dataset_name):
 
 
 
-#%%
-def random_design_generator(hidden_layers_range, batch_size_range,learning_rate_range,
-                    dropout_rate_range, neurons_range, activation_first_range,
-                    activation_range, optimizer_range): 
-  """Uniformly samples a solution from the whole search space of hyperparameters.
 
-  Args:
-      hidden_layers_range (list of integers): Upper and lower bounds of the range.
-      batch_size_range (list of integers): Upper and lower bounds of the range.
-      learning_rate_range (list of integers): Upper and lower bounds of the range.
-      dropout_rate_range (list of integers): Upper and lower bounds of the range.
-      neurons_first_range (list of integers): Upper and lower bounds of the range.
-      neurons (list of integers): Upper and lower bounds of the range.
-      activation_first_range (list of strings): List of all the possible strings.
-      optimizer_range (list of strings): List of all the possible strings.
-
-  Returns:
-      List: A set of values for hyperparamters.
-  """
-  return [int(random.randrange(hidden_layers_range[0],hidden_layers_range[1])), 
-            int(random.randrange(batch_size_range[0],batch_size_range[1])),
-            float(random.uniform(learning_rate_range[0], learning_rate_range[1])),
-            float(random.uniform(dropout_rate_range[0], dropout_rate_range[1])),
-            int(random.randrange(neurons_range[0],neurons_range[1])), 
-            str(random.choice(activation_first_range)), 
-            str(random.choice(activation_range)),
-            str(random.choice(optimizer_range))]
 
 #%%
 def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
          dataset_index_col, skiprows, decimal, sep, target_column_name,
-         drop_column, redundant_columns,
-         do_onehot_encoding, test_size, random_state_test_split):
+         drop_column, is_regression, redundant_columns,
+         do_onehot_encoding):
   """_summary_
 
   Args:
@@ -364,43 +366,45 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
       sep (, or /): It is used when the data is not in CSV (Comma Seprated Values) format.
       target_column_name (str): The column or coulumns that contain responses.
       drop_column (True or False): _description_
+      is_regression (True or False): _description_
       redundant_columns (List of strings): Removing columns that are not features or they are insignificant features
       do_onehot_encoding (True or False): If true, the response variable is one-hot coded
-      test_size (float between 0 and 1): The portion of the whole data that is used as the houldout or test.
-      random_state_test_split int): It is used to create pseudorandom numbers for
-                                    splitting the data to training and test set.
+      
   Returns:
-      _type_: _description_
+      ndaray: predictors and the response
   """
   
-  
+  # Create a dataframe from the dataset
   df = pd.read_csv(dataset_file_path,
                        header = datset_header, names=dataset_column_names,
                        index_col=dataset_index_col, decimal = decimal,
                        skiprows=skiprows, sep=sep)
-  if drop_column == True:
+  
+  
+  # Drop redundant columns
+  if drop_column:
     for i in redundant_columns:
       df.drop(i, inplace=True, axis=1)
 
-  index_rox = 0
-  class_to_int = {}
-  for name, group in df.groupby(target_column_name):
-    class_to_int[name] = index_rox
-    index_rox +=1
-  df[target_column_name[0]].replace(class_to_int, inplace=True)
+  # Covert categorical classes t integer values
+  if is_regression == False:
+    i = 0
+    class_to_int = {}
+    for name, group in df.groupby(target_column_name):
+        class_to_int[name] = i
+        i +=1
+    df[target_column_name[0]].replace(class_to_int, inplace=True)
 
   predictors = list(set(list(df.columns))-set(target_column_name))
   df[predictors]=(df[predictors] - df[predictors].min())/(df[predictors].max()- df[predictors].min())
   X = df[predictors].values
   y = df[target_column_name].values
 
-  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=random_state_test_split)
-  
-  if do_onehot_encoding == True:
-    y_train = to_categorical(y_train)
-    y_test = to_categorical(y_test)
+  # Perform onehot encoding for better classification
+  if do_onehot_encoding:
+    y = to_categorical(y)
 
-  return X_train, X_test, y_train, y_test
+  return X, y
 
 #%%
 def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
@@ -414,7 +418,7 @@ def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
 #%%
 def define_DL_model(n_features, input_dimension, activation_first,
                     neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, optimizer):
+                    output_dimension, learning_rate, is_regression, optimizer):
     
     DL_Model = Sequential()
   
@@ -427,16 +431,21 @@ def define_DL_model(n_features, input_dimension, activation_first,
     DL_Model.add(Dense(output_dimension, activation='softmax'))
 
     if optimizer == 'Adam':
-        DL_Model.compile(optimizer = Adam(lr=learning_rate),
+        if is_regression:
+          DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+        else:
+          DL_Model.compile(optimizer = Adam(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])
 
     elif optimizer == 'SGD':
-        DL_Model.compile(optimizer = SGD(lr=learning_rate),
+        if is_regression:
+          DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+        else:
+          DL_Model.compile(optimizer = SGD(lr=learning_rate),
                                  loss='categorical_crossentropy', metrics= ['accuracy'])
-    elif optimizer == 'Adadelta':
-        DL_Model.compile(optimizer = Adadelta(lr=learning_rate),
-                                 loss='categorical_crossentropy', metrics= ['accuracy'])
-
+    
     return DL_Model
 
 
