@@ -117,9 +117,15 @@ X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
          dataset_index_col, skiprows, decimal, sep, target_column_name,
          drop_column, is_regression, redundant_columns,
          do_onehot_encoding)
+print(X.shape, y.shape)
 
 #%%
 
+
+train_end_ix = int(X.shape[0]*0.7)
+X_train, y_train = X[:train_end_ix], y[:train_end_ix]
+X_test, y_test = X[train_end_ix:], y[train_end_ix:]
+print(X_test.shape, y_test.shape)
 
 
 

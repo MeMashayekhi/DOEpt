@@ -407,6 +407,27 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
   return X, y
 
 #%%
+def get_constant_training_sample(X,y, test_size):
+    """Take constant taraining sample from the first 
+       (1-test_size)% of the dataset.
+
+    Args:
+        X (2darray): _description_
+        y (2darray): _description_
+        test_size (float): The percentage of dataset
+                           used for the holdout.
+
+    Returns:
+        _type_: _description_
+    """
+
+    train_end_ix = int(X.shape[0]*(1-test_size))
+    X_train, y_train = X[:train_end_ix], y[:train_end_ix]
+    X_test, y_test = X[train_end_ix:], y[train_end_ix:]
+
+    return X_train, X_test, y_train, y_test
+
+#%%
 def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
     np.save("Datasets/X_tran&validation_{}.npy".format(dataset_name), X_train)
     np.save("Datasets/y_tran&validation_{}.npy".format(dataset_name), y_train)
