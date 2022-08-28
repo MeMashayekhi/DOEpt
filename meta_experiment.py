@@ -29,6 +29,7 @@ from functions import crossvalidatioçn_for_DL_model
 from functions import save_training_test_splist
 from functions import get_dataset_info
 from functions import prepare_dataset
+from functions import get_constant_training_sample
 
 
 #%%
@@ -49,102 +50,322 @@ meta_factors_dic = {"case_study":['balance_scale','banknote_authentication', 'bl
                    "experimental_design":["plackett_burman","fractional_factorial_v",
                                           "random", "full_factorial"],
                    "sampling_method":["constant", "refreshing"]}
-# paths to load the files
-# experimental_runs_path = "designs/definitive_screening_design.csv"
-# experimental_runs_path = "designs/full_factorial_design.csv"
-# experimental_runs_path = "designs/fractional_factorial_design.csv"
-# experimental_runs_path = "designs/random_design.csv"
-meta_experiment_path = "designs/meta_experiment_design.csv"
 
 
-gamma_training_validation_features_path = "Datasets/X_train&validation_gamma.npy"
-gamma_training_validation_response_path = "Datasets/y_train&validation_gamma.npy"
-spambase_training_validation_features_path = "Datasets/X_train&validation_spambase.npy"
-spambase_training_validation_response_path = "Datasets/y_train&validation_spambase.npy"
+# paths to load the experimental designs
+ffv_design_path = "designs/fractional_factorial_design.csv" # Fractional factorial resolution V design
+ff_design_path = "designs/full_factorial_design.csv"        # Full factorial design
+pb_design_path = "designs/plackett_burman_design.csv"       # Placett-Burman design
+random_design_path = "designs/random_design.csv"            # Random design
+meta_experiment_path = "designs/meta_experiment_design.csv" # The meta-experiment which is a full factorial design
+
 
 # experimental_runs = pd.read_csv(experimental_runs_path)
-meta_experiment_runs = pd.read_csv(meta_experiment_path)
 
 
 # output_csv_name='fractional_factorial_resIV_42run_3fold_spambase.csv'
-DOE_results_header=['runs', 'cvscores','mean_acc', 'acc_cv_std', 'computational_time']
+DOE_results_header=['runs', 'cvscores','mean_loss', 'loss_cv_std', 'computational_time']
 
 # hyperparameters = list(experimental_runs.columns.values)
-meta_factors_name = list(meta_experiment_runs.columns)
-
+meta_factors_name = list(meta_factors_dic.keys())
 
 
 #%%
 # List of hyperparameters
-n_features = 100
-activation_first = 'relu'
-neurons = 50
-hidden_layers = 1
-activation = 'relu'
-dropout_rate=0
-optimizer = 'Adam'
-learning_rate=0.0447
-batch_size=64
-epochs=10
+# n_features = 100
+# activation_first = 'relu'
+# neurons = 50
+# hidden_layers = 1
+# activation = 'relu'
+# dropout_rate=0
+# optimizer = 'Adam'
+# learning_rate=0.0447
+# batch_size=64
+# epochs=10
 
 
 # Other hyperparameters
-loss_function='categorical_crossentropy'
-metrics=['accuracy']
+# loss_function='categorical_crossentropy'
+# metrics=['accuracy']
 random_state = 7
 random_state_test_split = 3
 n_folds = 3
 test_size = 0.3
 
 # list of factors for the meta experiment
-experimental_design = "Definitive Screening"
-case_study = "Spambase"
-sampling_method = "Random"
+# experimental_design = "Definitive Screening"
+# case_study = "Spambase"
+# sampling_method = "Random"
+
 
 
 
 #%%
-dataset_name = 'climate'
+# Load the meta-experiment design
+meta_experiment_runs = pd.read_csv(meta_experiment_path)
+
+# loop to go through every meta-run
+# for k in range(meta_experiment_runs.shape[0]):
+for k in range(0,1):
+    print('Starting meta run{}'.format(k+1))
 
 
-dataset_file_path, dataset_column_names, datset_header, \
+    meta_run = list(meta_experiment_runs.iloc[k, :])
+  
+    # Assigning values of the experimental_run meta-factors based in meta_run k
+    for r in range(len(meta_run)):
+       
+        if meta_factors_name[r] == 'experimental_design':
+            experimental_design = meta_run[r]
+        elif meta_factors_name[r] == 'case_study':
+            case_study = meta_run[r]
+        elif meta_factors_name[r] == 'sampling_method':
+            sampling_method = meta_run[r]
+    
+    print("meta run{} = [{},{},{}]".format(k+1, experimental_design, case_study, sampling_method))
+    
+    # Loading the experimental_run design
+    if experimental_design == "fractional_factorial_v":
+        experimental_runs = pd.read_csv(ffv_design_path)
+        hyp_names = list(experimental_runs.columns.values)
+
+    elif experimental_design == "full_factorial":
+        experimental_runs = pd.read_csv(ff_design_path)
+        hyp_names = list(experimental_runs.columns.values)
+
+    elif experimental_design == "plackett_burman":
+        experimental_runs = pd.read_csv(pb_design_path)
+        hyp_names = list(experimental_runs.columns.values)
+
+    elif experimental_design == "random":
+        experimental_runs = pd.read_csv(random_design_path)
+        hyp_names = list(experimental_runs.columns.values)
+  
+    print("{} runs in meta run {}".format( experimental_runs.shape[0], k+1))
+  
+    
+    # Load the information about the dataset
+    dataset_file_path, dataset_column_names, datset_header, \
          dataset_index_col, skiprows, decimal, sep, target_column_name, \
          input_dimension, output_dimension, drop_column, redundant_columns, \
-         do_onehot_encoding, is_regression = get_dataset_info(dataset_name)
+         do_onehot_encoding, is_regression = get_dataset_info(case_study)
 
-#%%
-X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
+    
+    # Clarify the features and the response for the dataset problem
+    X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
          dataset_index_col, skiprows, decimal, sep, target_column_name,
          drop_column, is_regression, redundant_columns,
          do_onehot_encoding)
-print(X.shape, y.shape)
+
+    print(X.shape, y.shape)
+
+    
+    doe_run_results = []
+
+
+    if sampling_method == "constant":
+        cvscores = []
+        X_train, X_test, y_train, y_test = get_constant_training_sample(X.copy(),y.copy(), test_size)
+        
+        for i in range(n_folds):
+            X_train, X_test, y_train, y_test = get_constant_training_sample(X.copy(),y.copy(), )
+
+
+
+
+
+    
+    elif sampling_method == "refreshing":
+
+
+    
+
+
+#     X = np.load("Datasets/X_tran&validation_{}.npy".format(Case_Study))
+#     y = np.load("Datasets/y_tran&validation_{}.npy".format(Case_Study))
+    
+#     print("X sahpe and y shape =",[X.shape,y.shape])
+#     input_dimension = X.shape[1]
+#     output_dimension = y.shape[1]
+#     print("input_dimension and output_dimension =",[input_dimension,output_dimension])
+#     X_train_fixed, X_test_fixed, y_train_fixed, y_test_fixed = train_test_split(X, y, 
+#                                                                                 test_size=0.3, 
+#                                                                                 random_state=random_state)
+
+#     fixed_folds = []
+#     kfold = KFold(n_folds, shuffle=True, random_state=random_state)
+    
+#     for train_ix, test_ix in kfold.split(X):
+#         cv_trainX, cv_trainY, cv_testX, cv_testY = X[train_ix], y[train_ix], X[test_ix], y[test_ix]
+#         print(cv_trainX.shape, cv_trainY.shape, cv_testX.shape, cv_testY.shape)
+#         fixed_folds.append([cv_trainX, cv_trainY, cv_testX, cv_testY])
+      
+            
+#     for train_ix, test_ix in kfold.split(X):
+#         cv_trainX, cv_trainY, cv_testX, cv_testY = X[train_ix], y[train_ix], X[test_ix], y[test_ix]
+#         print('shape of folds', cv_trainX.shape, cv_trainY.shape, cv_testX.shape, cv_testY.shape)
+#         fixed_folds.append([cv_trainX, cv_trainY, cv_testX, cv_testY])
+        
+        
+#     doe_run_results = []
+
+
+#     for i in range(experimental_runs.shape[0]):
+        
+
+#         run_start_time = time.time()
+#         run = list(experimental_runs.iloc[i, :])
+        
+#         for j in range(len(hyp_names)):
+#             globals()[hyp_names[j]]=run[j]
+        
+#         if Sampling == "Random":
+#             if Cross_Validation == "k-fold": 
+#                 print("{} run {} in metarun {} started with random sampling & k-fold".format(Method, i+1, k+1))
+#                 cvscores, _ = crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
+#                                   neurons, activation,hidden_layers, dropout_rate,
+#                                   output_dimension, learning_rate, optimizer,
+#                                   X, y, epochs, batch_size, random_state, n_folds)
+                                               
+#                 duration_of_the_last_of_the_run = time.time() - run_start_time
+#                 doe_run_results.append([run,
+#                                            cvscores, np.mean(cvscores),np.std(cvscores),
+#                                            duration_of_the_last_of_the_run])
+#                 DOE_results_header=['runs', 'cvscores','mean_acc', 'acc_cv_std', 'computational_time']
+    
+#             elif Cross_Validation == "Fixed": 
+#                 print("{} run {} in metarun {} started with random sampling & no k-fold".format(Method, i+1, k+1))
+#                 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=random_state)
+#                 DL_Model = define_DL_model(n_features, input_dimension, activation_first,
+#                     neurons, activation,hidden_layers, dropout_rate,
+#                     output_dimension, learning_rate, optimizer)
+  
+#                 DL_Model.fit(X_train, y_train, epochs=epochs, batch_size=batch_size, verbose=0)
+
+#                 score, acc = DL_Model.evaluate(X_test, y_test,
+#                             batch_size=batch_size)
+      
+#                 duration_of_the_last_of_the_run = time.time() - run_start_time
+#                 doe_run_results.append([run, acc,
+#                                                duration_of_the_last_of_the_run])
+#                 DOE_results_header=['runs', 'accuracy','computational_time']
+    
+#         if Sampling == "Fixed":
+#             if Cross_Validation == "k-fold": 
+#                 print("{} run {} in metarun {} started with fixed sampling & k-fold".format(Method, i+1, k+1))
+#                 print("input_dimension and output_dimension =",[input_dimension,output_dimension])
+
+#                 model = define_DL_model(n_features, input_dimension, activation_first,
+#                     neurons, activation,hidden_layers, dropout_rate,
+#                     output_dimension, learning_rate, optimizer)
+#                 cvscores, training_scores = list(), list()
+    
+#                 for ix in range(len(fixed_folds)):
+#                     cv_trainX, cv_trainY, cv_testX, cv_testY = fixed_folds[ix][0], fixed_folds[ix][1], fixed_folds[ix][2], fixed_folds[ix][3]
+
+
+#                     history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
+#                     _, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
+#                     print('> %.3f' % (modle_metric * 100.0))
+#                     cvscores.append(modle_metric)
+#                     training_scores.append(history)
+                                               
+#                 duration_of_the_last_of_the_run = time.time() - run_start_time
+#                 doe_run_results.append([run,
+#                                            cvscores, np.mean(cvscores),np.std(cvscores),
+#                                            duration_of_the_last_of_the_run])
+#                 DOE_results_header=['runs', 'cvscores','mean_acc', 'acc_cv_std', 'computational_time']
+    
+#             elif Cross_Validation == "Fixed":
+#                 print("{} run {} in metarun {} started with fixed sampling & no k-fold".format(Method, i+1, k+1))
+
+     
+#                 DL_Model = define_DL_model(n_features, input_dimension, activation_first,
+#                     neurons, activation,hidden_layers, dropout_rate,
+#                     output_dimension, learning_rate, optimizer)
+  
+#                 DL_Model.fit(X_train_fixed, y_train_fixed, epochs=epochs, batch_size=batch_size, verbose=0)
+
+#                 score, acc = DL_Model.evaluate(X_test_fixed, y_test_fixed,
+#                             batch_size=batch_size)
+      
+#                 duration_of_the_last_of_the_run = time.time() - run_start_time
+#                 doe_run_results.append([run, acc,
+#                                                duration_of_the_last_of_the_run])
+#                 DOE_results_header=['runs', 'accuracy','computational_time']
+    
+    
+#     end_results = pd.DataFrame(doe_run_results)
+#     output_csv_name = 'Results/meta_run_{}_{}_{}_{}_{}.csv'.format(k+1, Method, Case_Study,
+#                                                               Cross_Validation, Sampling)
+#     end_results.to_csv(output_csv_name, header=DOE_results_header)
+# print(" The meta experiment is done, and the response estimates are stored")
+
 
 #%%
 
 
-train_end_ix = int(X.shape[0]*0.7)
-X_train, y_train = X[:train_end_ix], y[:train_end_ix]
-X_test, y_test = X[train_end_ix:], y[train_end_ix:]
-print(X_test.shape, y_test.shape)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#%%
+# dataset_name = 'climate'
+
+
+# dataset_file_path, dataset_column_names, datset_header, \
+#          dataset_index_col, skiprows, decimal, sep, target_column_name, \
+#          input_dimension, output_dimension, drop_column, redundant_columns, \
+#          do_onehot_encoding, is_regression = get_dataset_info(dataset_name)
+
+#%%
+# X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
+#          dataset_index_col, skiprows, decimal, sep, target_column_name,
+#          drop_column, is_regression, redundant_columns,
+#          do_onehot_encoding)
+# print(X.shape, y.shape)
+
+#%%
+
+
+# train_end_ix = int(X.shape[0]*0.7)
+# X_train, y_train = X[:train_end_ix], y[:train_end_ix]
+# X_test, y_test = X[train_end_ix:], y[train_end_ix:]
+# print(X_test.shape, y_test.shape)
 
 
 
 
 #%%
 # Split datasets to training-validation and test, then save them
-for data_set in meta_factors_dic["case_study"]:
-    dataset_name = data_set
-    dataset_file_path, dataset_column_names, datset_header, \
-    dataset_index_col, skiprows, decimal, sep, target_column_name, \
-    input_dimension, output_dimension, drop_column, redundant_columns, \
-    do_onehot_encoding = get_dataset_info(dataset_name)
+# for data_set in meta_factors_dic["case_study"]:
+#     dataset_name = data_set
+#     dataset_file_path, dataset_column_names, datset_header, \
+#     dataset_index_col, skiprows, decimal, sep, target_column_name, \
+#     input_dimension, output_dimension, drop_column, redundant_columns, \
+#     do_onehot_encoding = get_dataset_info(dataset_name)
     
-    X_train, X_test, y_train, y_test = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
-         dataset_index_col, skiprows, decimal, sep, target_column_name,
-         drop_column, redundant_columns,
-         do_onehot_encoding, test_size, random_state_test_split)
+#     X_train, X_test, y_train, y_test = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
+#          dataset_index_col, skiprows, decimal, sep, target_column_name,
+#          drop_column, redundant_columns,
+#          do_onehot_encoding, test_size, random_state_test_split)
     
-    save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name)
+#     save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name)
 
 
 
@@ -181,168 +402,6 @@ for data_set in meta_factors_dic["case_study"]:
 #     print('> %.3f' % (modle_metric * 100.0))
 #     cvscores.append(modle_metric)
 #     training_scores.append(history)
-
-
-
-#%%
-meta_experiment_runs = meta_experiment_runs
-#for k in range(meta_experiment_runs.shape[0]):
-for k in range(54,57):
-    
-    print('Starting meta run{}'.format(k+1))
-    meta_run = list(meta_experiment_runs.iloc[k, :])
-  
-    for r in range(len(meta_run)):
-       
-        if meta_factors_name[r] == 'Method':
-            Method = meta_run[r]
-        elif meta_factors_name[r] == 'Case_Study':
-            Case_Study = meta_run[r]
-        elif meta_factors_name[r] == 'Cross_Validation':
-            Cross_Validation = meta_run[r]
-        elif meta_factors_name[r] == 'Sampling':
-            Sampling = meta_run[r]
-    
-    print("meta run{} = [{},{},{},{}]".format(k+1, Method, Case_Study, Cross_Validation, Sampling))
-    
-    if Method == "Definitive Screening":
-        experimental_runs = pd.read_csv("Designs/definitive_screening.csv")
-        hyp_names = list(experimental_runs.columns.values)
-
-    elif Method == "Grid Search 5 Factors":
-        experimental_runs = pd.read_csv("Designs/full_factorial_5_factors.csv")
-        hyp_names = list(experimental_runs.columns.values)
-
-    elif Method == "Grid Search 8 Factors":
-        experimental_runs = pd.read_csv("Designs/full_factorial_8_factors.csv")
-        hyp_names = list(experimental_runs.columns.values)
-
-    elif Method == "Resolution V":
-        experimental_runs = pd.read_csv("Designs/fractional_factorial_resolution_V.csv")
-        hyp_names = list(experimental_runs.columns.values)
-  
-    print("{} runs in meta run {}".format( experimental_runs.shape[0], k+1))
-  
-    
-    X = np.load("Datasets/X_tran&validation_{}.npy".format(Case_Study))
-    y = np.load("Datasets/y_tran&validation_{}.npy".format(Case_Study))
-    
-    print("X sahpe and y shape =",[X.shape,y.shape])
-    input_dimension = X.shape[1]
-    output_dimension = y.shape[1]
-    print("input_dimension and output_dimension =",[input_dimension,output_dimension])
-    X_train_fixed, X_test_fixed, y_train_fixed, y_test_fixed = train_test_split(X, y, 
-                                                                                test_size=0.3, 
-                                                                                random_state=random_state)
-
-    fixed_folds = []
-    kfold = KFold(n_folds, shuffle=True, random_state=random_state)
-    
-    for train_ix, test_ix in kfold.split(X):
-        cv_trainX, cv_trainY, cv_testX, cv_testY = X[train_ix], y[train_ix], X[test_ix], y[test_ix]
-        print(cv_trainX.shape, cv_trainY.shape, cv_testX.shape, cv_testY.shape)
-        fixed_folds.append([cv_trainX, cv_trainY, cv_testX, cv_testY])
-      
-            
-    for train_ix, test_ix in kfold.split(X):
-        cv_trainX, cv_trainY, cv_testX, cv_testY = X[train_ix], y[train_ix], X[test_ix], y[test_ix]
-        print('shape of folds', cv_trainX.shape, cv_trainY.shape, cv_testX.shape, cv_testY.shape)
-        fixed_folds.append([cv_trainX, cv_trainY, cv_testX, cv_testY])
-        
-        
-    doe_run_results = []
-
-
-    for i in range(experimental_runs.shape[0]):
-        
-
-        run_start_time = time.time()
-        run = list(experimental_runs.iloc[i, :])
-        
-        for j in range(len(hyp_names)):
-            globals()[hyp_names[j]]=run[j]
-        
-        if Sampling == "Random":
-            if Cross_Validation == "k-fold": 
-                print("{} run {} in metarun {} started with random sampling & k-fold".format(Method, i+1, k+1))
-                cvscores, _ = crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
-                                  neurons, activation,hidden_layers, dropout_rate,
-                                  output_dimension, learning_rate, optimizer,
-                                  X, y, epochs, batch_size, random_state, n_folds)
-                                               
-                duration_of_the_last_of_the_run = time.time() - run_start_time
-                doe_run_results.append([run,
-                                           cvscores, np.mean(cvscores),np.std(cvscores),
-                                           duration_of_the_last_of_the_run])
-                DOE_results_header=['runs', 'cvscores','mean_acc', 'acc_cv_std', 'computational_time']
-    
-            elif Cross_Validation == "Fixed": 
-                print("{} run {} in metarun {} started with random sampling & no k-fold".format(Method, i+1, k+1))
-                X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=random_state)
-                DL_Model = define_DL_model(n_features, input_dimension, activation_first,
-                    neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, optimizer)
-  
-                DL_Model.fit(X_train, y_train, epochs=epochs, batch_size=batch_size, verbose=0)
-
-                score, acc = DL_Model.evaluate(X_test, y_test,
-                            batch_size=batch_size)
-      
-                duration_of_the_last_of_the_run = time.time() - run_start_time
-                doe_run_results.append([run, acc,
-                                               duration_of_the_last_of_the_run])
-                DOE_results_header=['runs', 'accuracy','computational_time']
-    
-        if Sampling == "Fixed":
-            if Cross_Validation == "k-fold": 
-                print("{} run {} in metarun {} started with fixed sampling & k-fold".format(Method, i+1, k+1))
-                print("input_dimension and output_dimension =",[input_dimension,output_dimension])
-
-                model = define_DL_model(n_features, input_dimension, activation_first,
-                    neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, optimizer)
-                cvscores, training_scores = list(), list()
-    
-                for ix in range(len(fixed_folds)):
-                    cv_trainX, cv_trainY, cv_testX, cv_testY = fixed_folds[ix][0], fixed_folds[ix][1], fixed_folds[ix][2], fixed_folds[ix][3]
-
-
-                    history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
-                    _, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
-                    print('> %.3f' % (modle_metric * 100.0))
-                    cvscores.append(modle_metric)
-                    training_scores.append(history)
-                                               
-                duration_of_the_last_of_the_run = time.time() - run_start_time
-                doe_run_results.append([run,
-                                           cvscores, np.mean(cvscores),np.std(cvscores),
-                                           duration_of_the_last_of_the_run])
-                DOE_results_header=['runs', 'cvscores','mean_acc', 'acc_cv_std', 'computational_time']
-    
-            elif Cross_Validation == "Fixed":
-                print("{} run {} in metarun {} started with fixed sampling & no k-fold".format(Method, i+1, k+1))
-
-     
-                DL_Model = define_DL_model(n_features, input_dimension, activation_first,
-                    neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, optimizer)
-  
-                DL_Model.fit(X_train_fixed, y_train_fixed, epochs=epochs, batch_size=batch_size, verbose=0)
-
-                score, acc = DL_Model.evaluate(X_test_fixed, y_test_fixed,
-                            batch_size=batch_size)
-      
-                duration_of_the_last_of_the_run = time.time() - run_start_time
-                doe_run_results.append([run, acc,
-                                               duration_of_the_last_of_the_run])
-                DOE_results_header=['runs', 'accuracy','computational_time']
-    
-    
-    end_results = pd.DataFrame(doe_run_results)
-    output_csv_name = 'Results/meta_run_{}_{}_{}_{}_{}.csv'.format(k+1, Method, Case_Study,
-                                                              Cross_Validation, Sampling)
-    end_results.to_csv(output_csv_name, header=DOE_results_header)
-print(" The meta experiment is done, and the response estimates are stored")
 
 
 #%%
