@@ -204,7 +204,7 @@ for k in range(0,1):
         os.makedirs(meta_runs_path)
         print("{} was created".format(meta_runs_path))
 
-    output_csv_name = 'results/meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
+    output_csv_name = 'results/meta_runs/meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
                                                                     case_study, sampling_method)
     end_results.to_csv(output_csv_name, header=DOE_results_header)
 
