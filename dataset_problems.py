@@ -476,6 +476,26 @@ elif optimizer == 'SGD':
 
 
 
+#%% 
+validation_losses, validation_metrics, training_history = list(), list(), list()
+# prepare cross validation
+kfold = KFold(3, shuffle=True, random_state=7)
+# enumerate splits
+for train_ix, test_ix in kfold.split(X_train):
+    # select rows for train and test
+    cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+	# fit model
+    history = DL_Model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
+	# evaluate model
+    model_loss, modle_metric = DL_Model.evaluate(cv_testX, cv_testY, verbose=0)
+    print('> %.3f' % (modle_metric * 100.0))
+	# stores scores
+    validation_losses.append(model_loss)
+    validation_metrics.append(modle_metric)
+    training_history.append(history)
+print('Cross-Validation loss ={:7.5f}'.format(np.mean(validation_losses)))
+print(validation_losses, validation_metrics, training_history)
+
 #%%
 # Train the model on the training set
 DL_Model.fit(X_train, y_train, epochs=epochs, batch_size=batch_size, verbose=0)
@@ -483,13 +503,73 @@ DL_Model.fit(X_train, y_train, epochs=epochs, batch_size=batch_size, verbose=0)
 
 # %%
 # Test the trained neural network on the test set
-score, acc = DL_Model.evaluate(X_test, y_test,
+loss, metric = DL_Model.evaluate(X_test, y_test,
                             batch_size=batch_size)
 
 #%%
 # report the results
-print('Test loss score:', score)
-print('Test metric:', acc)
+print('Test set loss score:', loss)
+print('Test set metric:', metric)
 
 
 # %%
+def define_DL_model(n_features, input_dimension, activation_first,
+                    neurons, activation,hidden_layers, dropout_rate,
+                    output_dimension, learning_rate, is_regression, optimizer):
+    
+    DL_Model = Sequential()
+  
+    DL_Model.add(Dense(units=n_features, input_dim=input_dimension, activation=activation_first))
+    for i in range(hidden_layers):
+        DL_Model.add(Dense(units=neurons, activation= activation))
+
+    DL_Model.add(Dropout(dropout_rate))
+
+    DL_Model.add(Dense(output_dimension, activation='softmax'))
+
+    if optimizer == 'Adam':
+        if is_regression:
+          DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+        else:
+          DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+
+    elif optimizer == 'SGD':
+        if is_regression:
+          DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+        else:
+          DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+    
+    return DL_Model
+
+
+def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
+                                  neurons, activation,hidden_layers, dropout_rate,
+                                  output_dimension, learning_rate, optimizer,
+                                  X_train, y_train, epochs, batch_size, random_state, n_folds):
+  
+  model = define_DL_model(n_features, input_dimension, activation_first,
+                    neurons, activation,hidden_layers, dropout_rate,
+                    output_dimension, learning_rate, optimizer)
+  
+  validation_losses, validation_metrics, training_history = list(), list(), list()
+  # prepare cross validation
+  kfold = KFold(n_folds, shuffle=True, random_state=random_state)
+  # enumerate splits
+  for train_ix, test_ix in kfold.split(X_train):
+    # select rows for train and test
+    cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+	# fit model
+    history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
+	# evaluate model
+    model_loss, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
+    print('> %.3f' % (modle_metric * 100.0))
+	# stores scores
+    validation_losses.append(model_loss)
+    validation_metrics.append(modle_metric)
+    training_history.append(history)
+  print('Cross-Validation loss ={:7.5f}'.format(np.mean(validation_losses)))
+  return validation_losses, validation_metrics, training_history

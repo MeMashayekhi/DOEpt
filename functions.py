@@ -9,23 +9,23 @@ from numpy import mean
 from numpy import arange
 from numpy import std
 
-from matplotlib import pyplot
-from matplotlib import pyplot as plt
-
 from sklearn.model_selection import KFold, train_test_split, cross_val_score
 from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score, r2_score, mean_squared_error
-from sklearn.model_selection import GridSearchCV, RandomizedSearchCV
 
-from skopt import BayesSearchCV
 
-from keras.datasets import mnist
 from keras.utils import to_categorical
 from keras.models import Sequential
-from keras.layers import Conv2D, MaxPooling2D, Dense, Dropout, Flatten
-from keras.optimizers import SGD, Adam, Adadelta, RMSprop, Adagrad
-from keras.wrappers.scikit_learn import KerasRegressor
+from keras.layers import Dense, Dropout
+from keras.optimizers import SGD, Adam
 
-
+# from sklearn.model_selection import GridSearchCV, RandomizedSearchCV
+# from skopt import BayesSearchCV
+# from keras.datasets import mnist
+# from matplotlib import pyplot
+# from matplotlib import pyplot as plt
+# from keras.layers import Conv2D, MaxPooling2D, Flatten
+# from keras.wrappers.scikit_learn import KerasRegressor
+# from keras.optimizers import Adadelta, RMSprop, Adagrad
 
 
 
@@ -440,6 +440,25 @@ def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
 def define_DL_model(n_features, input_dimension, activation_first,
                     neurons, activation,hidden_layers, dropout_rate,
                     output_dimension, learning_rate, is_regression, optimizer):
+    """ Compiles a sequential kerass object.
+
+    Args:
+      n_features (int32): Neurons on the first layer
+      input_dimension (int32): Number of predictors in the dataset problem
+      activation_first (str): activation function on the first layer.
+      neurons (int): Neurons on the hidden layers
+      activation (str): activation function on the hidden layers
+      hidden_layers (int32): The number of hidden layers
+      dropout_rate (float32): A fraction usually between zero and 0.5
+      output_dimension (int32): the response variable dimension
+      learning_rate (float64): Initial learning rate
+      is_regression (bool): Clarifies whther the problem is regresson, False
+                            means classification.
+      optimizer (str): solver
+
+    Returns:
+      kerass object: compiled model
+    """
     
     DL_Model = Sequential()
   
@@ -473,30 +492,61 @@ def define_DL_model(n_features, input_dimension, activation_first,
 #%%
 def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
                                   neurons, activation,hidden_layers, dropout_rate,
-                                  output_dimension, learning_rate, optimizer,
+                                  output_dimension, learning_rate, is_regression, optimizer,
                                   X_train, y_train, epochs, batch_size, random_state, n_folds):
   
-  model = define_DL_model(n_features, input_dimension, activation_first,
-                    neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, optimizer)
+    """ Performs cross_validation for the Kerass deep learning model
+
+    Args:
+      n_features (int32): Neurons on the first layer
+      input_dimension (int32): Number of predictors in the dataset problem
+      activation_first (str): activation function on the first layer.
+      neurons (int): Neurons on the hidden layers
+      activation (str): activation function on the hidden layers
+      hidden_layers (int32): The number of hidden layers
+      dropout_rate (float32): A fraction usually between zero and 0.5
+      output_dimension (int32): the response variable dimension
+      learning_rate (float64): Initial learning rate
+      is_regression (bool): Clarifies whther the problem is regresson, False
+                            means classification.
+      optimizer (str): solver
+      X_train (ndaray with the dimension of [input_dimension, number of samples]): 
+               predictors in the training set
+      y_train (ndaray with the dimension of [output_dimension, number of samples]):
+               response values in the training set
+      epochs (int32): The number of times the model is trained on the whole
+                      training dataset.
+      batch_size (int32): The number of samples fed to the model before weights get 
+                          updated.
+      random_state (int32): Pseudorandom number generator.
+      n_fold (int32): the number of validations or folds.
+
+    Returns:
+      float64: losses and metric values for each validation.
+    """
   
-  validation_scores, training_scores = list(), list()
-  # prepare cross validation
-  kfold = KFold(n_folds, shuffle=True, random_state=random_state)
-  # enumerate splits
-  for train_ix, test_ix in kfold.split(X_train):
-    # select rows for train and test
-    cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
-	# fit model
-    history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
-	# evaluate model
-    _, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
-    print('> %.3f' % (modle_metric * 100.0))
-	# stores scores
-    validation_scores.append(modle_metric)
-    training_scores.append(history)
-  print('Cross-Validation score: validation_accuracy_mean={:7.5f}'.format(np.mean(validation_scores)))
-  return validation_scores, training_scores
+  
+    model = define_DL_model(n_features, input_dimension, activation_first,
+                    neurons, activation,hidden_layers, dropout_rate,
+                    output_dimension, learning_rate, is_regression, optimizer)
+  
+    validation_losses, validation_metrics = list(), list()
+    # prepare cross validation
+    kfold = KFold(n_folds, shuffle=True, random_state=random_state)
+    # enumerate splits
+    for train_ix, test_ix in kfold.split(X_train):
+      # select rows for train and test
+      cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+	    # fit model
+      history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
+	    # evaluate model
+      model_loss, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
+      print('> %.3f' % (modle_metric * 100.0))
+	    # stores scores
+      validation_losses.append(model_loss)
+      validation_metrics.append(modle_metric)
+    print('Cross-Validation loss ={:7.5f}'.format(np.mean(validation_losses)))
+    return validation_losses, validation_metrics
 
 
 

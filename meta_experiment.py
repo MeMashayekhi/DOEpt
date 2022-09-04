@@ -2,24 +2,26 @@
 # Importing Necessary packages
 import numpy as np
 import pandas as pd
+import os
 from numpy import mean
 import time
-from numpy import arange
 from numpy import std
-from matplotlib import pyplot
-from sklearn.model_selection import KFold
-from keras.datasets import mnist
-from keras.utils import to_categorical
-from keras.models import Sequential
-from keras.layers import Conv2D
-from keras.layers import MaxPooling2D
-from keras.layers import Dense
-from keras.layers import Dropout
-from keras.layers import Flatten
-from keras.optimizers import Adadelta, SGD, Adam
-from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score
+from numpy import arange
 from sklearn.model_selection import train_test_split
-from keras.utils import to_categorical
+
+# from matplotlib import pyplot
+# from sklearn.model_selection import KFold
+# from keras.datasets import mnist
+# from keras.utils import to_categorical
+# from keras.models import Sequential
+# from keras.layers import Conv2D
+# from keras.layers import MaxPooling2D
+# from keras.layers import Dense
+# from keras.layers import Dropout
+# from keras.layers import Flatten
+# from keras.optimizers import Adadelta, SGD, Adam
+# from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score
+# from keras.utils import to_categorical
 
 
 #%%
@@ -91,6 +93,8 @@ random_state = 7
 random_state_test_split = 3
 n_folds = 3
 test_size = 0.3
+n_features = 100
+epochs = 10
 
 # list of factors for the meta experiment
 # experimental_design = "Definitive Screening"
@@ -142,44 +146,68 @@ for k in range(0,1):
         hyp_names = list(experimental_runs.columns.values)
   
     print("{} runs in meta run {}".format( experimental_runs.shape[0], k+1))
-  
-    
+
+
     # Load the information about the dataset
     dataset_file_path, dataset_column_names, datset_header, \
-         dataset_index_col, skiprows, decimal, sep, target_column_name, \
-         input_dimension, output_dimension, drop_column, redundant_columns, \
-         do_onehot_encoding, is_regression = get_dataset_info(case_study)
+            dataset_index_col, skiprows, decimal, sep, target_column_name, \
+            input_dimension, output_dimension, drop_column, redundant_columns, \
+            do_onehot_encoding, is_regression = get_dataset_info(case_study)
 
-    
+
     # Clarify the features and the response for the dataset problem
     X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
-         dataset_index_col, skiprows, decimal, sep, target_column_name,
-         drop_column, is_regression, redundant_columns,
-         do_onehot_encoding)
-
-    print(X.shape, y.shape)
+            dataset_index_col, skiprows, decimal, sep, target_column_name,
+            drop_column, is_regression, redundant_columns,
+            do_onehot_encoding)
 
     
+    # Sample the training set based on the sampling strategy
+    if sampling_method == "constant":
+        X_train, X_test, y_train, y_test = get_constant_training_sample(X, y, test_size)
+
+    elif sampling_method == "refreshing":
+        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=random_state)
+  
     doe_run_results = []
 
-
-    if sampling_method == "constant":
-        cvscores = []
-        X_train, X_test, y_train, y_test = get_constant_training_sample(X.copy(),y.copy(), test_size)
+    # Start runs in the meta-run k
+    for i in range(experimental_runs.shape[0]):
         
-        for i in range(n_folds):
-            X_train, X_test, y_train, y_test = get_constant_training_sample(X.copy(),y.copy(), )
+        run_start_time = time.time()
+        run = list(experimental_runs.iloc[i, :])
+        
+        for j in range(len(hyp_names)):
+            globals()[hyp_names[j]]=run[j]
+           
+       
+        validation_losses, validation_metrics = crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
+                                  neurons, activation,hidden_layers, dropout_rate,
+                                  output_dimension, learning_rate, is_regression, optimizer,
+                                  X_train, y_train, epochs, batch_size, random_state, n_folds)
+                                               
+        duration_of_the_last_of_the_run = time.time() - run_start_time
+        doe_run_results.append([run,
+                                           validation_losses, np.mean(validation_losses),np.std(validation_losses),
+                                           validation_metrics, np.mean(validation_metrics),np.std(validation_metrics),
+                                           duration_of_the_last_of_the_run])
+        DOE_results_header=['runs', 'cv_losses','mean_loss', 'loss_cv_std',
+                                       'cv_metric','mean_metric', 'metric_cv_std',
+                                        'computational_time']
+
+        end_results = pd.DataFrame(doe_run_results)
+        output_csv_path = 'results/meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
+                                                                    case_study, sampling_method)
+        end_results.to_csv(os.mkdir(output_csv_path), header=DOE_results_header)
 
 
+print(" The meta experiment is done, and the response estimates are stored")
 
+    
 
 
     
-    elif sampling_method == "refreshing":
-
-
-    
-
+#%%
 
 #     X = np.load("Datasets/X_tran&validation_{}.npy".format(Case_Study))
 #     y = np.load("Datasets/y_tran&validation_{}.npy".format(Case_Study))
