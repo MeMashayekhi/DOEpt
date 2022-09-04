@@ -191,14 +191,22 @@ for k in range(0,1):
                                            validation_losses, np.mean(validation_losses),np.std(validation_losses),
                                            validation_metrics, np.mean(validation_metrics),np.std(validation_metrics),
                                            duration_of_the_last_of_the_run])
-        DOE_results_header=['runs', 'cv_losses','mean_loss', 'loss_cv_std',
+    DOE_results_header=['runs', 'cv_losses','mean_loss', 'loss_cv_std',
                                        'cv_metric','mean_metric', 'metric_cv_std',
                                         'computational_time']
 
-        end_results = pd.DataFrame(doe_run_results)
-        output_csv_path = 'results/meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
+    # Convert the results of meta_run k to a dataframe
+    end_results = pd.DataFrame(doe_run_results)
+    meta_runs_path = "results/meta_runs"
+
+    # create a path to save the files if it does not exist
+    if not os.path.exists(meta_runs_path):
+        os.makedirs(meta_runs_path)
+        print("{} was created".format(meta_runs_path))
+
+    output_csv_name = 'results/meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
                                                                     case_study, sampling_method)
-        end_results.to_csv(os.mkdir(output_csv_path), header=DOE_results_header)
+    end_results.to_csv(output_csv_name, header=DOE_results_header)
 
 
 print(" The meta experiment is done, and the response estimates are stored")
