@@ -19,21 +19,31 @@ meta_experiment_path = "designs/meta_experiment_design.csv" # The meta-experimen
 
 
 #%%
-experimental_runs = pd.read_csv(ffv_design_path)
-var_names = list(experimental_runs.columns.values)
-experimental_runs.head()
+hyperparameters = pd.read_csv(ffv_design_path)
+hyp_names = list(hyperparameters.columns.values)
+hyperparameters.head(12)
+
+
 
 #%%
 for categorical in ["activation_first", "activation", "optimizer"]:
     i=0
     str_to_int = {}
-    for name, group in experimental_runs.groupby(categorical):
+    for name, group in hyperparameters.groupby(categorical):
         str_to_int[name] = i
         i +=1
-    experimental_runs[categorical[0]].replace(str_to_int, inplace=True)
+    hyperparameters[categorical].replace(str_to_int, inplace=True)
 
-experimental_runs
+hyperparameters.head(12)
+
+#%%
+hyperparameters = (hyperparameters - hyperparameters.min())/(hyperparameters.max()- hyperparameters.min())
+hyperparameters.head(12)
+
 #%%
 path = 'results/meta_runs/meta_run_1_plackett_burman_balance_scale_constant.csv'
 problem_df = pd.read_csv(path, index_col = [0])
-problem_df.head()
+response = problem_df["mean_loss"]
+response
+
+# %%
