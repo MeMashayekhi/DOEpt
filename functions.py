@@ -393,7 +393,7 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
     for name, group in df.groupby(target_column_name):
         class_to_int[name] = i
         i +=1
-    df[target_column_name[0]].replace(class_to_int, inplace=True)
+    df[target_column_name].replace(class_to_int, inplace=True)
 
   predictors = list(set(list(df.columns))-set(target_column_name))
   df[predictors]=(df[predictors] - df[predictors].min())/(df[predictors].max()- df[predictors].min())

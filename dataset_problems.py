@@ -399,7 +399,7 @@ if is_regression == False:
     for name, group in df.groupby(target_column_name):
         class_to_int[name] = i
         i +=1
-    df[target_column_name[0]].replace(class_to_int, inplace=True)
+    df[target_column_name].replace(class_to_int, inplace=True)
 
 df.head()
 
