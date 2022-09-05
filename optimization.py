@@ -6,6 +6,7 @@ from numpy import mean
 import time
 from numpy import std
 from numpy import arange
+from sklearn import linear_model
 
 
 #%%
@@ -47,3 +48,6 @@ response = problem_df["mean_loss"]
 response
 
 # %%
+reg = LinearRegression().fit(hyperparameters, response)
+
+#%%
