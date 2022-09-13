@@ -91,16 +91,12 @@ regr = sm.OLS(response, hyperparameters).fit()
 #view model summary
 print(regr.summary())
 
-#%%
-dir(regr)
-
-#%%
-regr.params["const"]
-
 
 # %%
-# for j in range(len(regr.params.keys())):
-#     globals()[regr.params.keys()[j]] = regr.params[j]
+for j in range(len(regr.params.keys())):
+    # globals()[regr.params.keys()[j]] = regr.params[j]
+    globals()[regr.params.keys()[j]] = 0
+
 
 # print(const)
 
@@ -123,12 +119,16 @@ def predict_regression_response(regr, hidden_layers, batch_size, learning_rate, 
 
     Returns:
         _type_: _description_
-    """
-    return np.sum(regr.params["const"], regr.params["hidden_layers"]*hidden_layers,
+    """s
+    return np.sum([regr.params["const"], regr.params["hidden_layers"]*hidden_layers,
                   regr.params["batch_size"]*batch_size, regr.params["learning_rate"]*learning_rate,
                   regr.params["dropout_rate"]*dropout_rate, regr.params["neurons"]*neurons,
                   regr.params["activation_first"]*activation_first,
-                  regr.params["activation"]*activation, regr.params["optimizer"]*optimizer)        
+                  regr.params["activation"]*activation, regr.params["optimizer"]*optimizer])        
 
+predict_regression_response(regr, 0, 0, 0, 0, 0, 0, 0, 0)
 # %%
-result = minimize_scalar(f)
+result = minimize_scalar(predict_regression_response(regr, hidden_layers, batch_size, learning_rate, dropout_rate,
+                            neurons, activation_first, activation, optimizer))
+
+#%%
