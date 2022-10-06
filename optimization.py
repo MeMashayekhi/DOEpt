@@ -22,32 +22,104 @@ meta_experiment_path = "designs/meta_experiment_design.csv" # The meta-experimen
 
 
 #%%
-hyperparameters = pd.read_csv(pb_design_path)
-hyp_names = list(hyperparameters.columns.values)
-hyperparameters.head(12)
+hyp_runs = pd.read_csv(pb_design_path)
+hyp_names = list(hyp_runs.columns.values)
+hyp_runs.head(12)
 
 
 
 #%%
+# This part converts categorical values of 
+# hyperparameters to integers, so they can be used in 
+# the regression model.
+# {relu, tanh} --> {0, 1} 
+# {Adam, SGD} --> {0, 1}
+
 for categorical in ["activation_first", "activation", "optimizer"]:
     i=0
     str_to_int = {}
-    for name, group in hyperparameters.groupby(categorical):
+    for name, group in hyp_runs.groupby(categorical):
         str_to_int[name] = i
         i +=1
-    hyperparameters[categorical].replace(str_to_int, inplace=True)
+    hyp_runs[categorical].replace(str_to_int, inplace=True)
 
-hyperparameters.head(12)
+hyp_runs.head(12)
 
-#%%
-hyperparameters = (hyperparameters - hyperparameters.min())/(hyperparameters.max()- hyperparameters.min())
-hyperparameters.head(12)
 
 #%%
+# Normalizing the independent variables.
+coded_hyp = (hyp_runs - hyp_runs.min())/(hyp_runs.max()- hyp_runs.min())
+coded_hyp.head(12)
+
+
+#%%
+# Gathering observed values for the response.
 path = 'results/meta_runs/meta_run_1_plackett_burman_balance_scale_constant.csv'
 problem_df = pd.read_csv(path, index_col = [0])
 response = problem_df["mean_loss"]
 response
+
+
+
+# %%
+def optimize_hyperparameters(hyp_runs, response):
+    """ Estimates the regression coefficients 
+
+    Args:
+        hyperparameters (dataframe): independent varaibales' values
+        response (dataframe): dependent variable values
+
+    Returns:
+        stasmodels object: It can be uesd to get statistics of the estimated model
+    """
+    #add constant to predictor variables
+    hyp_runs = sm.add_constant(hyp_runs)
+
+    #fit linear regression model
+    regr = sm.OLS(response, hyp_runs).fit()
+    
+    const = regr.params["const"] 
+    hidden_layers = regr.params["hidden_layers"] 
+    batch_size = regr.params["batch_size"] 
+    learning_rate = regr.params["learning_rate"] 
+    dropout_rate = regr.params["dropout_rate"]
+    neurons = regr.params["neurons"] 
+    activation_first = regr.params["activation_first"] 
+    activation = regr.params["activation"]  
+    optimizer = regr.params["optimizer"]
+
+    def predict_regression_response(hyperparameters):
+        """ Reurn the 
+
+        Args:
+            hyperparameters (str): solver [Adam, SGD]
+
+
+        Returns:
+        _type_: _description_
+        """
+        # hyperparameters = hidden_layers, batch_size, learning_rate, dropout_rate, \
+        #               neurons, activation_first, activation, optimizer
+
+        return np.sum([const, hidden_layers*hyperparameters[0],
+                  batch_size*hyperparameters[1], learning_rate*hyperparameters[2],
+                  dropout_rate*hyperparameters[3], neurons*hyperparameters[4],
+                  activation_first*hyperparameters[5], activation*hyperparameters[6], 
+                  optimizer*hyperparameters[7]]) 
+    
+    hyperparameters_0 = (1,1,1,1,1,1,1,1)
+
+    bounds =((0,1), (0,1), (0,1), (0,1), (0,1), (0,1), (0,1), (0,1))
+
+    result = minimize(predict_regression_response, hyperparameters_0, bounds=bounds)
+    # print(result.x)
+    return result
+
+
+#%%
+optimize_hyperparameters(hyp_runs, response)
+
+
 
 # %%
 # Building Scikit-Learn model
@@ -61,74 +133,76 @@ response
 
 
 #%%
-def estimate_regression(hyperparameters, response):
-    """ Estimates the regression coefficients 
+# # Estimate the regression coefficients.
+# def estimate_regression(hyp_runs, response):
+#     """ Estimates the regression coefficients 
 
-    Args:
-        hyperparameters (dataframe): independent varaibales' values
-        response (dataframe): dependent variable values
+#     Args:
+#         hyperparameters (dataframe): independent varaibales' values
+#         response (dataframe): dependent variable values
 
-    Returns:
-        stasmodels object: It can be uesd to get statistics of the estimated model
-    """
-    #add constant to predictor variables
-    hyperparameters = sm.add_constant(hyperparameters)
+#     Returns:
+#         stasmodels object: It can be uesd to get statistics of the estimated model
+#     """
+#     #add constant to predictor variables
+#     hyp_runs = sm.add_constant(hyp_runs)
 
-    #fit linear regression model
-    regr = sm.OLS(response, hyperparameters).fit()
+#     #fit linear regression model
+#     regr = sm.OLS(response, hyp_runs).fit()
 
-    #view model summary
-    print(regr.summary())
+#     #view model summary
+#     print(regr.summary())
 
-    return regr
+#     return regr
 
-#add constant to predictor variables
-hyperparameters = sm.add_constant(hyperparameters)
+# #add constant to predictor variables
+# hyp_runs = sm.add_constant(hyp_runs)
 
-#fit linear regression model
-regr = sm.OLS(response, hyperparameters).fit()
+# #fit linear regression model
+# regr = sm.OLS(response, hyp_runs).fit()
 
-#view model summary
-print(regr.summary())
-
-
-# %%
-for j in range(len(regr.params.keys())):
-    # globals()[regr.params.keys()[j]] = regr.params[j]
-    globals()[regr.params.keys()[j]] = 0
+# #view model summary
+# print(regr.summary())
+# print(regr.params.keys())
 
 
-# print(const)
+# for j in range(len(regr.params.keys())):
+#     # globals()[regr.params.keys()[j]] = regr.params[j]
+#     globals()[regr.params.keys()[j]] = 0
 
-# %%
-def predict_regression_response(regr, hidden_layers, batch_size, learning_rate, dropout_rate,
-                            neurons, activation_first, activation, optimizer):
-    """ Reurn the 
 
-    Args:
-        regr (stasmodels.OLS object): It can be uesd to get statistics of the estimated model
-        activation_first (str): activation function on the first layer.
-        neurons (int): Neurons on the hidden layers
-        activation (str): activation function on the hidden layers
-        hidden_layers (int32): The number of hidden layers
-        dropout_rate (float32): A fraction usually between zero and 0.5
-        learning_rate (float64): Initial learning rate
-        optimizer (str): solver [Adam, SGD]
-        batch_size (int32): The number of samples fed to the model before weights get 
-                          updated.
+# hyperparameters = hidden_layers, batch_size, learning_rate, dropout_rate, \
+#                   neurons, activation_first, activation, optimizer
+# print(hyperparameters)
 
-    Returns:
-        _type_: _description_
-    """s
-    return np.sum([regr.params["const"], regr.params["hidden_layers"]*hidden_layers,
-                  regr.params["batch_size"]*batch_size, regr.params["learning_rate"]*learning_rate,
-                  regr.params["dropout_rate"]*dropout_rate, regr.params["neurons"]*neurons,
-                  regr.params["activation_first"]*activation_first,
-                  regr.params["activation"]*activation, regr.params["optimizer"]*optimizer])        
 
-predict_regression_response(regr, 0, 0, 0, 0, 0, 0, 0, 0)
-# %%
-result = minimize_scalar(predict_regression_response(regr, hidden_layers, batch_size, learning_rate, dropout_rate,
-                            neurons, activation_first, activation, optimizer))
 
-#%%
+
+# def predict_regression_response(hyperparameters):
+#     """ Reurn the 
+
+#     Args:
+#         regr (stasmodels.OLS object): It can be uesd to get statistics of the estimated model
+#         activation_first (str): activation function on the first layer.
+#         neurons (int): Neurons on the hidden layers
+#         activation (str): activation function on the hidden layers
+#         hidden_layers (int32): The number of hidden layers
+#         dropout_rate (float32): A fraction usually between zero and 0.5
+#         learning_rate (float64): Initial learning rate
+#         optimizer (str): solver [Adam, SGD]
+#         batch_size (int32): The number of samples fed to the model before weights get 
+#                           updated.
+
+#     Returns:
+#         _type_: _description_
+#     """
+#     hyperparameters = hidden_layers, batch_size, learning_rate, dropout_rate, \
+#                       neurons, activation_first, activation, optimizer
+
+#     return np.sum([regr.params["const"], regr.params["hidden_layers"]*hidden_layers,
+#                   regr.params["batch_size"]*batch_size, regr.params["learning_rate"]*learning_rate,
+#                   regr.params["dropout_rate"]*dropout_rate, regr.params["neurons"]*neurons,
+#                   regr.params["activation_first"]*activation_first,
+#                   regr.params["activation"]*activation, regr.params["optimizer"]*optimizer])        
+
+# print(predict_regression_response(regr, 0, 0, 0, 0, 0, 0, 0, 0))
