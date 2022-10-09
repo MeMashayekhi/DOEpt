@@ -18,15 +18,6 @@ from keras.models import Sequential
 from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
 
-# from sklearn.model_selection import GridSearchCV, RandomizedSearchCV
-# from skopt import BayesSearchCV
-# from keras.datasets import mnist
-# from matplotlib import pyplot
-# from matplotlib import pyplot as plt
-# from keras.layers import Conv2D, MaxPooling2D, Flatten
-# from keras.wrappers.scikit_learn import KerasRegressor
-# from keras.optimizers import Adadelta, RMSprop, Adagrad
-
 
 
 
@@ -402,6 +393,7 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
 
   # Perform onehot encoding for better classification
   if do_onehot_encoding:
+    print(y)
     y = to_categorical(y)
 
   return X, y
@@ -540,16 +532,106 @@ def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first
 	    # fit model
       history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
 	    # evaluate model
-      model_loss, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
-      print('> %.3f' % (modle_metric * 100.0))
+      model_loss, model_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
+      print('> %.3f' % (model_metric * 100.0))
 	    # stores scores
       validation_losses.append(model_loss)
-      validation_metrics.append(modle_metric)
+      validation_metrics.append(model_metric)
     print('Cross-Validation loss ={:7.5f}'.format(np.mean(validation_losses)))
     return validation_losses, validation_metrics
 
 
+def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
+    """ Estimates the regression coefficients 
 
+    Args:
+        hyperparameters (dataframe): independent varaibales' values
+        response (dataframe): dependent variable values
+        hyperparamters_dic (dic): A dictionary of hyperparameters
+                                  with their upper and lower bounds.
+    Returns:
+        stasmodels object: It can be uesd to get statistics of the estimated model
+    """
+    #add constant to predictor variables
+    hyp_runs = sm.add_constant(hyp_runs)
+
+    #fit linear regression model
+    regr = sm.OLS(response, hyp_runs).fit()
+    
+    const = regr.params["const"] 
+    hidden_layers = regr.params["hidden_layers"] 
+    batch_size = regr.params["batch_size"] 
+    learning_rate = regr.params["learning_rate"] 
+    dropout_rate = regr.params["dropout_rate"]
+    neurons = regr.params["neurons"] 
+    activation_first = regr.params["activation_first"] 
+    activation = regr.params["activation"]  
+    optimizer = regr.params["optimizer"]
+
+    def predict_regression_response(hyperparameters):
+        """ Reurn the 
+
+        Args:
+            hyperparameters (tuple): solver [Adam, SGD]
+
+
+        Returns:
+        _type_: _description_
+        """
+        # hyperparameters = hidden_layers, batch_size, learning_rate, dropout_rate, \
+        #               neurons, activation_first, activation, optimizer
+
+        return np.sum([const, hidden_layers*hyperparameters[0],
+                  batch_size*hyperparameters[1], learning_rate*hyperparameters[2],
+                  dropout_rate*hyperparameters[3], neurons*hyperparameters[4],
+                  activation_first*hyperparameters[5], activation*hyperparameters[6], 
+                  optimizer*hyperparameters[7]]) 
+    
+    hyperparameters_0 = (0,0,0,0,0,0,0,0)
+
+    bounds =((0,1), (0,1), (0,1), (0,1), (0,1), (0,1), (0,1), (0,1))
+
+    results = minimize(predict_regression_response, hyperparameters_0, bounds=bounds)
+    
+    # print(results)
+    
+    if results.x[0]==0:
+        opt_hidden_layers = hyperparamters_dic["hidden_layers"][0]
+    else:
+        opt_hidden_layers = int((hyperparamters_dic["hidden_layers"][1]-1)*results.x[0])
+
+    if results.x[1]==0:
+        opt_batch_size = hyperparamters_dic["batch_size"][0]
+    else:
+        opt_batch_size = int((hyperparamters_dic["batch_size"][1]-1)*results.x[1])
+
+    opt_learning_rate = hyperparamters_dic["learning_rate"][1]*results.x[2]
+
+    opt_dropout_rate = hyperparamters_dic["dropout_rate"][1]*results.x[3]
+
+    if results.x[4]==0:
+        opt_neurons = hyperparamters_dic["neurons"][0]
+    else:
+        opt_neurons = int((hyperparamters_dic["neurons"][1]-1)*results.x[4])
+
+    if results.x[5] < 0.5:
+        opt_activation_first = hyperparamters_dic["activation_first"][0]
+    else:
+        opt_activation_first = hyperparamters_dic["activation_first"][1]
+
+    if results.x[6] < 0.5:
+        opt_activation = hyperparamters_dic["activation"][0]
+    else:
+        opt_activation = hyperparamters_dic["activation"][1]
+
+    if results.x[7] < 0.5:
+        opt_optimizer = hyperparamters_dic["optimizer"][0]
+    else:
+        opt_optimizer = hyperparamters_dic["optimizer"][1]
+
+    return opt_hidden_layers, opt_batch_size, opt_learning_rate, \
+           opt_dropout_rate, opt_neurons, opt_activation_first, \
+           opt_activation, opt_optimizer
 #%%
 # def test_hyperparameters(hidden_layers, batch_size, epochs,
 #                          learning_rate, dropout_rate, neurons_first,

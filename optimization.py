@@ -119,21 +119,45 @@ def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
 
     results = minimize(predict_regression_response, hyperparameters_0, bounds=bounds)
     
-    print(results)
+    # print(results)
     
     if results.x[0]==0:
         opt_hidden_layers = hyperparamters_dic["hidden_layers"][0]
     else:
-        opt_hidden_layers = int(hyperparamters_dic["hidden_layers"][1]*results.x[0])
+        opt_hidden_layers = int((hyperparamters_dic["hidden_layers"][1]-1)*results.x[0])
 
     if results.x[1]==0:
         opt_batch_size = hyperparamters_dic["batch_size"][0]
     else:
-        opt_batch_size = int(hyperparamters_dic["batch_size"][1]*results.x[1])
+        opt_batch_size = int((hyperparamters_dic["batch_size"][1]-1)*results.x[1])
 
+    opt_learning_rate = hyperparamters_dic["learning_rate"][1]*results.x[2]
 
-    return opt_hidden_layers, opt_batch_size
+    opt_dropout_rate = hyperparamters_dic["dropout_rate"][1]*results.x[3]
 
+    if results.x[4]==0:
+        opt_neurons = hyperparamters_dic["neurons"][0]
+    else:
+        opt_neurons = int((hyperparamters_dic["neurons"][1]-1)*results.x[4])
+
+    if results.x[5] < 0.5:
+        opt_activation_first = hyperparamters_dic["activation_first"][0]
+    else:
+        opt_activation_first = hyperparamters_dic["activation_first"][1]
+
+    if results.x[6] < 0.5:
+        opt_activation = hyperparamters_dic["activation"][0]
+    else:
+        opt_activation = hyperparamters_dic["activation"][1]
+
+    if results.x[7] < 0.5:
+        opt_optimizer = hyperparamters_dic["optimizer"][0]
+    else:
+        opt_optimizer = hyperparamters_dic["optimizer"][1]
+
+    return opt_hidden_layers, opt_batch_size, opt_learning_rate, \
+           opt_dropout_rate, opt_neurons, opt_activation_first, \
+           opt_activation, opt_optimizer
 
 #%%
 results = optimize_hyperparameters(hyp_runs, response, hyperparamters_dic)

@@ -9,30 +9,17 @@ from numpy import std
 from numpy import arange
 from sklearn.model_selection import train_test_split
 
-# from matplotlib import pyplot
-# from sklearn.model_selection import KFold
-# from keras.datasets import mnist
-# from keras.utils import to_categorical
-# from keras.models import Sequential
-# from keras.layers import Conv2D
-# from keras.layers import MaxPooling2D
-# from keras.layers import Dense
-# from keras.layers import Dropout
-# from keras.layers import Flatten
-# from keras.optimizers import Adadelta, SGD, Adam
-# from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score
-# from keras.utils import to_categorical
 
 
 #%%
 # Import functions
-from functions import define_DL_model
-from functions import crossvalidatioçn_for_DL_model
-from functions import save_training_test_splist
-from functions import get_dataset_info
-from functions import prepare_dataset
-from functions import get_constant_training_sample
-
+from utilities import get_dataset_info
+from utilities import prepare_dataset
+from utilities import get_constant_training_sample
+from utilities import get_constant_training_sample
+from utilities import define_DL_model
+from utilities import crossvalidatioçn_for_DL_model
+from utilities import optimize_hyperparameters
 
 #%%
 # datasets
@@ -112,7 +99,8 @@ meta_experiment_runs = pd.read_csv(meta_experiment_path)
 # for k in range(meta_experiment_runs.shape[0]):
 for k in range(0,1):
     print('Starting meta run{}'.format(k+1))
-
+    
+    meta_run_results = []
 
     meta_run = list(meta_experiment_runs.iloc[k, :])
   
@@ -154,7 +142,8 @@ for k in range(0,1):
             input_dimension, output_dimension, drop_column, redundant_columns, \
             do_onehot_encoding, is_regression = get_dataset_info(case_study)
 
-
+    print(do_onehot_encoding)
+    
     # Clarify the features and the response for the dataset problem
     X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
             dataset_index_col, skiprows, decimal, sep, target_column_name,
@@ -209,5 +198,57 @@ for k in range(0,1):
     end_results.to_csv(output_csv_name, header=DOE_results_header)
 
 
+    for categorical in ["activation_first", "activation", "optimizer"]:
+        i=0
+        str_to_int = {}
+        for name, group in experimental_runs.groupby(categorical):
+            str_to_int[name] = i
+            i +=1
+        experimental_runs[categorical].replace(str_to_int, inplace=True)
+
+    coded_hyp = (experimental_runs - experimental_runs.min())/(experimental_runs.max()- experimental_runs.min())
+
+    response = end_results["mean_loss"]
+    
+    # Deriving the optimal hyperaramters for the meta-run
+    opt_hidden_layers, opt_batch_size, opt_learning_rate, \
+    opt_dropout_rate, opt_neurons, opt_activation_first, \
+    opt_activation, opt_optimizer = optimize_hyperparameters(coded_hyp, response, hyperparamters_dic)
+    
+    # Train the model with the optimal hyperparamters
+    opt_model = define_DL_model(n_features, input_dimension, opt_activation_first,
+                    opt_neurons, opt_activation, opt_hidden_layers, opt_dropout_rate,
+                    output_dimension, opt_learning_rate, is_regression, opt_optimizer)
+    
+    opt_model.fit(X_train, y_train, epochs=epochs, batch_size=opt_batch_size, verbose=0)
+    
+    # Check trained model prediction on test set
+    opt_model_loss, opt_model_metric = opt_model.evaluate(X_test, y_test, verbose=0)
+    
+    # Save the optimization results
+    opt_results_header=["meta_run", "is_regression", "opt_hidden_layers", "opt_batch_size", "opt_learning_rate", 
+                        "opt_dropout_rate", "opt_neurons", "opt_activation_first", 
+                        "opt_activation", "opt_optimizer", "opt_model_loss", "opt_model_metric"]
+
+    meta_run_results.appen(meta_run, is_regression, opt_hidden_layers, opt_batch_size, opt_learning_rate, 
+                           opt_dropout_rate, opt_neurons, opt_activation_first, 
+                           opt_activation, opt_optimizer, opt_model_loss, opt_model_metric)
+    
+    opt_output_csv_name = 'results/opt_metrics/opt_metrics_meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
+                                                                    case_study, sampling_method)
+
+    # Convert the results of meta_run k to a dataframe
+    opt_results = pd.DataFrame(meta_run_results)
+    opt_runs_path = "results/opt_metrics"
+
+    # create a path to save the files if it does not exist
+    if not os.path.exists(opt_runs_path):
+        os.makedirs(opt_runs_path)
+        print("{} was created".format(opt_runs_path))
+
+    opt_results.to_csv(opt_output_csv_name, header=opt_results_header)
+
+    
 print(" The meta experiment is done, and the response estimates are stored")
 
+#%%
