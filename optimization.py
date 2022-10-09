@@ -20,6 +20,11 @@ random_design_path = "designs/random_design.csv"            # Random design
 meta_experiment_path = "designs/meta_experiment_design.csv" # The meta-experiment which is a full factorial design
 
 
+hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
+                      "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
+                      "neurons":[50,201], "activation_first":['relu', 'tanh'],
+                       "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']}
+
 
 #%%
 hyp_runs = pd.read_csv(pb_design_path)
@@ -62,13 +67,14 @@ response
 
 
 # %%
-def optimize_hyperparameters(hyp_runs, response):
+def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
     """ Estimates the regression coefficients 
 
     Args:
         hyperparameters (dataframe): independent varaibales' values
         response (dataframe): dependent variable values
-
+        hyperparamters_dic (dic): A dictionary of hyperparameters
+                                  with their upper and lower bounds.
     Returns:
         stasmodels object: It can be uesd to get statistics of the estimated model
     """
@@ -92,7 +98,7 @@ def optimize_hyperparameters(hyp_runs, response):
         """ Reurn the 
 
         Args:
-            hyperparameters (str): solver [Adam, SGD]
+            hyperparameters (tuple): solver [Adam, SGD]
 
 
         Returns:
@@ -107,19 +113,37 @@ def optimize_hyperparameters(hyp_runs, response):
                   activation_first*hyperparameters[5], activation*hyperparameters[6], 
                   optimizer*hyperparameters[7]]) 
     
-    hyperparameters_0 = (1,1,1,1,1,1,1,1)
+    hyperparameters_0 = (0,0,0,0,0,0,0,0)
 
     bounds =((0,1), (0,1), (0,1), (0,1), (0,1), (0,1), (0,1), (0,1))
 
-    result = minimize(predict_regression_response, hyperparameters_0, bounds=bounds)
-    # print(result.x)
-    return result
+    results = minimize(predict_regression_response, hyperparameters_0, bounds=bounds)
+    
+    print(results)
+    
+    if results.x[0]==0:
+        opt_hidden_layers = hyperparamters_dic["hidden_layers"][0]
+    else:
+        opt_hidden_layers = int(hyperparamters_dic["hidden_layers"][1]*results.x[0])
+
+    if results.x[1]==0:
+        opt_batch_size = hyperparamters_dic["batch_size"][0]
+    else:
+        opt_batch_size = int(hyperparamters_dic["batch_size"][1]*results.x[1])
+
+
+    return opt_hidden_layers, opt_batch_size
 
 
 #%%
-optimize_hyperparameters(hyp_runs, response)
+results = optimize_hyperparameters(hyp_runs, response, hyperparamters_dic)
 
 
+#%%
+results.x[0]
+
+#%%
+hyperparamters_dic["hidden_layers"]
 
 # %%
 # Building Scikit-Learn model
