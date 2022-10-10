@@ -141,8 +141,7 @@ for k in range(0,1):
             dataset_index_col, skiprows, decimal, sep, target_column_name, \
             input_dimension, output_dimension, drop_column, redundant_columns, \
             do_onehot_encoding, is_regression = get_dataset_info(case_study)
-
-    print(do_onehot_encoding)
+    
     
     # Clarify the features and the response for the dataset problem
     X, y = prepare_dataset(dataset_file_path, dataset_column_names, datset_header,

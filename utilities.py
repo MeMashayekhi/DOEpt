@@ -376,16 +376,17 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
   if drop_column:
     for i in redundant_columns:
       df.drop(i, inplace=True, axis=1)
-
+  print(is_regression)
   # Covert categorical classes t integer values
   if is_regression == False:
+  # if do_onehot_encoding:
     i = 0
     class_to_int = {}
     for name, group in df.groupby(target_column_name):
         class_to_int[name] = i
         i +=1
     df[target_column_name].replace(class_to_int, inplace=True)
-
+  print(df.head())
   predictors = list(set(list(df.columns))-set(target_column_name))
   df[predictors]=(df[predictors] - df[predictors].min())/(df[predictors].max()- df[predictors].min())
   X = df[predictors].values
