@@ -25,22 +25,22 @@ from keras.utils import to_categorical
 
 #%%   Balance Scale (64%-87%)
 
-# dataset_name = 'balance_scale'
-# dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data'
-# dataset_column_names = ['class', 'left_weight',
-#                          'left_distance', 'right_weight', 'right_distance']
-# datset_header = None
-# dataset_index_col = None
-# skiprows = None
-# decimal =  '.'
-# sep= ","
-# target_column_name = ['class']
-# input_dimension = 4
-# output_dimension = 3
-# drop_column = False
-# redundant_columns = []
-# do_onehot_encoding = True
-# is_regression = False
+dataset_name = 'balance_scale'
+dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data'
+dataset_column_names = ['class', 'left_weight',
+                         'left_distance', 'right_weight', 'right_distance']
+datset_header = None
+dataset_index_col = None
+skiprows = None
+decimal =  '.'
+sep= ","
+target_column_name = ['class']
+input_dimension = 4
+output_dimension = 3
+drop_column = False
+redundant_columns = []
+do_onehot_encoding = True
+is_regression = False
 
 
 #%%  Banknote_Authentication (89%-94%)
@@ -330,21 +330,21 @@ from keras.utils import to_categorical
 
 #%%  Wholesale Customers (89%)
 
-dataset_name = 'wholesale_customers'
-dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
-dataset_column_names = None
-datset_header = 0
-dataset_index_col = None
-skiprows = None
-decimal =  '.'
-sep= ","
-target_column_name = ['Region']
-input_dimension = 6
-output_dimension = 3
-drop_column = True
-redundant_columns = ['Channel']
-do_onehot_encoding = True
-is_regression = False
+# dataset_name = 'wholesale_customers'
+# dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv'
+# dataset_column_names = None
+# datset_header = 0
+# dataset_index_col = None
+# skiprows = None
+# decimal =  '.'
+# sep= ","
+# target_column_name = ['Region']
+# input_dimension = 6
+# output_dimension = 3
+# drop_column = True
+# redundant_columns = ['Channel']
+# do_onehot_encoding = True
+# is_regression = False
 
 
 
@@ -511,65 +511,3 @@ loss, metric = DL_Model.evaluate(X_test, y_test,
 print('Test set loss score:', loss)
 print('Test set metric:', metric)
 
-
-# %%
-def define_DL_model(n_features, input_dimension, activation_first,
-                    neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, is_regression, optimizer):
-    
-    DL_Model = Sequential()
-  
-    DL_Model.add(Dense(units=n_features, input_dim=input_dimension, activation=activation_first))
-    for i in range(hidden_layers):
-        DL_Model.add(Dense(units=neurons, activation= activation))
-
-    DL_Model.add(Dropout(dropout_rate))
-
-    DL_Model.add(Dense(output_dimension, activation='softmax'))
-
-    if optimizer == 'Adam':
-        if is_regression:
-          DL_Model.compile(optimizer = Adam(lr=learning_rate),
-                                 loss='mae', metrics= ['mse'])
-        else:
-          DL_Model.compile(optimizer = Adam(lr=learning_rate),
-                                 loss='categorical_crossentropy', metrics= ['accuracy'])
-
-    elif optimizer == 'SGD':
-        if is_regression:
-          DL_Model.compile(optimizer = SGD(lr=learning_rate),
-                                 loss='mae', metrics= ['mse'])
-        else:
-          DL_Model.compile(optimizer = SGD(lr=learning_rate),
-                                 loss='categorical_crossentropy', metrics= ['accuracy'])
-    
-    return DL_Model
-
-
-def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
-                                  neurons, activation,hidden_layers, dropout_rate,
-                                  output_dimension, learning_rate, optimizer,
-                                  X_train, y_train, epochs, batch_size, random_state, n_folds):
-  
-  model = define_DL_model(n_features, input_dimension, activation_first,
-                    neurons, activation,hidden_layers, dropout_rate,
-                    output_dimension, learning_rate, optimizer)
-  
-  validation_losses, validation_metrics, training_history = list(), list(), list()
-  # prepare cross validation
-  kfold = KFold(n_folds, shuffle=True, random_state=random_state)
-  # enumerate splits
-  for train_ix, test_ix in kfold.split(X_train):
-    # select rows for train and test
-    cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
-	# fit model
-    history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
-	# evaluate model
-    model_loss, modle_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
-    print('> %.3f' % (modle_metric * 100.0))
-	# stores scores
-    validation_losses.append(model_loss)
-    validation_metrics.append(modle_metric)
-    training_history.append(history)
-  print('Cross-Validation loss ={:7.5f}'.format(np.mean(validation_losses)))
-  return validation_losses, validation_metrics, training_history

@@ -1,4 +1,4 @@
-#%%
+# UTF-8 code
 # Importing Necessary packages
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ from sklearn.model_selection import train_test_split
 
 
 
-#%%
+
 # Import functions
 from utilities import get_dataset_info
 from utilities import prepare_dataset
@@ -21,7 +21,7 @@ from utilities import define_DL_model
 from utilities import crossvalidatioçn_for_DL_model
 from utilities import optimize_hyperparameters
 
-#%%
+
 # datasets
 
 
@@ -59,7 +59,7 @@ DOE_results_header=['runs', 'cvscores','mean_loss', 'loss_cv_std', 'computationa
 meta_factors_name = list(meta_factors_dic.keys())
 
 
-#%%
+
 # List of hyperparameters
 # n_features = 100
 # activation_first = 'relu'
@@ -91,13 +91,12 @@ epochs = 10
 
 
 
-#%%
 # Load the meta-experiment design
 meta_experiment_runs = pd.read_csv(meta_experiment_path)
 
 # loop to go through every meta-run
 # for k in range(meta_experiment_runs.shape[0]):
-for k in range(0,1):
+for k in range(0, meta_experiment_runs.shape[0]):
     print('Starting meta run{}'.format(k+1))
     
     meta_run_results = []
@@ -133,7 +132,7 @@ for k in range(0,1):
         experimental_runs = pd.read_csv(random_design_path)
         hyp_names = list(experimental_runs.columns.values)
   
-    print("{} runs in meta run {}".format( experimental_runs.shape[0], k+1))
+    print("There are {} runs in meta run {}".format( experimental_runs.shape[0], k+1))
 
 
     # Load the information about the dataset
@@ -161,7 +160,7 @@ for k in range(0,1):
 
     # Start runs in the meta-run k
     for i in range(experimental_runs.shape[0]):
-        
+        print("run {} from {} in meta-run {}".format(i+1, experimental_runs.shape[0], k+1))
         run_start_time = time.time()
         run = list(experimental_runs.iloc[i, :])
         
@@ -207,7 +206,7 @@ for k in range(0,1):
 
     coded_hyp = (experimental_runs - experimental_runs.min())/(experimental_runs.max()- experimental_runs.min())
 
-    response = end_results["mean_loss"]
+    response = pd.read_csv(output_csv_name)["mean_loss"]
     
     # Deriving the optimal hyperaramters for the meta-run
     opt_hidden_layers, opt_batch_size, opt_learning_rate, \
@@ -225,13 +224,13 @@ for k in range(0,1):
     opt_model_loss, opt_model_metric = opt_model.evaluate(X_test, y_test, verbose=0)
     
     # Save the optimization results
-    opt_results_header=["meta_run", "is_regression", "opt_hidden_layers", "opt_batch_size", "opt_learning_rate", 
+    opt_results_header=["meta_run", "meta_factors", "is_regression", "opt_hidden_layers", "opt_batch_size", "opt_learning_rate", 
                         "opt_dropout_rate", "opt_neurons", "opt_activation_first", 
                         "opt_activation", "opt_optimizer", "opt_model_loss", "opt_model_metric"]
 
-    meta_run_results.appen(meta_run, is_regression, opt_hidden_layers, opt_batch_size, opt_learning_rate, 
+    meta_run_results.append([k+1, meta_run, is_regression, opt_hidden_layers, opt_batch_size, opt_learning_rate, 
                            opt_dropout_rate, opt_neurons, opt_activation_first, 
-                           opt_activation, opt_optimizer, opt_model_loss, opt_model_metric)
+                           opt_activation, opt_optimizer, opt_model_loss, opt_model_metric])
     
     opt_output_csv_name = 'results/opt_metrics/opt_metrics_meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
                                                                     case_study, sampling_method)
@@ -250,4 +249,3 @@ for k in range(0,1):
     
 print(" The meta experiment is done, and the response estimates are stored")
 
-#%%

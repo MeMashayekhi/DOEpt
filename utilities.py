@@ -1,4 +1,4 @@
-#%%
+# UTF-8 code
 import numpy as np
 import random
 import pandas as pd
@@ -8,7 +8,8 @@ from numpy import amax
 from numpy import mean
 from numpy import arange
 from numpy import std
-
+import statsmodels.api as sm
+from scipy.optimize import minimize
 from sklearn.model_selection import KFold, train_test_split, cross_val_score
 from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score, r2_score, mean_squared_error
 
@@ -21,7 +22,7 @@ from keras.optimizers import SGD, Adam
 
 
 
-#%%
+
 # def assign_hyp(hyp_names, sample):
 
 #   """Assigns the sampled values for each hyperparameter to
@@ -32,7 +33,7 @@ from keras.optimizers import SGD, Adam
    
 
 
-#%%
+
 def random_design_generator(hidden_layers_range, batch_size_range,learning_rate_range,
                     dropout_rate_range, neurons_range, activation_first_range,
                     activation_range, optimizer_range): 
@@ -62,7 +63,7 @@ def random_design_generator(hidden_layers_range, batch_size_range,learning_rate_
 
 
 
-#%%
+
 def get_dataset_info(dataset_name):
   """Clarifies required information
   about a dataset, such as path, dimensions, etc.
@@ -338,7 +339,7 @@ def get_dataset_info(dataset_name):
 
 
 
-#%%
+
 def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
          dataset_index_col, skiprows, decimal, sep, target_column_name,
          drop_column, is_regression, redundant_columns,
@@ -376,7 +377,6 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
   if drop_column:
     for i in redundant_columns:
       df.drop(i, inplace=True, axis=1)
-  print(is_regression)
   # Covert categorical classes t integer values
   if is_regression == False:
   # if do_onehot_encoding:
@@ -385,8 +385,9 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
     for name, group in df.groupby(target_column_name):
         class_to_int[name] = i
         i +=1
-    df[target_column_name].replace(class_to_int, inplace=True)
-  print(df.head())
+    # df[target_column_name].replace(class_to_int, inplace=True)
+    df.replace({target_column_name[0]:class_to_int}, inplace=True)
+
   predictors = list(set(list(df.columns))-set(target_column_name))
   df[predictors]=(df[predictors] - df[predictors].min())/(df[predictors].max()- df[predictors].min())
   X = df[predictors].values
@@ -394,12 +395,11 @@ def prepare_dataset(dataset_file_path, dataset_column_names, datset_header,
 
   # Perform onehot encoding for better classification
   if do_onehot_encoding:
-    print(y)
     y = to_categorical(y)
 
   return X, y
 
-#%%
+
 def get_constant_training_sample(X,y, test_size):
     """Take constant taraining sample from the first 
        (1-test_size)% of the dataset.
@@ -420,7 +420,7 @@ def get_constant_training_sample(X,y, test_size):
 
     return X_train, X_test, y_train, y_test
 
-#%%
+
 def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
     np.save("Datasets/X_tran&validation_{}.npy".format(dataset_name), X_train)
     np.save("Datasets/y_tran&validation_{}.npy".format(dataset_name), y_train)
@@ -429,7 +429,7 @@ def save_training_test_splist(X_train, X_test, y_train, y_test, dataset_name):
 
 
 
-#%%
+
 def define_DL_model(n_features, input_dimension, activation_first,
                     neurons, activation,hidden_layers, dropout_rate,
                     output_dimension, learning_rate, is_regression, optimizer):
@@ -482,7 +482,7 @@ def define_DL_model(n_features, input_dimension, activation_first,
     return DL_Model
 
 
-#%%
+
 def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first,
                                   neurons, activation,hidden_layers, dropout_rate,
                                   output_dimension, learning_rate, is_regression, optimizer,
@@ -633,7 +633,9 @@ def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
     return opt_hidden_layers, opt_batch_size, opt_learning_rate, \
            opt_dropout_rate, opt_neurons, opt_activation_first, \
            opt_activation, opt_optimizer
-#%%
+
+
+
 # def test_hyperparameters(hidden_layers, batch_size, epochs,
 #                          learning_rate, dropout_rate, neurons_first,
 #                          neurons_hidden, activation_first, activation_hidden,
@@ -697,7 +699,7 @@ def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
 
   
 
-#%%
+
 # def validate_hyperparameters(hidden_layers, batch_size, epochs, learning_rate,
 #                              dropout_rate, neurons_first, neurons_hidden,
 #                              activation_first, activation_hidden, optimizer,
