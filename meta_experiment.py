@@ -155,12 +155,21 @@ for k in range(0, meta_experiment_runs.shape[0]):
 
     elif sampling_method == "refreshing":
         X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=random_state)
-  
+    
+    # Check to see if the meta_run is already stored. If so, continue to save computational time.
+    if os.path.exists('results/opt_metrics/opt_metrics_meta_run_{}_{}_{}_{}.csv'.format(k+1, experimental_design,
+                                                                    case_study, sampling_method)):
+        print("Meta_run {} is already performed and stored.". format(k+1))                                                        
+        continue
+
+
     doe_run_results = []
 
     # Start runs in the meta-run k
     for i in range(experimental_runs.shape[0]):
-        print("run {} from {} in meta-run {}".format(i+1, experimental_runs.shape[0], k+1))
+        
+        print("run {} from {} runs in meta-run {}".format(i+1, experimental_runs.shape[0], k+1))
+        
         run_start_time = time.time()
         run = list(experimental_runs.iloc[i, :])
         
