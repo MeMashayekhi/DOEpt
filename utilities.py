@@ -12,7 +12,7 @@ import statsmodels.api as sm
 from scipy.optimize import minimize
 from sklearn.model_selection import KFold, train_test_split, cross_val_score
 from sklearn.metrics import confusion_matrix, classification_report, accuracy_score,precision_score, recall_score, r2_score, mean_squared_error
-
+import matplotlib.pyplot as plt
 
 from keras.utils import to_categorical
 from keras.models import Sequential
@@ -162,6 +162,8 @@ def get_dataset_info(dataset_name):
     redundant_columns = []
     do_onehot_encoding = True
     is_regression = False
+
+  
 
   elif dataset_name == 'electricity_grid_stability':
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv'
@@ -633,6 +635,434 @@ def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
     return opt_hidden_layers, opt_batch_size, opt_learning_rate, \
            opt_dropout_rate, opt_neurons, opt_activation_first, \
            opt_activation, opt_optimizer
+
+
+
+## The following functions are for the BERT model
+def prepare_BERT_dataset(dataset_file_path, dataset_column_names, encoding, datset_header, 
+         dataset_index_col, skiprows, decimal, sep, target_column_name, 
+         input_dimension, output_dimension, drop_column, redundant_columns, 
+         do_onehot_encoding, normalization, convert2str, test_size, random_state_test_split):
+  """_summary_
+
+  Args:
+      dataset_file_path (url): The link to load the data. Most of the data is from
+                               The university of California at Irwine Machine Learning Repository.
+      dataset_column_names (list of strings or None): It gives you the option to
+                                                      name the columns if they don't have any.
+      datset_header (List of strings or None): It shows if the first row of the data contains headers.
+      dataset_index_col (None or int): Clarifies if the dataset has a column showing the indices of rows.
+      skiprows (None, or list of integers): Drop redundant rows.
+      decimal (comma or period): It clarifies what the original data uses to show decimals
+      sep (, or /): It is used when the data is not in CSV (Comma Seprated Values) format.
+      target_column_name (str): The column or coulumns that contain responses.
+      drop_column (True or False): _description_
+      redundant_columns (List of strings): Removing columns that are not features or they are insignificant features
+      do_onehot_encoding (True or False): If true, the response variable is one-hot coded
+      test_size (float between 0 and 1): The portion of the whole data that is used as the houldout or test.
+      random_state_test_split int): It is used to create pseudorandom numbers for
+                                    splitting the data to training and test set.
+  Returns:
+      _type_: _description_
+  """
+  
+  
+  df = pd.read_csv(dataset_file_path,
+                       header = datset_header, names=dataset_column_names,
+                       encoding = encoding, index_col=dataset_index_col, decimal = decimal,
+                       skiprows=skiprows, sep=sep)
+  if drop_column == True:
+    for i in redundant_columns:
+      df.drop(i, inplace=True, axis=1)
+
+  index_rox = 0
+  class_to_int = {}
+  for name, group in df.groupby(target_column_name):
+    class_to_int[name] = index_rox
+    index_rox +=1
+  df[target_column_name[0]].replace(class_to_int, inplace=True)
+
+  predictors = list(set(list(df.columns))-set(target_column_name))
+  if normalization == True:
+      df[predictors]=(df[predictors] - df[predictors].min())/(df[predictors].max()- df[predictors].min())
+  X = df[predictors].values
+  y = df[target_column_name].values
+  
+  if convert2str==True:
+        X = X.astype(str)
+
+  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size,                                                                               random_state=random_state_test_split)
+  
+  if do_onehot_encoding == True:
+    y_train = to_categorical(y_train)
+    y_test = to_categorical(y_test)
+
+  return X_train, X_test, y_train, y_test
+
+
+  
+
+def bert_model_selection (bert_model_name):
+    map_name_to_handle = {
+    'bert_en_uncased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_L-12_H-768_A-12/3',
+    'bert_en_cased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_cased_L-12_H-768_A-12/3',
+    'bert_multi_cased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_multi_cased_L-12_H-768_A-12/3',
+    'small_bert/bert_en_uncased_L-2_H-128_A-2':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-128_A-2/1',
+    'small_bert/bert_en_uncased_L-2_H-256_A-4':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-256_A-4/1',
+    'small_bert/bert_en_uncased_L-2_H-512_A-8':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-512_A-8/1',
+    'small_bert/bert_en_uncased_L-2_H-768_A-12':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-768_A-12/1',
+    'small_bert/bert_en_uncased_L-4_H-128_A-2':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-128_A-2/1',
+    'small_bert/bert_en_uncased_L-4_H-256_A-4':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-256_A-4/1',
+    'small_bert/bert_en_uncased_L-4_H-512_A-8':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-512_A-8/1',
+    'small_bert/bert_en_uncased_L-4_H-768_A-12':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-768_A-12/1',
+    'small_bert/bert_en_uncased_L-6_H-128_A-2':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-128_A-2/1',
+    'small_bert/bert_en_uncased_L-6_H-256_A-4':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-256_A-4/1',
+    'small_bert/bert_en_uncased_L-6_H-512_A-8':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-512_A-8/1',
+    'small_bert/bert_en_uncased_L-6_H-768_A-12':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-768_A-12/1',
+    'small_bert/bert_en_uncased_L-8_H-128_A-2':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-128_A-2/1',
+    'small_bert/bert_en_uncased_L-8_H-256_A-4':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-256_A-4/1',
+    'small_bert/bert_en_uncased_L-8_H-512_A-8':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-512_A-8/1',
+    'small_bert/bert_en_uncased_L-8_H-768_A-12':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-768_A-12/1',
+    'small_bert/bert_en_uncased_L-10_H-128_A-2':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-128_A-2/1',
+    'small_bert/bert_en_uncased_L-10_H-256_A-4':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-256_A-4/1',
+    'small_bert/bert_en_uncased_L-10_H-512_A-8':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-512_A-8/1',
+    'small_bert/bert_en_uncased_L-10_H-768_A-12':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-768_A-12/1',
+    'small_bert/bert_en_uncased_L-12_H-128_A-2':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-128_A-2/1',
+    'small_bert/bert_en_uncased_L-12_H-256_A-4':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-256_A-4/1',
+    'small_bert/bert_en_uncased_L-12_H-512_A-8':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-512_A-8/1',
+    'small_bert/bert_en_uncased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-768_A-12/1',
+    'albert_en_base':
+        'https://tfhub.dev/tensorflow/albert_en_base/2',
+    'electra_small':
+        'https://tfhub.dev/google/electra_small/2',
+    'electra_base':
+        'https://tfhub.dev/google/electra_base/2',
+    'experts_pubmed':
+        'https://tfhub.dev/google/experts/bert/pubmed/2',
+    'experts_wiki_books':
+        'https://tfhub.dev/google/experts/bert/wiki_books/2',
+    'talking-heads_base':
+        'https://tfhub.dev/tensorflow/talkheads_ggelu_bert_en_base/1',
+    }
+
+    map_model_to_preprocess = {
+    'bert_en_uncased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'bert_en_cased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_cased_preprocess/3',
+    'small_bert/bert_en_uncased_L-2_H-128_A-2':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-2_H-256_A-4':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-2_H-512_A-8':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-2_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-4_H-128_A-2':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-4_H-256_A-4':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-4_H-512_A-8':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-4_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-6_H-128_A-2':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-6_H-256_A-4':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-6_H-512_A-8':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-6_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-8_H-128_A-2':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-8_H-256_A-4':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-8_H-512_A-8':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-8_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-10_H-128_A-2':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-10_H-256_A-4':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-10_H-512_A-8':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-10_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-12_H-128_A-2':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-12_H-256_A-4':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-12_H-512_A-8':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'small_bert/bert_en_uncased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'bert_multi_cased_L-12_H-768_A-12':
+        'https://tfhub.dev/tensorflow/bert_multi_cased_preprocess/3',
+    'albert_en_base':
+        'https://tfhub.dev/tensorflow/albert_en_preprocess/3',
+    'electra_small':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'electra_base':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'experts_pubmed':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'experts_wiki_books':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    'talking-heads_base':
+        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+    }
+
+    tfhub_handle_encoder = map_name_to_handle[bert_model_name]
+    tfhub_handle_preprocess = map_model_to_preprocess[bert_model_name]
+    
+    return tfhub_handle_encoder, tfhub_handle_preprocess
+
+
+
+def build_bert_classifier_model(dropout_rate, tfhub_handle_preprocess, tfhub_handle_encoder):
+    
+    text_input = tf.keras.layers.Input(shape=(), dtype=tf.string, name='text')
+    preprocessing_layer = hub.KerasLayer(tfhub_handle_preprocess, name='preprocessing')
+    encoder_inputs = preprocessing_layer(text_input)
+    encoder = hub.KerasLayer(tfhub_handle_encoder, trainable=True, name='BERT_encoder')
+    outputs = encoder(encoder_inputs)
+    
+    net = outputs['pooled_output']
+    net = tf.keras.layers.Dropout(0.1)(net)
+    net = tf.keras.layers.Dense(32, activation="relu", name='ReLU')(net)
+    net = tf.keras.layers.Dropout(dropout_rate)(net)
+    net = tf.keras.layers.Dense(1, activation="sigmoid", name='classifier')(net)
+    
+    return tf.keras.Model(text_input, net)
+
+
+
+def validate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate, output_dimension,
+                         X_train, y_train, val_size, random_state_validation_split,
+                         loss, metrics):
+    """Tests the performance of a set of hyperparameters
+       and reports the related accuracy.
+
+  
+
+    Returns:
+      str: Accuracy of the DL model with the set of hyperparameters.
+    """
+    
+    #Sample the validation
+    X = X_train.copy()
+    y = y_train.copy()
+    
+    trainX, testX, trainy, testy = train_test_split(X, y, test_size=val_size,                                                                               random_state=random_state_validation_split)
+        
+    #@title Choose a BERT model to fine-tune
+    tfhub_handle_encoder, tfhub_handle_preprocess = bert_model_selection (bert_model_name)
+  
+    
+    bert_preprocess_model = hub.KerasLayer(tfhub_handle_preprocess)
+  
+    bert_model = hub.KerasLayer(tfhub_handle_encoder)
+
+    
+    classifier_model = build_bert_classifier_model(dropout_rate, 
+                                                   tfhub_handle_preprocess, 
+                                                   tfhub_handle_encoder)
+    
+
+    num_train_steps = batch_size * epochs
+    num_warmup_steps = int(0.1*num_train_steps)
+    
+    
+    optimizer = optimization.create_optimizer(init_lr=learning_rate,
+                                          num_train_steps=num_train_steps,
+                                          num_warmup_steps=num_warmup_steps,
+                                          optimizer_type='adamw')
+    
+    
+    classifier_model.compile(optimizer=optimizer,loss=loss,metrics=metrics)
+    
+    
+    history = classifier_model.fit(x=trainX, y=trainy, epochs=epochs)
+    
+    loss_value, accuracy = classifier_model.evaluate(testX, testy)
+    
+    return loss_value, accuracy
+
+  
+def multiple_val_BERT_hyp(n_val, bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate, output_dimension,
+                         X_train, y_train, val_size, random_state_validation_split,
+                         loss, metrics):
+    """Tests the performance of a set of hyperparameters
+       and reports the related accuracy.
+
+  
+
+    Returns:
+      str: Accuracy of the DL model with the set of hyperparameters.
+    """
+    validation_scores = []
+    for i in range(n_val):
+        
+    
+        loss_value, accuracy = validate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate, output_dimension,
+                         X_train, y_train, val_size, random_state_validation_split,
+                         loss, metrics)
+        validation_scores.append(accuracy)
+    
+        
+    return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
+
+
+
+def crossvalidate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate, output_dimension,
+                         X_train, y_train, n_folds, random_state_validation_split,
+                         loss, metrics):
+    """Tests the performance of a set of hyperparameters
+       and reports the related accuracy.
+
+  
+
+    Returns:
+      str: Accuracy of the DL model with the set of hyperparameters.
+    """
+    loss_values = list()
+    validation_scores = list()
+    # prepare cross validation
+    kfold = KFold(n_folds, shuffle=True, random_state=random_state_validation_split)
+    # enumerate splits
+    for train_ix, test_ix in kfold.split(X_train):
+        # select rows for train and test
+        cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+	    # evaluate model
+        
+        #@title Choose a BERT model to fine-tune
+        tfhub_handle_encoder, tfhub_handle_preprocess = bert_model_selection (bert_model_name)
+        
+        bert_preprocess_model = hub.KerasLayer(tfhub_handle_preprocess)
+  
+        bert_model = hub.KerasLayer(tfhub_handle_encoder)
+
+    
+        classifier_model = build_bert_classifier_model(dropout_rate, 
+                                                   tfhub_handle_preprocess, 
+                                                   tfhub_handle_encoder)
+    
+
+        num_train_steps = batch_size * epochs
+        num_warmup_steps = int(0.1*num_train_steps)
+    
+    
+        optimizer = optimization.create_optimizer(init_lr=learning_rate,
+                                          num_train_steps=num_train_steps,
+                                          num_warmup_steps=num_warmup_steps,
+                                          optimizer_type='adamw')
+    
+    
+        classifier_model.compile(optimizer=optimizer,loss=loss,metrics=metrics)
+    
+    
+        history = classifier_model.fit(x=cv_trainX, y=cv_trainY, epochs=epochs)
+    
+        loss_value, accuracy = classifier_model.evaluate(cv_testX, cv_testY)
+        
+        loss_values.append(loss_value)
+        validation_scores.append(accuracy)
+    
+    
+    return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
+
+
+def plot_confusion_matrix(y_true, y_pred, classes=['0','1'],
+                          normalize=False,
+                          title=None,
+                          cmap=plt.cm.Blues):
+    '''
+    This function prints and plots the confusion matrix.
+    Normalization can be applied by setting `normalize=True`.
+    '''
+    if not title:
+        if normalize:
+            title = 'Confusion Matrix (Normalized)'
+        else:
+            title = 'Confusion Matrix'
+
+    # Compute confusion matrix
+    cm = confusion_matrix(y_true, y_pred)
+    # Only use the labels that appear in the data
+    #classes = classes[unique_labels(y_true, y_pred)]
+    if normalize:
+        cm = cm.astype('float') / cm.sum(axis=1)[:, np.newaxis]
+    else:
+        pass
+    
+    fig, ax = plt.subplots()
+    plt.style.use('seaborn-white')
+    SMALL_SIZE = 11
+    MEDIUM_SIZE = 12
+    BIGGER_SIZE = 13
+    #plt.rc('font', family='serif', serif='Times')
+    plt.rc('font', size=MEDIUM_SIZE)          # controls default text sizes
+    plt.rc('axes', titlesize=BIGGER_SIZE)     # fontsize of the axes title
+    plt.rc('axes', labelsize=MEDIUM_SIZE)    # fontsize of the x and y labels
+    plt.rc('xtick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
+    plt.rc('ytick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
+    plt.rc('legend', fontsize=SMALL_SIZE)    # legend fontsize
+    plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
+    im = ax.imshow(cm, interpolation='nearest', cmap=cmap)
+    ax.figure.colorbar(im, ax=ax)
+    # We want to show all ticks...
+    ax.set(xticks=np.arange(cm.shape[1]),
+           yticks=np.arange(cm.shape[0]),
+           # ... and label them with the respective list entries
+           xticklabels=classes, yticklabels=classes,
+           title=title,
+           ylabel='True label',
+           xlabel='Predicted label')
+
+    # Loop over data dimensions and create text annotations.
+    fmt = '.2f' if normalize else 'd'
+    thresh = cm.max() / 2.
+    for i in range(cm.shape[0]):
+        for j in range(cm.shape[1]):
+            ax.text(j, i, format(cm[i, j], fmt),
+                    ha="center", va="center",
+                    color="white" if cm[i, j] > thresh else "black")
+    fig.tight_layout()
+    
+    plt.show()
 
 
 
