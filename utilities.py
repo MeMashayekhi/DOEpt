@@ -23,13 +23,13 @@ from keras.optimizers import SGD, Adam
 
 
 
-# def assign_hyp(hyp_names, sample):
+def assign_hyp(hyp_names, sample):
 
-#   """Assigns the sampled values for each hyperparameter to
-#      a variable with the name of that hyperparameter.
-#   """
-#   for i in range(len(hyp_names)):
-#     globals()[hyp_names[i]] = sample[i]
+  """Assigns the sampled values for each hyperparameter to
+     a variable with the name of that hyperparameter.
+  """
+  for i in range(len(hyp_names)):
+    globals()[hyp_names[i]] = sample[i]
    
 
 
@@ -700,285 +700,208 @@ def prepare_BERT_dataset(dataset_file_path, dataset_column_names, encoding, dats
   return X_train, X_test, y_train, y_test
 
 
-  
 
-def bert_model_selection (bert_model_name):
-    map_name_to_handle = {
-    'bert_en_uncased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_L-12_H-768_A-12/3',
-    'bert_en_cased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_cased_L-12_H-768_A-12/3',
-    'bert_multi_cased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_multi_cased_L-12_H-768_A-12/3',
-    'small_bert/bert_en_uncased_L-2_H-128_A-2':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-128_A-2/1',
-    'small_bert/bert_en_uncased_L-2_H-256_A-4':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-256_A-4/1',
-    'small_bert/bert_en_uncased_L-2_H-512_A-8':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-512_A-8/1',
-    'small_bert/bert_en_uncased_L-2_H-768_A-12':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-768_A-12/1',
-    'small_bert/bert_en_uncased_L-4_H-128_A-2':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-128_A-2/1',
-    'small_bert/bert_en_uncased_L-4_H-256_A-4':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-256_A-4/1',
-    'small_bert/bert_en_uncased_L-4_H-512_A-8':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-512_A-8/1',
-    'small_bert/bert_en_uncased_L-4_H-768_A-12':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-768_A-12/1',
-    'small_bert/bert_en_uncased_L-6_H-128_A-2':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-128_A-2/1',
-    'small_bert/bert_en_uncased_L-6_H-256_A-4':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-256_A-4/1',
-    'small_bert/bert_en_uncased_L-6_H-512_A-8':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-512_A-8/1',
-    'small_bert/bert_en_uncased_L-6_H-768_A-12':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-768_A-12/1',
-    'small_bert/bert_en_uncased_L-8_H-128_A-2':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-128_A-2/1',
-    'small_bert/bert_en_uncased_L-8_H-256_A-4':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-256_A-4/1',
-    'small_bert/bert_en_uncased_L-8_H-512_A-8':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-512_A-8/1',
-    'small_bert/bert_en_uncased_L-8_H-768_A-12':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-768_A-12/1',
-    'small_bert/bert_en_uncased_L-10_H-128_A-2':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-128_A-2/1',
-    'small_bert/bert_en_uncased_L-10_H-256_A-4':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-256_A-4/1',
-    'small_bert/bert_en_uncased_L-10_H-512_A-8':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-512_A-8/1',
-    'small_bert/bert_en_uncased_L-10_H-768_A-12':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-768_A-12/1',
-    'small_bert/bert_en_uncased_L-12_H-128_A-2':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-128_A-2/1',
-    'small_bert/bert_en_uncased_L-12_H-256_A-4':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-256_A-4/1',
-    'small_bert/bert_en_uncased_L-12_H-512_A-8':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-512_A-8/1',
-    'small_bert/bert_en_uncased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-768_A-12/1',
-    'albert_en_base':
-        'https://tfhub.dev/tensorflow/albert_en_base/2',
-    'electra_small':
-        'https://tfhub.dev/google/electra_small/2',
-    'electra_base':
-        'https://tfhub.dev/google/electra_base/2',
-    'experts_pubmed':
-        'https://tfhub.dev/google/experts/bert/pubmed/2',
-    'experts_wiki_books':
-        'https://tfhub.dev/google/experts/bert/wiki_books/2',
-    'talking-heads_base':
-        'https://tfhub.dev/tensorflow/talkheads_ggelu_bert_en_base/1',
-    }
-
-    map_model_to_preprocess = {
-    'bert_en_uncased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'bert_en_cased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_cased_preprocess/3',
-    'small_bert/bert_en_uncased_L-2_H-128_A-2':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-2_H-256_A-4':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-2_H-512_A-8':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-2_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-4_H-128_A-2':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-4_H-256_A-4':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-4_H-512_A-8':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-4_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-6_H-128_A-2':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-6_H-256_A-4':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-6_H-512_A-8':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-6_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-8_H-128_A-2':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-8_H-256_A-4':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-8_H-512_A-8':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-8_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-10_H-128_A-2':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-10_H-256_A-4':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-10_H-512_A-8':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-10_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-12_H-128_A-2':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-12_H-256_A-4':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-12_H-512_A-8':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'small_bert/bert_en_uncased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'bert_multi_cased_L-12_H-768_A-12':
-        'https://tfhub.dev/tensorflow/bert_multi_cased_preprocess/3',
-    'albert_en_base':
-        'https://tfhub.dev/tensorflow/albert_en_preprocess/3',
-    'electra_small':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'electra_base':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'experts_pubmed':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'experts_wiki_books':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    'talking-heads_base':
-        'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
-    }
-
-    tfhub_handle_encoder = map_name_to_handle[bert_model_name]
-    tfhub_handle_preprocess = map_model_to_preprocess[bert_model_name]
+if __name__ == "__main__":
     
-    return tfhub_handle_encoder, tfhub_handle_preprocess
-
-
-
-def build_bert_classifier_model(dropout_rate, tfhub_handle_preprocess, tfhub_handle_encoder):
+    import tensorflow as tf
+    import tensorflow_hub as hub
+    import tensorflow_text as text
+    from official.nlp import optimization  # to create AdamW optimizer
     
-    text_input = tf.keras.layers.Input(shape=(), dtype=tf.string, name='text')
-    preprocessing_layer = hub.KerasLayer(tfhub_handle_preprocess, name='preprocessing')
-    encoder_inputs = preprocessing_layer(text_input)
-    encoder = hub.KerasLayer(tfhub_handle_encoder, trainable=True, name='BERT_encoder')
-    outputs = encoder(encoder_inputs)
+    def bert_model_selection (bert_model_name):
+        map_name_to_handle = {
+        'bert_en_uncased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_L-12_H-768_A-12/3',
+        'bert_en_cased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_cased_L-12_H-768_A-12/3',
+        'bert_multi_cased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_multi_cased_L-12_H-768_A-12/3',
+        'small_bert/bert_en_uncased_L-2_H-128_A-2':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-128_A-2/1',
+        'small_bert/bert_en_uncased_L-2_H-256_A-4':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-256_A-4/1',
+        'small_bert/bert_en_uncased_L-2_H-512_A-8':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-512_A-8/1',
+        'small_bert/bert_en_uncased_L-2_H-768_A-12':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-2_H-768_A-12/1',
+        'small_bert/bert_en_uncased_L-4_H-128_A-2':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-128_A-2/1',
+        'small_bert/bert_en_uncased_L-4_H-256_A-4':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-256_A-4/1',
+        'small_bert/bert_en_uncased_L-4_H-512_A-8':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-512_A-8/1',
+        'small_bert/bert_en_uncased_L-4_H-768_A-12':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-4_H-768_A-12/1',
+        'small_bert/bert_en_uncased_L-6_H-128_A-2':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-128_A-2/1',
+        'small_bert/bert_en_uncased_L-6_H-256_A-4':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-256_A-4/1',
+        'small_bert/bert_en_uncased_L-6_H-512_A-8':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-512_A-8/1',
+        'small_bert/bert_en_uncased_L-6_H-768_A-12':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-6_H-768_A-12/1',
+        'small_bert/bert_en_uncased_L-8_H-128_A-2':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-128_A-2/1',
+        'small_bert/bert_en_uncased_L-8_H-256_A-4':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-256_A-4/1',
+        'small_bert/bert_en_uncased_L-8_H-512_A-8':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-512_A-8/1',
+        'small_bert/bert_en_uncased_L-8_H-768_A-12':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-8_H-768_A-12/1',
+        'small_bert/bert_en_uncased_L-10_H-128_A-2':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-128_A-2/1',
+        'small_bert/bert_en_uncased_L-10_H-256_A-4':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-256_A-4/1',
+        'small_bert/bert_en_uncased_L-10_H-512_A-8':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-512_A-8/1',
+        'small_bert/bert_en_uncased_L-10_H-768_A-12':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-10_H-768_A-12/1',
+        'small_bert/bert_en_uncased_L-12_H-128_A-2':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-128_A-2/1',
+        'small_bert/bert_en_uncased_L-12_H-256_A-4':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-256_A-4/1',
+        'small_bert/bert_en_uncased_L-12_H-512_A-8':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-512_A-8/1',
+        'small_bert/bert_en_uncased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/small_bert/bert_en_uncased_L-12_H-768_A-12/1',
+        'albert_en_base':
+            'https://tfhub.dev/tensorflow/albert_en_base/2',
+        'electra_small':
+            'https://tfhub.dev/google/electra_small/2',
+        'electra_base':
+            'https://tfhub.dev/google/electra_base/2',
+        'experts_pubmed':
+            'https://tfhub.dev/google/experts/bert/pubmed/2',
+        'experts_wiki_books':
+            'https://tfhub.dev/google/experts/bert/wiki_books/2',
+        'talking-heads_base':
+            'https://tfhub.dev/tensorflow/talkheads_ggelu_bert_en_base/1',
+        }
+
+        map_model_to_preprocess = {
+        'bert_en_uncased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'bert_en_cased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_cased_preprocess/3',
+        'small_bert/bert_en_uncased_L-2_H-128_A-2':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-2_H-256_A-4':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-2_H-512_A-8':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-2_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-4_H-128_A-2':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-4_H-256_A-4':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-4_H-512_A-8':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-4_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-6_H-128_A-2':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-6_H-256_A-4':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-6_H-512_A-8':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-6_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-8_H-128_A-2':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-8_H-256_A-4':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-8_H-512_A-8':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-8_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-10_H-128_A-2':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-10_H-256_A-4':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-10_H-512_A-8':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-10_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-12_H-128_A-2':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-12_H-256_A-4':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-12_H-512_A-8':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'small_bert/bert_en_uncased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'bert_multi_cased_L-12_H-768_A-12':
+            'https://tfhub.dev/tensorflow/bert_multi_cased_preprocess/3',
+        'albert_en_base':
+            'https://tfhub.dev/tensorflow/albert_en_preprocess/3',
+        'electra_small':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'electra_base':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'experts_pubmed':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'experts_wiki_books':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        'talking-heads_base':
+            'https://tfhub.dev/tensorflow/bert_en_uncased_preprocess/3',
+        }
+
+        tfhub_handle_encoder = map_name_to_handle[bert_model_name]
+        tfhub_handle_preprocess = map_model_to_preprocess[bert_model_name]
     
-    net = outputs['pooled_output']
-    net = tf.keras.layers.Dropout(0.1)(net)
-    net = tf.keras.layers.Dense(32, activation="relu", name='ReLU')(net)
-    net = tf.keras.layers.Dropout(dropout_rate)(net)
-    net = tf.keras.layers.Dense(1, activation="sigmoid", name='classifier')(net)
+        return tfhub_handle_encoder, tfhub_handle_preprocess
+
+
+
+    def build_bert_classifier_model(tfhub_handle_preprocess, tfhub_handle_encoder, dropout_rate_first, neurons, dropout_rate_last):
     
-    return tf.keras.Model(text_input, net)
+        text_input = tf.keras.layers.Input(shape=(), dtype=tf.string, name='text')
+        preprocessing_layer = hub.KerasLayer(tfhub_handle_preprocess, name='preprocessing')
+        encoder_inputs = preprocessing_layer(text_input)
+        encoder = hub.KerasLayer(tfhub_handle_encoder, trainable=True, name='BERT_encoder')
+        outputs = encoder(encoder_inputs)
+    
+        net = outputs['pooled_output']
+        net = tf.keras.layers.Dropout(dropout_rate_first)(net)
+        net = tf.keras.layers.Dense(neurons, activation="relu", name='ReLU')(net)
+        net = tf.keras.layers.Dropout(dropout_rate_last)(net)
+        net = tf.keras.layers.Dense(1, activation="sigmoid", name='classifier')(net)
+    
+        return tf.keras.Model(text_input, net)
 
 
 
-def validate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
-                         learning_rate, dropout_rate, output_dimension,
+    def validate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate_first, neurons, dropout_rate_last, output_dimension,
                          X_train, y_train, val_size, random_state_validation_split,
                          loss, metrics):
-    """Tests the performance of a set of hyperparameters
-       and reports the related accuracy.
+        """Tests the performance of a set of hyperparameters
+           and reports the related accuracy.
 
   
 
-    Returns:
-      str: Accuracy of the DL model with the set of hyperparameters.
-    """
+        Returns:
+          str: Accuracy of the DL model with the set of hyperparameters.
+        """
     
-    #Sample the validation
-    X = X_train.copy()
-    y = y_train.copy()
+        #Sample the validation
+        X = X_train.copy()
+        y = y_train.copy()
     
-    trainX, testX, trainy, testy = train_test_split(X, y, test_size=val_size,                                                                               random_state=random_state_validation_split)
-        
-    #@title Choose a BERT model to fine-tune
-    tfhub_handle_encoder, tfhub_handle_preprocess = bert_model_selection (bert_model_name)
-  
-    
-    bert_preprocess_model = hub.KerasLayer(tfhub_handle_preprocess)
-  
-    bert_model = hub.KerasLayer(tfhub_handle_encoder)
-
-    
-    classifier_model = build_bert_classifier_model(dropout_rate, 
-                                                   tfhub_handle_preprocess, 
-                                                   tfhub_handle_encoder)
-    
-
-    num_train_steps = batch_size * epochs
-    num_warmup_steps = int(0.1*num_train_steps)
-    
-    
-    optimizer = optimization.create_optimizer(init_lr=learning_rate,
-                                          num_train_steps=num_train_steps,
-                                          num_warmup_steps=num_warmup_steps,
-                                          optimizer_type='adamw')
-    
-    
-    classifier_model.compile(optimizer=optimizer,loss=loss,metrics=metrics)
-    
-    
-    history = classifier_model.fit(x=trainX, y=trainy, epochs=epochs)
-    
-    loss_value, accuracy = classifier_model.evaluate(testX, testy)
-    
-    return loss_value, accuracy
-
-  
-def multiple_val_BERT_hyp(n_val, bert_model_name, batch_size, epochs,
-                         learning_rate, dropout_rate, output_dimension,
-                         X_train, y_train, val_size, random_state_validation_split,
-                         loss, metrics):
-    """Tests the performance of a set of hyperparameters
-       and reports the related accuracy.
-
-  
-
-    Returns:
-      str: Accuracy of the DL model with the set of hyperparameters.
-    """
-    validation_scores = []
-    for i in range(n_val):
-        
-    
-        loss_value, accuracy = validate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
-                         learning_rate, dropout_rate, output_dimension,
-                         X_train, y_train, val_size, random_state_validation_split,
-                         loss, metrics)
-        validation_scores.append(accuracy)
-    
-        
-    return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
-
-
-
-def crossvalidate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
-                         learning_rate, dropout_rate, output_dimension,
-                         X_train, y_train, n_folds, random_state_validation_split,
-                         loss, metrics):
-    """Tests the performance of a set of hyperparameters
-       and reports the related accuracy.
-
-  
-
-    Returns:
-      str: Accuracy of the DL model with the set of hyperparameters.
-    """
-    loss_values = list()
-    validation_scores = list()
-    # prepare cross validation
-    kfold = KFold(n_folds, shuffle=True, random_state=random_state_validation_split)
-    # enumerate splits
-    for train_ix, test_ix in kfold.split(X_train):
-        # select rows for train and test
-        cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
-	    # evaluate model
+        trainX, testX, trainy, testy = train_test_split(X, y, test_size=val_size,                                                                               random_state=random_state_validation_split)
         
         #@title Choose a BERT model to fine-tune
         tfhub_handle_encoder, tfhub_handle_preprocess = bert_model_selection (bert_model_name)
-        
+  
+    
         bert_preprocess_model = hub.KerasLayer(tfhub_handle_preprocess)
   
         bert_model = hub.KerasLayer(tfhub_handle_encoder)
 
     
-        classifier_model = build_bert_classifier_model(dropout_rate, 
-                                                   tfhub_handle_preprocess, 
-                                                   tfhub_handle_encoder)
+        classifier_model = build_bert_classifier_model(tfhub_handle_preprocess, tfhub_handle_encoder,
+                           dropout_rate_first, neurons, dropout_rate_last)
     
 
         num_train_steps = batch_size * epochs
@@ -994,15 +917,96 @@ def crossvalidate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
         classifier_model.compile(optimizer=optimizer,loss=loss,metrics=metrics)
     
     
-        history = classifier_model.fit(x=cv_trainX, y=cv_trainY, epochs=epochs)
+        history = classifier_model.fit(x=trainX, y=trainy, epochs=epochs)
     
-        loss_value, accuracy = classifier_model.evaluate(cv_testX, cv_testY)
+        loss_value, accuracy = classifier_model.evaluate(testX, testy)
+    
+        return loss_value, accuracy
+
+  
+    def multiple_val_BERT_hyp(n_val, bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate_first, neurons, dropout_rate_last, output_dimension,
+                         X_train, y_train, val_size, random_state_validation_split,
+                         loss, metrics):
+        """Tests the performance of a set of hyperparameters
+           and reports the related accuracy.
+
+  
+
+        Returns:
+          str: Accuracy of the DL model with the set of hyperparameters.
+        """
+        validation_scores = []
+        for i in range(n_val):
         
-        loss_values.append(loss_value)
-        validation_scores.append(accuracy)
+    
+            loss_value, accuracy = validate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate_first, neurons, dropout_rate_last, output_dimension,
+                         X_train, y_train, val_size, random_state_validation_split,
+                         loss, metrics)
+            validation_scores.append(accuracy)
+    
+        
+        return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
+
+
+
+    def crossvalidate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate_first, neurons, dropout_rate_last, output_dimension,
+                         X_train, y_train, n_folds, random_state_validation_split,
+                         loss, metrics):
+        """Tests the performance of a set of hyperparameters
+           and reports the related accuracy.
+
+  
+
+        Returns:
+          str: Accuracy of the DL model with the set of hyperparameters.
+        """
+        loss_values = list()
+        validation_scores = list()
+        # prepare cross validation
+        kfold = KFold(n_folds, shuffle=True, random_state=random_state_validation_split)
+        # enumerate splits
+        for train_ix, test_ix in kfold.split(X_train):
+            # select rows for train and test
+            cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
+	        # evaluate model
+        
+            #@title Choose a BERT model to fine-tune
+            tfhub_handle_encoder, tfhub_handle_preprocess = bert_model_selection (bert_model_name)
+        
+            bert_preprocess_model = hub.KerasLayer(tfhub_handle_preprocess)
+  
+            bert_model = hub.KerasLayer(tfhub_handle_encoder)
+
+    
+            classifier_model = build_bert_classifier_model(tfhub_handle_preprocess, tfhub_handle_encoder,
+                               dropout_rate_first, neurons, dropout_rate_last)
+    
+
+            num_train_steps = batch_size * epochs
+            num_warmup_steps = int(0.1*num_train_steps)
     
     
-    return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
+            optimizer = optimization.create_optimizer(init_lr=learning_rate,
+                                          num_train_steps=num_train_steps,
+                                          num_warmup_steps=num_warmup_steps,
+                                          optimizer_type='adamw')
+    
+    
+            classifier_model.compile(optimizer=optimizer,loss=loss,metrics=metrics)
+    
+    
+            history = classifier_model.fit(x=cv_trainX, y=cv_trainY, epochs=epochs)
+    
+            loss_value, accuracy = classifier_model.evaluate(cv_testX, cv_testY)
+        
+            loss_values.append(loss_value)
+            validation_scores.append(accuracy)
+    
+    
+        return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
 
 
 def plot_confusion_matrix(y_true, y_pred, classes=['0','1'],
