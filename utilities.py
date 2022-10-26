@@ -1008,7 +1008,77 @@ if __name__ == "__main__":
     
         return validation_scores, sum(validation_scores)/len(validation_scores), sum(validation_scores)
 
+    def optimize_BERT_hyperparameters(hyp_runs, response, hyperparamters_dic):
+        """ Estimates the regression coefficients 
 
+        Args:
+            hyperparameters (dataframe): independent varaibales' values
+            response (dataframe): dependent variable values
+            hyperparamters_dic (dic): A dictionary of hyperparameters
+                                  with their upper and lower bounds.
+        Returns:
+            stasmodels object: It can be uesd to get statistics of the estimated model
+        """
+        #add constant to predictor variables
+        hyp_runs = sm.add_constant(hyp_runs)
+
+        #fit linear regression model
+        regr = sm.OLS(response, hyp_runs).fit()
+    
+        const = regr.params["const"] 
+        batch_size = regr.params["batch_size"] 
+        learning_rate = regr.params["learning_rate"] 
+        dropout_rate_first = regr.params["dropout_rate_first"]
+        dropout_rate_last = regr.params["dropout_rate_last"]
+        neurons = regr.params["neurons"] 
+
+
+        def predict_regression_response(hyperparameters):
+            """ Reurn the 
+
+            Args:
+                hyperparameters (tuple): solver [Adam, SGD]
+
+
+            Returns:
+            _type_: _description_
+            """
+            # hyperparameters = hidden_layers, batch_size, learning_rate, dropout_rate, \
+            #               neurons, activation_first, activation, optimizer
+
+            return np.sum([const, batch_size*hyperparameters[0],
+                  learning_rate*hyperparameters[1], dropout_rate_first*hyperparameters[2],
+                  dropout_rate_last*hyperparameters[3], neurons*hyperparameters[4]]) 
+    
+        hyperparameters_0 = (0,0,0,0,0)
+
+        bounds =((0,1), (0,1), (0,1), (0,1), (0,1))
+
+        results = minimize(predict_regression_response, hyperparameters_0, bounds=bounds)
+    
+        # print(results)
+    
+        if results.x[0]==0:
+            opt_batch_size = hyperparamters_dic["batch_size"][0]
+        else:
+            opt_batch_size = int((hyperparamters_dic["batch_size"][1]-1)*results.x[0])
+
+        opt_learning_rate = hyperparamters_dic["learning_rate"][1]*results.x[1]
+
+        opt_dropout_rate_first = hyperparamters_dic["dropout_rate_first"][1]*results.x[2]
+        
+        opt_dropout_rate_last = hyperparamters_dic["dropout_rate_last"][1]*results.x[3]
+
+        if results.x[4]==0:
+            opt_neurons = hyperparamters_dic["neurons"][0]
+        else:
+            opt_neurons = int((hyperparamters_dic["neurons"][1]-1)*results.x[4])
+
+            
+
+        return opt_batch_size, opt_learning_rate, \
+               opt_dropout_rate_first, opt_dropout_rate_last, \
+                opt_neurons 
 def plot_confusion_matrix(y_true, y_pred, classes=['0','1'],
                           normalize=False,
                           title=None,
