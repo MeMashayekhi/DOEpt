@@ -112,8 +112,7 @@ for i in range(len(ffv_design_list)):
 
 
 doe_runs = []
-# for run in fractional_factorial_design:
-for i in range(0,2):
+for i in range(len(ffv_design_list)):
     run = ffv_design_list[i]
     
     
@@ -129,11 +128,59 @@ for i in range(0,2):
 
 
 experimental_runs = pd.DataFrame(doe_runs, columns=['batch_size', 'learning_rate', 'dropout_rate_first',\
-         'dropout_rate_last', 'neuron', 'accuracy'])
+         'dropout_rate_last', 'neurons', 'accuracy'])
 
 predictors = experimental_runs[['batch_size', 'learning_rate', 'dropout_rate_first',\
-         'dropout_rate_last', 'neuron']]
+         'dropout_rate_last', 'neurons']]
 response = experimental_runs[["accuracy"]]
 
-opt_batch_size, opt_learning_rate, \
-    opt_dropout_rate_first, opt_dropout_rate_first, opt_neurons = optimize_BERT_hyperparameters(predictors, response, hyperparamters_dic) 
+oopt_batch_size, opt_learning_rate, \
+    opt_dropout_rate_first, \
+        opt_dropout_rate_first, opt_neurons = optimize_BERT_hyperparameters(predictors, response, hyperparamters_dic)
+
+
+tfhub_handle_encoder, tfhub_handle_preprocess = BERT_model_selection(bert_model_name)
+  
+bert_preprocess_model = hub.KerasLayer(tfhub_handle_preprocess)
+  
+bert_model = hub.KerasLayer(tfhub_handle_encoder)
+
+classifier_model = build_BERT_classifier_model(tfhub_handle_preprocess, tfhub_handle_encoder, dropout_rate_first, neurons, dropout_rate_last)
+
+
+num_train_steps = batch_size * epochs
+num_warmup_steps = int(0.1*num_train_steps)
+    
+optimizer = optimization.create_optimizer(init_lr=learning_rate,
+                                          num_train_steps=num_train_steps,
+                                          num_warmup_steps=num_warmup_steps,
+                                          optimizer_type='adamw')
+
+
+classifier_model.compile(optimizer=optimizer,loss=loss,metrics=metrics)
+    
+    
+history = classifier_model.fit(x=X_train, y=y_train, epochs=epochs)
+
+
+# Now, we used the trained model to predict the target on the test set
+y_pred_class = classifier_model.predict(X_test.astype(str))
+#y_pred_class = convert_one_hot_to_int(y_pred_class)
+y_pred_class = np.where(y_pred_class>0.5,1,0)
+
+cm_ontest = confusion_matrix(y_true=y_test, y_pred=y_pred_class)
+# accuracy
+accuracy_ontest = accuracy_score(y_true=y_test, y_pred=y_pred_class)
+# precision score
+precision_ontest = precision_score(y_true=y_test, y_pred=y_pred_class, average='weighted')
+# recall score
+recall_ontest = recall_score(y_true=y_test, y_pred=y_pred_class, average='weighted')
+# recall score
+f1_ontest = f1_score(y_true=y_test, y_pred=y_pred_class, average='weighted')
+# classifition report
+print('accuracy score on test set:{}'.format(accuracy_ontest))
+cls_report_ontest = classification_report(y_true=y_test, y_pred=y_pred_class)
+print(cls_report_ontest) 
+print('precision on test set:{}'.format(precision_ontest))
+print('recall score on test set:{}'.format(recall_ontest))
+print('f1 score on teste set:{}'.format(f1_ontest))
