@@ -26,11 +26,12 @@ tf.get_logger().setLevel('ERROR')
 
 
 from utilities import prepare_BERT_dataset
-from utilities import bert_model_selection
-from utilities import build_bert_classifier_model
-from utilities import define_DL_model
-from utilities import crossvalidatioçn_for_DL_model
-from utilities import optimize_hyperparameters
+from utilities import BERT_model_selection
+from utilities import build_BERT_classifier_model
+from utilities import validate_BERT_hyperparameters
+from utilities import multiple_val_BERT_hyp
+from utilities import crossvalidate_BERT_hyperparameters
+from utilities import optimize_BERT_hyperparameters
 
 
 
@@ -74,3 +75,65 @@ do_onehot_encoding = False
 normalization = False
 convert2str = True
 is_regression = False
+
+
+X_train, X_test, y_train, y_test = prepare_BERT_dataset(dataset_file_path, dataset_column_names, encoding, datset_header, 
+         dataset_index_col, skiprows, decimal, sep, target_column_name, 
+         input_dimension, output_dimension, drop_column, redundant_columns, 
+         do_onehot_encoding, normalization, convert2str, test_size, random_state_test_split)
+
+print('Train&validation: Predictors_shape=%s, Response_shape=%s' % (X_train.shape, y_train.shape))
+print('Test: Predictors_shape=%s, Response_shape=%s' % (X_test.shape, y_test.shape))
+
+
+hyperparamters_dic = {"batch_size":[32,96], "learning_rate":[0.00001, 0.01],
+                      "dropout_rate_first":[0, 0.1], "dropout_rate_last":[0, 0.1],
+                      "neurons":[24,48]}
+
+# batch_size_range =[32,96]
+# learning_rate_range =[0.00001, 0.01]
+# dropout_rate_first_range =[0, 0.1]
+# dropout_rate_last_range =[0, 0.1]
+# neurons = [24, 48]
+# epochs = [10, 20]
+
+ffv_design = gsd(levels = [2, 2, 2, 2, 2], reduction = 2)  
+
+
+ffv_design_list = ffv_design.tolist()
+
+
+for i in range(len(ffv_design_list)):
+    for j in range(len(hyperparamters_dic.keys())):
+        if ffv_design_list[i][j]==0:
+            ffv_design_list[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][0]
+        elif ffv_design_list[i][j]==1:
+            ffv_design_list[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]
+
+
+doe_runs = []
+# for run in fractional_factorial_design:
+for i in range(0,2):
+    run = ffv_design_list[i]
+    
+    
+    batch_size, learning_rate, dropout_rate_first,\
+         dropout_rate_last, neurons = run[0], run[1], run[2], run[3], run[4]
+    validation_scores, average, sum_acc =  crossvalidate_BERT_hyperparameters(bert_model_name, batch_size, epochs,
+                         learning_rate, dropout_rate_first, neurons, dropout_rate_last, output_dimension,
+                         X_train, y_train, n_folds, random_state_validation_split,
+                         loss, metrics)
+    doe_runs.append([ffv_design.tolist()[i][0],\
+                     ffv_design.tolist()[i][1], ffv_design.tolist()[i][2],\
+                     ffv_design.tolist()[i][3], ffv_design.tolist()[i][4], average])
+
+
+experimental_runs = pd.DataFrame(doe_runs, columns=['batch_size', 'learning_rate', 'dropout_rate_first',\
+         'dropout_rate_last', 'neuron', 'accuracy'])
+
+predictors = experimental_runs[['batch_size', 'learning_rate', 'dropout_rate_first',\
+         'dropout_rate_last', 'neuron']]
+response = experimental_runs[["accuracy"]]
+
+opt_batch_size, opt_learning_rate, \
+    opt_dropout_rate_first, opt_dropout_rate_first, opt_neurons = optimize_BERT_hyperparameters(predictors, response, hyperparamters_dic) 
