@@ -13,13 +13,13 @@ from sklearn.model_selection import train_test_split
 
 
 # Import functions
-from utilities import get_dataset_info
-from utilities import prepare_dataset
-from utilities import get_constant_training_sample
-from utilities import get_constant_training_sample
-from utilities import define_DL_model
-from utilities import crossvalidatioçn_for_DL_model
-from utilities import optimize_hyperparameters
+from comparison.utilities import get_dataset_info
+from comparison.utilities import prepare_dataset
+from comparison.utilities import get_constant_training_sample
+from comparison.utilities import get_constant_training_sample
+from comparison.utilities import define_DL_model
+from comparison.utilities import crossvalidatioçn_for_DL_model
+from comparison.utilities import optimize_hyperparameters
 
 
 # datasets

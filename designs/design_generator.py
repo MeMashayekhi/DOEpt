@@ -6,7 +6,7 @@ from pyDOE2 import gsd
 
 
 
-from utilities import random_design_generator
+from comparison.utilities import random_design_generator
 
 
 # Name of hyperparameters on the design table

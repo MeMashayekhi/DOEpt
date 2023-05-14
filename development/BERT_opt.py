@@ -25,13 +25,13 @@ tf.get_logger().setLevel('ERROR')
 
 
 
-from utilities import prepare_BERT_dataset
-from utilities import BERT_model_selection
-from utilities import build_BERT_classifier_model
-from utilities import validate_BERT_hyperparameters
-from utilities import multiple_val_BERT_hyp
-from utilities import crossvalidate_BERT_hyperparameters
-from utilities import optimize_BERT_hyperparameters
+from comparison.utilities import prepare_BERT_dataset
+from comparison.utilities import BERT_model_selection
+from comparison.utilities import build_BERT_classifier_model
+from comparison.utilities import validate_BERT_hyperparameters
+from comparison.utilities import multiple_val_BERT_hyp
+from comparison.utilities import crossvalidate_BERT_hyperparameters
+from comparison.utilities import optimize_BERT_hyperparameters
 
 
 
