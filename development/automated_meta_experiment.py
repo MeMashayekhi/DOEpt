@@ -25,13 +25,13 @@ from comparison.utilities import optimize_hyperparameters
 # datasets
 
 
-hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
+HYPERPARAMETER_DIC = {"hidden_layers":[1,11], "batch_size":[32,257],
                       "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
                       "neurons":[50,201], "activation_first":['relu', 'tanh'],
                        "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']}
 
 
-meta_factors_dic = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
+META_FACTOR_DIC = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
                                  'climate', 'contraceptive_method_choice', 'electricity_grid_stability',
                                  'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring',
                                  'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
@@ -56,7 +56,7 @@ meta_experiment_path = "designs/meta_experiment_design.csv" # The meta-experimen
 DOE_results_header=['runs', 'cvscores','mean_loss', 'loss_cv_std', 'computational_time']
 
 # hyperparameters = list(experimental_runs.columns.values)
-meta_factors_name = list(meta_factors_dic.keys())
+meta_factors_name = list(META_FACTOR_DIC.keys())
 
 
 
@@ -220,7 +220,7 @@ for k in range(0, meta_experiment_runs.shape[0]):
     # Deriving the optimal hyperaramters for the meta-run
     opt_hidden_layers, opt_batch_size, opt_learning_rate, \
     opt_dropout_rate, opt_neurons, opt_activation_first, \
-    opt_activation, opt_optimizer = optimize_hyperparameters(coded_hyp, response, hyperparamters_dic)
+    opt_activation, opt_optimizer = optimize_hyperparameters(coded_hyp, response, HYPERPARAMETER_DIC)
     
     # Train the model with the optimal hyperparamters
     opt_model = define_DL_model(n_features, input_dimension, opt_activation_first,

@@ -43,7 +43,7 @@ loss = tf.keras.losses.BinaryCrossentropy(from_logits=False)
 metrics = tf.metrics.BinaryAccuracy()
 epochs=1
 
-hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
+HYPERPARAMETER_DIC = {"hidden_layers":[1,11], "batch_size":[32,257],
                       "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
                       "neurons":[50,201], "activation_first":['relu', 'tanh'],
                        "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']}
@@ -86,7 +86,7 @@ print('Train&validation: Predictors_shape=%s, Response_shape=%s' % (X_train.shap
 print('Test: Predictors_shape=%s, Response_shape=%s' % (X_test.shape, y_test.shape))
 
 
-hyperparamters_dic = {"batch_size":[32,96], "learning_rate":[0.00001, 0.01],
+HYPERPARAMETER_DIC = {"batch_size":[32,96], "learning_rate":[0.00001, 0.01],
                       "dropout_rate_first":[0, 0.1], "dropout_rate_last":[0, 0.1],
                       "neurons":[24,48]}
 
@@ -104,11 +104,11 @@ ffv_design_list = ffv_design.tolist()
 
 
 for i in range(len(ffv_design_list)):
-    for j in range(len(hyperparamters_dic.keys())):
+    for j in range(len(HYPERPARAMETER_DIC.keys())):
         if ffv_design_list[i][j]==0:
-            ffv_design_list[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][0]
+            ffv_design_list[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][0]
         elif ffv_design_list[i][j]==1:
-            ffv_design_list[i][j]= hyperparamters_dic[list(hyperparamters_dic.keys())[j]][1]
+            ffv_design_list[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][1]
 
 
 doe_runs = []
@@ -136,7 +136,7 @@ response = experimental_runs[["accuracy"]]
 
 oopt_batch_size, opt_learning_rate, \
     opt_dropout_rate_first, \
-        opt_dropout_rate_first, opt_neurons = optimize_BERT_hyperparameters(predictors, response, hyperparamters_dic)
+        opt_dropout_rate_first, opt_neurons = optimize_BERT_hyperparameters(predictors, response, HYPERPARAMETER_DIC)
 
 
 tfhub_handle_encoder, tfhub_handle_preprocess = BERT_model_selection(bert_model_name)
