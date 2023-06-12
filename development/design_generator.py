@@ -1,13 +1,14 @@
-# UTF-8 code
+#%%
 import pandas as pd
 from pyDOE2 import pbdesign, fullfact, ff2n
 from pyDOE2 import gsd
+from pathlib import Path
+import os
 
+from utilities import random_design_generator
 
-
-
-from comparison.utilities import random_design_generator
-
+repo_path = Path(os.getcwd()).parent
+design_folder = Path("/design/")
 
 # Name of hyperparameters on the design table
 
@@ -27,11 +28,11 @@ meta_factors_dic = {"case_study":['balance_scale','banknote_authentication', 'bl
                    "sampling_method":["constant", "refreshing"]}
 
 
-
+#%%
 # Generate random design
 
 # The number of runs in the random design
-random_design_length = 256  
+random_design_length = 64  
 
 # Generate an empty list for the design
 random_design = []  
@@ -48,13 +49,14 @@ for i in range(random_design_length):
 random_design_df = pd.DataFrame(random_design)  
 
 # CSV fil name and path
-random_design_csv_name = 'designs/random_design.csv'
+random_design_csv_name = Path('random_design.csv')
+random_design_path = repo_path / design_folder / random_design_csv_name
 
 # Convert to CSV and save
-random_design_df.to_csv(random_design_csv_name, header=list(hyperparamters_dic.keys()), index=False)
+random_design_df.to_csv(random_design_path, header=list(hyperparamters_dic.keys()), index=False)
 
 
-
+#%%
 # Generate Plackett-Burman design with 8 hyperparameters
 # This function generates -1 and 1 which need to be converted to the 
 # levels of hyperparamters
@@ -164,7 +166,7 @@ full_factorial_design_df.to_csv(full_factorial_design_csv_name, header=list(hype
 
 
 
-
+#%%
 # Generate full factorial design  for the meta-experiment
 # This function generates -1 and 1 which need to be converted to the 
 # levels of hyperparamters
