@@ -8,7 +8,7 @@ from pathlib import Path
 import os
 import random
 
-REPO_PATH = Path(os.path.abspath('..'))
+REPO_PATH = Path(os.path.abspath('.'))
 DESIGN_DIR = REPO_PATH / Path("designs")
 SHUFFLE = True
 RANDOM_DESIGN_LENGTH = 64
@@ -90,10 +90,11 @@ if SHUFFLE:
     plackett_burman_design_df = plackett_burman_design_df.sample(frac=1)
 
 # CSV fil name and path
-plackett_burman_design_path = DESIGN_DIR / Path(r'plackett_burman_design.csv')
+plackett_burman_design_path = DESIGN_DIR / Path(r'pb_design.csv')
 
 # Convert to CSV and save
-plackett_burman_design_df.to_csv(plackett_burman_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
+if not os.path.exists(plackett_burman_design_path):
+    plackett_burman_design_df.to_csv(plackett_burman_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
 
 
                                     #### Definitive Screening Design #####
@@ -105,11 +106,11 @@ for _, key in enumerate(HYPERPARAMETER_DIC):
     if isinstance(HYPERPARAMETER_DIC[key][-1], str):
         n_categorical += 1
     else:
-        n_categorical += 1
+        n_numerical += 1
 
 
 # levels of hyperparamters
-dsd_design = dsd(len(HYPERPARAMETER_DIC.keys()))
+dsd_design = dsd(n_numerical, n_categorical)
 
 # Convert the design to a list object
 definitive_screening_design = dsd_design.tolist()
@@ -136,10 +137,11 @@ if SHUFFLE:
     definitive_screening_design_df = definitive_screening_design_df.sample(frac=1)
 
 # CSV fil name and path
-definitive_screening_design_path = DESIGN_DIR / Path(r'definitive_screening_design.csv')
+definitive_screening_design_path = DESIGN_DIR / Path(r'ds_design.csv')
 
 # Convert to CSV and save
-definitive_screening_design_df.to_csv(definitive_screening_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
+if not os.path.exists(definitive_screening_design_path):
+    definitive_screening_design_df.to_csv(definitive_screening_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
 
 
 
@@ -175,10 +177,11 @@ if SHUFFLE:
     ractional_factorial_design_df = fractional_factorial_design_df.sample(frac=1)
 
 # CSV fil name and path
-fractional_factorial_design_path = DESIGN_DIR / Path(r'fractional_factorial_design.csv')
+fractional_factorial_design_path = DESIGN_DIR / Path(r'ffv_design.csv')
 
 # Convert to CSV and save
-fractional_factorial_design_df.to_csv(fractional_factorial_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
+if not os.path.exists(fractional_factorial_design_path):
+    fractional_factorial_design_df.to_csv(fractional_factorial_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
 
 
                                                         #### Random Design ####
@@ -208,7 +211,8 @@ if SHUFFLE:
 random_design_path = DESIGN_DIR / Path(r'random_design.csv')
 
 # Convert to CSV and save
-random_design_df.to_csv(random_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
+if not os.path.exists(random_design_path):
+    random_design_df.to_csv(random_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
 
 
                                                 #### Full Factorial Design #### 
@@ -241,10 +245,11 @@ if SHUFFLE:
     full_factorial_design_df = full_factorial_design_df.sample(frac=1)
 
 # CSV fil name and path
-full_factorial_design_path = DESIGN_DIR / Path(r'full_factorial_design.csv')
+full_factorial_design_path = DESIGN_DIR / Path(r'ff_design.csv')
 
 # Convert to CSV and save
-full_factorial_design_df.to_csv(full_factorial_design_path , header=list(HYPERPARAMETER_DIC.keys()), index=False)
+if not os.path.exists(full_factorial_design_path):
+    full_factorial_design_df.to_csv(full_factorial_design_path , header=list(HYPERPARAMETER_DIC.keys()), index=False)
 
 
 
@@ -274,8 +279,9 @@ if SHUFFLE:
     meta_experiment_design_df = meta_experiment_design_df.sample(frac=1)
 
 # CSV fil name and path
-meta_experiment_design_path = DESIGN_DIR / Path(r'meta_experiment_design.csv')
+meta_experiment_design_path = DESIGN_DIR / Path(r'me_design.csv')
 
 # Convert to CSV and save
-meta_experiment_design_df.to_csv(meta_experiment_design_path, header=list(META_FACTOR_DIC.keys()), index=False)
+if not os.path.exists(meta_experiment_design_path):
+    meta_experiment_design_df.to_csv(meta_experiment_design_path, header=list(META_FACTOR_DIC.keys()), index=False)
 
