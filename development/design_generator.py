@@ -8,6 +8,43 @@ from pathlib import Path
 import os
 import random
 
+def sort_dic(dic: dict):
+    """Sorts the dictionary and puts the keys with string values
+       at the beginning of the dictionary.
+
+    Args:
+        dic (dict): _description_
+    """
+    def sort_key(key):
+        value = dic[key]
+        if isinstance(value, str):
+            return (1, value)
+        else:
+            return (0, str(value))
+
+    sorted_keys = sorted(dic.keys(), key=sort_key)
+
+    sorted_dict = {key: dic[key] for key in sorted_keys}
+    # Sort the int and float variables in an ascending order
+    for key in sorted_dict :
+        if isinstance(sorted_dict[key][1], (float, int)):
+            sorted_dict[key].sort()
+
+    return sorted_dict
+
+
+def assign_hyp_to_design(design:pd.DataFrame, hyp: dict):
+    # replae design points with hyperparameter levels
+    for col in design.columns:
+            # get unique values of the column
+            unique_values = design[col].unique()
+            
+            # replace unique values with different values
+            for i in range(len(unique_values)):
+                design[col] = design[col].replace({unique_values[i]: hyp[col][i]})
+    return design
+
+
 
 def random_value_generator(search_space: dict):
     """Generates one random value for each hyperparameter
@@ -31,28 +68,21 @@ def random_value_generator(search_space: dict):
     return design_list
 
 
-def generate_pb_design(search_space: dict, rewrite: bool= False, shuffle: bool= True):
-    """generates Plackett-Burman design
+def generate_pb_design(search_space: dict, shuffle: bool= True):
+    """Generates Plackett-Burman design
+       Each hyperparameter must have exactly two levels.
 
     Args:
         search_space (dict): A dictionary with hyperparameter names as the keys.
                              If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
                              If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
-        rewrite (bool, optional): rewrite the design in the local directory. Defaults to False.
         shuffle (bool, optional): Shuffles the design. Defaults to True.
     """
     pb_design = pbdesign(len(search_space.keys()))
     pb_design_df = pd.DataFrame(pb_design, columns=search_space.keys())
 
-    # Convert the design to a list object
-    for col in pb_design_df.columns:
-        # get unique values of the column
-        unique_values = pb_design_df[col].unique()
-        
-        # replace unique values with different values
-        for i in range(len(unique_values)):
-            pb_design_df[col] = pb_design_df[col].replace({unique_values[i]: search_space[col][i]})
-
+    # replae design points with hyperparameter levels
+    pb_design_df = assign_hyp_to_design(pb_design_df, search_space)
 
     # Shuffle the design
     if shuffle: 
@@ -62,8 +92,76 @@ def generate_pb_design(search_space: dict, rewrite: bool= False, shuffle: bool= 
     plackett_burman_design_path = DESIGN_DIR / Path(r'pb_design.csv')
 
     # Convert to CSV and save
-    if rewrite and not os.path.exists(plackett_burman_design_path):
+    if not os.path.exists(plackett_burman_design_path):
         pb_design_df.to_csv(plackett_burman_design_path, header=list(search_space.keys()), index=False)
+
+    
+def generate_ds_design(search_space: dict, shuffle: bool= True):
+    """Generates definitve screening design
+
+    Args:
+        search_space (dict): A dictionary with hyperparameter names as the keys.
+                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
+                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        shuffle (bool, optional): Shuffles the design. Defaults to True.
+    """   
+    
+    sorted_hyp = sort_dic(search_space)
+
+    n_numerical = 0
+    n_categorical = 0
+
+    for _, key in enumerate(sorted_hyp):
+        if isinstance(sorted_hyp[key][-1], str):
+            n_categorical += 1
+        else:
+            n_numerical += 1
+
+    # Generate the definitive screening design
+    dsd_design = dsd.generate(n_numerical, n_categorical)
+
+    # select columns with only string values
+    string_cols = dsd_design.select_dtypes(include=['object'])
+
+    # move string columns to beginning of dataframe
+    dsd_design = pd.concat([string_cols, dsd_design.drop(string_cols.columns, axis=1)], axis=1)        
+
+    # Rename the columns
+    new_columns = {col: list(sorted_hyp.keys())[i] for i, col in enumerate(dsd_design.columns)}
+    dsd_design .rename(columns=new_columns, inplace=True)
+
+    # Add center points to the hyperparameter dictionary
+    for key in sorted_hyp:
+        if isinstance(sorted_hyp[key][1], (float)):
+            sorted_hyp[key].append(sum(sorted_hyp[key])/len(sorted_hyp[key]))
+            sorted_hyp[key].sort()
+        if isinstance(sorted_hyp[key][1], (int)):
+            sorted_hyp[key].append(int(sum(sorted_hyp[key])/len(sorted_hyp[key])))
+            sorted_hyp[key].sort()
+
+    # Replace the design points with indices
+    dsd_design = dsd_design.replace([-1, 0, 1], [0, 1, 2])
+
+    # Replace the design categorical points with indices
+    cat_cols = dsd_design.select_dtypes(include=['object']).columns.tolist()
+    for col in cat_cols:
+        dsd_design[col], _ = pd.factorize(dsd_design[col])
+
+    # replae design points with hyperparameter levels
+    dsd_design = assign_hyp_to_design(dsd_design, sorted_hyp)
+
+    # Shuffle the design 
+    if shuffle:
+        dsd_design = dsd_design.sample(frac=1)
+
+    # CSV fil name and path
+    dsd_path = DESIGN_DIR / Path(r'ds_design.csv')
+
+    # Convert to CSV and save
+    if not os.path.exists(dsd_path):
+        dsd_design.to_csv(dsd_path, header=list(search_space.keys()), index=False)
+
+
 
 #%%
 # if __name__ == "__main__":
@@ -94,7 +192,7 @@ META_FACTOR_DIC = {"case_study":['balance_scale','banknote_authentication', 'blo
                    "sampling_method":["constant", "refreshing"]
 }
 
-
+sorted_hyp = sort_dic(HYPERPARAMETER_DIC)
   
 
 
