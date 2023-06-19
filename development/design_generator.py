@@ -98,7 +98,7 @@ def generate_pb_design(search_space: dict, shuffle: bool= True):
     
 def generate_ds_design(search_space: dict, shuffle: bool= True):
     """Generates definitve screening design
-
+       Each numerical hyperparameter must have exactly two levels [lower bound, upper bound].
     Args:
         search_space (dict): A dictionary with hyperparameter names as the keys.
                              If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
@@ -198,43 +198,7 @@ sorted_hyp = sort_dic(HYPERPARAMETER_DIC)
 
 
 
-                                            #### Fractional Factorial Resolution V ####
-# This function generates -1 and 1 which need to be converted to the 
-# levels of hyperparamters
-# We generate a full factorial design, then reduce it by 4 since resolution V
-# requires 2 folds
-ffv_design = gsd(levels = [2, 2, 2, 2, 2, 2, 2, 2], reduction = 4)  
-
-# Convert the design to a list object
-fractional_factorial_design = ffv_design.tolist()
-
-# Convert -1 and 1 to hyperparameter levels
-for i in range(len(fractional_factorial_design)):
-    for j in range(len(HYPERPARAMETER_DIC.keys())):
-        if fractional_factorial_design[i][j]==0:
-            fractional_factorial_design[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][0]
-        elif fractional_factorial_design[i][j]==1:
-            if list(HYPERPARAMETER_DIC.keys())[j] =="hidden_layers" or \
-                list(HYPERPARAMETER_DIC.keys())[j] =="batch_size" or \
-                    list(HYPERPARAMETER_DIC.keys())[j] =="neurons" :
-                fractional_factorial_design[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][1]-1
-            else:
-                fractional_factorial_design[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][1]
-
-# converting the design from a list to a dataframe object 
-#(dataframes are easily converted to csv)
-fractional_factorial_design_df = pd.DataFrame(fractional_factorial_design)
-
-# Shuffle the design 
-if SHUFFLE:
-    ractional_factorial_design_df = fractional_factorial_design_df.sample(frac=1)
-
-# CSV fil name and path
-fractional_factorial_design_path = DESIGN_DIR / Path(r'ffv_design.csv')
-
-# Convert to CSV and save
-if not os.path.exists(fractional_factorial_design_path):
-    fractional_factorial_design_df.to_csv(fractional_factorial_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
+                                            
 
 
                                                         #### Random Design ####
