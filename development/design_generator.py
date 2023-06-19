@@ -33,7 +33,7 @@ def sort_dic(dic: dict):
     return sorted_dict
 
 
-def assign_hyp_to_design(design:pd.DataFrame, hyp: dict):
+def assign_hyp_to_design(design:pd.DataFrame, hyp: dict)-> pd.DataFrame:
     # replae design points with hyperparameter levels
     for col in design.columns:
             # get unique values of the column
@@ -45,8 +45,23 @@ def assign_hyp_to_design(design:pd.DataFrame, hyp: dict):
     return design
 
 
+def get_levels(search_space: dict)-> list:
+    """Get the number of levels each hyperparameter has
 
-def random_value_generator(search_space: dict):
+    Args:
+        search_space (dict): A dictionary with hyperparameter names as the keys.
+                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
+                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+    Returns:
+        list: levels
+    """
+    levels = list()
+    for key in search_space.keys():
+        levels.append(len(list(search_space[key])))
+    return levels
+
+
+def random_value_generator(search_space: dict)-> list:
     """Generates one random value for each hyperparameter
 
     Args:
@@ -66,6 +81,32 @@ def random_value_generator(search_space: dict):
         elif isinstance(search_space[key][-1], str):
                 design_list.append(str(random.choice(search_space[key])))
     return design_list
+
+
+
+def save_design_as_csv(design_df:pd.DataFrame, path: str, rewrite: bool=False):
+    """Save the design dataframe in the path.
+       If the file already exists, gives the option to skip
+       If the pathe is invalid, raises the error
+
+    Args:
+        design_df (pd.DataFrame): _description_
+        path (str): Where the CSV file is saved
+        rewrite (bool, optional): _description_. Defaults to False.
+
+    Raises:
+        Exception: The provided path is invalid.
+    """
+    if os.path.exists(path):
+        if rewrite:
+            design_df.to_csv(path, index=False)
+        else:
+            print('CSV file already exists, if you want a new version set rewrite=True')
+    else:
+        try:
+            design_df.to_csv(path, index=False)
+        except:
+            print(f"The following path is invalid: {path}")
 
 
 def generate_pb_design(search_space: dict, shuffle: bool= True):
@@ -169,7 +210,8 @@ REPO_PATH = Path(os.path.abspath('.'))
 DESIGN_DIR = REPO_PATH / Path("designs")
 SHUFFLE = True
 RANDOM_DESIGN_LENGTH = 64
-
+REWRITE = False # Whether or not rewrite the existing design CSV file
+REDUCTION = 4  # reduction in general subset design to control the reslution and number of runs
 # Name of hyperparameters on the design table
 
 HYPERPARAMETER_DIC = {"hidden_layers":[1,10], "batch_size":[32,256],
