@@ -109,15 +109,20 @@ def save_design_as_csv(design_df:pd.DataFrame, path: str, rewrite: bool=False):
             print(f"The following path is invalid: {path}")
 
 
-def generate_pb_design(search_space: dict, shuffle: bool= True):
+def generate_pb_design(search_space: dict, csv_name:str = "pb_design.csv", shuffle: bool= True, rewrite: bool= False)-> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
 
     Args:
-        search_space (dict): A dictionary with hyperparameter names as the keys.
+        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
                              If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
                              If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
-        shuffle (bool, optional): Shuffles the design. Defaults to True.
+        csv_name (str, optional): _description_. Defaults to "pb_design.csv".
+        shuffle (bool, optional): shuffle the design. Defaults to True.
+        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+
+    Returns:
+        pd.DataFrame: design
     """
     pb_design = pbdesign(len(search_space.keys()))
     pb_design_df = pd.DataFrame(pb_design, columns=search_space.keys())
@@ -130,21 +135,26 @@ def generate_pb_design(search_space: dict, shuffle: bool= True):
         pb_design_df = pb_design_df.sample(frac=1)
 
     # CSV fil name and path
-    plackett_burman_design_path = DESIGN_DIR / Path(r'pb_design.csv')
+    pb_design_path = DESIGN_DIR / Path(csv_name)
 
     # Convert to CSV and save
-    if not os.path.exists(plackett_burman_design_path):
-        pb_design_df.to_csv(plackett_burman_design_path, header=list(search_space.keys()), index=False)
+    save_design_as_csv(pb_design_df, pb_design_path, rewrite)
+    return pb_design_df
 
     
-def generate_ds_design(search_space: dict, shuffle: bool= True):
+def generate_ds_design(search_space: dict, csv_name:str = "pb_design.csv", shuffle: bool= True, rewrite: bool= True)-> pd.DataFrame:
     """Generates definitve screening design
        Each numerical hyperparameter must have exactly two levels [lower bound, upper bound].
     Args:
-        search_space (dict): A dictionary with hyperparameter names as the keys.
+        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
                              If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
                              If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
-        shuffle (bool, optional): Shuffles the design. Defaults to True.
+        csv_name (str, optional): _description_. Defaults to "pb_design.csv".
+        shuffle (bool, optional): shuffle the design. Defaults to True.
+        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+
+    Returns:
+        pd.DataFrame: design
     """   
     
     sorted_hyp = sort_dic(search_space)
@@ -196,13 +206,51 @@ def generate_ds_design(search_space: dict, shuffle: bool= True):
         dsd_design = dsd_design.sample(frac=1)
 
     # CSV fil name and path
-    dsd_path = DESIGN_DIR / Path(r'ds_design.csv')
+    dsd_path = DESIGN_DIR / Path(csv_name)
 
     # Convert to CSV and save
-    if not os.path.exists(dsd_path):
-        dsd_design.to_csv(dsd_path, header=list(search_space.keys()), index=False)
+    save_design_as_csv(dsd_design, dsd_path, rewrite)
+    return dsd_design
 
 
+def generate_ffv_design(search_space: dict, csv_name:str = "pb_design.csv", design_reduction:int = 4, shuffle: bool= True, rewrite: bool= True)-> pd.DataFrame:
+    """Generates fractional factorial resolution V
+       To find the design_reduction see: https://online.stat.psu.edu/stat503/book/export/html/672
+
+    Args:
+        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
+                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
+                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        csv_name (str, optional): _description_. Defaults to "pb_design.csv".
+        design_reduction (int, optional): _description_. Defaults to 4.
+        shuffle (bool, optional): shuffle the design. Defaults to True.
+        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+
+    Returns:
+        pd.DataFrame: design
+    """
+    # This function generates -1 and 1 which need to be converted to the 
+    # levels of hyperparamters
+    # We generate a full factorial design, then reduce it by 4 since resolution V
+    # requires 2 folds
+
+    levels = get_levels(sorted_hyp)
+    ffv_design = gsd(levels = levels, reduction = design_reduction) 
+    ffv_design_df = pd.DataFrame(ffv_design, columns=sorted_hyp.keys())
+
+    # replae design points with hyperparameter levels
+    ffv_design_df = assign_hyp_to_design(ffv_design_df, sorted_hyp)
+
+    # Shuffle the design 
+    if SHUFFLE:
+        ffv_design_df = ffv_design_df.sample(frac=1)
+
+    # CSV fil name and path
+    ffv_design_path = DESIGN_DIR / Path(csv_name)
+
+    # Convert to CSV and save
+    save_design_as_csv(ffv_design_df, ffv_design_path)
+    return ffv_design_df
 
 #%%
 # if __name__ == "__main__":
