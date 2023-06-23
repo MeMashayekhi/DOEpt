@@ -1,4 +1,3 @@
-#%%
 # This script generated the designs and saves them in CSV format
 # 
 import pandas as pd
@@ -7,6 +6,21 @@ import definitive_screening_design as dsd
 from pathlib import Path
 import os
 import random
+
+
+def get_design_dir()->Path:
+    """returns the directory path to the designs folder
+       It creates the folder if it does bot exist
+
+    Returns:
+        Path: _description_
+    """
+    repo_path = Path(os.path.abspath('.'))
+    design_dir = repo_path  / Path("designs")
+    if not os.path.exists(design_dir):
+        os.makedirs(design_dir)
+    return design_dir
+
 
 def sort_dic(dic: dict):
     """Sorts the dictionary and puts the keys with string values
@@ -109,7 +123,7 @@ def save_design_as_csv(design_df:pd.DataFrame, path: str, rewrite: bool=False):
             print(f"The following path is invalid: {path}")
 
 
-def generate_pb_design(
+def generate_plackett_burman_design(
         search_space: dict, csv_name:str = "pb_design.csv",
         shuffle: bool= True, rewrite: bool= False
 )-> pd.DataFrame:
@@ -127,6 +141,7 @@ def generate_pb_design(
     Returns:
         pd.DataFrame: design
     """
+    deigsn_dir = get_design_dir()
     sorted_hyp = sort_dic(search_space)
     pb_design = pbdesign(len(sorted_hyp.keys()))
     pb_design_df = pd.DataFrame(pb_design, columns=sorted_hyp.keys())
@@ -139,14 +154,14 @@ def generate_pb_design(
         pb_design_df = pb_design_df.sample(frac=1)
 
     # CSV fil name and path
-    pb_design_path = DESIGN_DIR / Path(csv_name)
+    pb_design_path = deigsn_dir / Path(csv_name)
 
     # Convert to CSV and save
     save_design_as_csv(pb_design_df, pb_design_path, rewrite)
     return pb_design_df
 
     
-def generate_ds_design(
+def generate_definitive_screening_design(
         search_space: dict, csv_name:str = "ds_design.csv",
         shuffle: bool= True, rewrite: bool= True
 )-> pd.DataFrame:
@@ -163,7 +178,7 @@ def generate_ds_design(
     Returns:
         pd.DataFrame: design
     """   
-    
+    deigsn_dir = get_design_dir()
     sorted_hyp = sort_dic(search_space)
 
     n_numerical = 0
@@ -213,14 +228,14 @@ def generate_ds_design(
         dsd_design = dsd_design.sample(frac=1)
 
     # CSV fil name and path
-    dsd_path = DESIGN_DIR / Path(csv_name)
+    dsd_path = deigsn_dir / Path(csv_name)
 
     # Convert to CSV and save
     save_design_as_csv(dsd_design, dsd_path, rewrite)
     return dsd_design
 
 
-def generate_ffv_design(
+def generate_fractional_factorial_design(
         search_space: dict, csv_name:str = "ffv_design.csv",
         design_reduction:int = 4, shuffle: bool= True,
         rewrite: bool= True
@@ -245,6 +260,7 @@ def generate_ffv_design(
     # We generate a full factorial design, then reduce it by 4 since resolution V
     # requires 2 folds
 
+    deigsn_dir = get_design_dir()
     sorted_hyp = sort_dic(search_space)
 
     levels = get_levels(sorted_hyp)
@@ -255,11 +271,11 @@ def generate_ffv_design(
     ffv_design_df = assign_hyp_to_design(ffv_design_df, sorted_hyp)
 
     # Shuffle the design 
-    if SHUFFLE:
+    if shuffle:
         ffv_design_df = ffv_design_df.sample(frac=1)
 
     # CSV fil name and path
-    ffv_design_path = DESIGN_DIR / Path(csv_name)
+    ffv_design_path = deigsn_dir / Path(csv_name)
 
     # Convert to CSV and save
     save_design_as_csv(ffv_design_df, ffv_design_path, rewrite)
@@ -284,6 +300,7 @@ def generate_random_design(
     Returns:
         pd.DataFrame: design
     """
+    deigsn_dir = get_design_dir()
     sorted_hyp = sort_dic(search_space)
 
     # The number of runs in the random design
@@ -305,7 +322,7 @@ def generate_random_design(
         random_design_df = random_design_df.sample(frac=1)
 
     # CSV fil name and path
-    random_design_path = DESIGN_DIR / Path(csv_name)
+    random_design_path = deigsn_dir / Path(csv_name)
 
     # Convert to CSV and save
     save_design_as_csv(random_design_df, random_design_path, rewrite)
@@ -314,7 +331,7 @@ def generate_random_design(
 
 
 def generate_full_factorial_design(
-        search_space: dict, num_runs:int, csv_name:str = "ff_design.csv",
+        search_space: dict, csv_name:str = "ff_design.csv",
         shuffle: bool= True, rewrite: bool= False
 )-> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -331,6 +348,7 @@ def generate_full_factorial_design(
     Returns:
         pd.DataFrame: design
     """
+    deigsn_dir = get_design_dir()
     sorted_hyp = sort_dic(search_space)
     levels = get_levels(sorted_hyp)
 
@@ -346,82 +364,62 @@ def generate_full_factorial_design(
         ff_design_df = ff_design_df.sample(frac=1)
 
     # CSV fil name and path
-    ff_design_df_path = DESIGN_DIR / Path(csv_name)
+    ff_design_df_path = deigsn_dir / Path(csv_name)
 
     # Convert to CSV and save
     save_design_as_csv(ff_design_df, ff_design_df_path, rewrite)
 
     return ff_design_df
 
-#%%
-# if __name__ == "__main__":
-REPO_PATH = Path(os.path.abspath('.'))
-DESIGN_DIR = REPO_PATH / Path("designs")
-SHUFFLE = True
-RANDOM_DESIGN_LENGTH = 64
-REWRITE = False # Whether or not rewrite the existing design CSV file
-REDUCTION = 4  # reduction in general subset design to control the reslution and number of runs
-# Name of hyperparameters on the design table
 
-HYPERPARAMETER_DIC = {"hidden_layers":[1,10], "batch_size":[32,256],
-                      "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
-                      "neurons":[50,200], "activation_first":['relu', 'tanh'],
-                       "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']
-}
+if __name__ == "__main__":
+    RANDOM_DESIGN_LENGTH = 64   # The number of tuns in the random design
+    REDUCTION = 4  # reduction in general subset design to control the reslution and number of runs
+    # Name of hyperparameters and their levels
+
+    HYPERPARAMETER_DIC = {"hidden_layers":[1,10], "batch_size":[32,256],
+                        "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
+                        "neurons":[50,200], "activation_first":['relu', 'tanh'],
+                        "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']
+    }
 
 
-META_FACTOR_DIC = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
-                                 'climate', 'contraceptive_method_choice', 'electricity_grid_stability',
-                                 'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring',
-                                 'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
-                                 'white_wine_quality', 'wholesale_customers'
-                   ], 
-                   "experimental_design":["plackett_burman", "definitive_screening",
-                                          "fractional_factorial_v",
-                                          "random", "full_factorial"
-                   ],
-                   "sampling_method":["constant", "refreshing"]
-}
+    META_FACTOR_DIC = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
+                                    'climate', 'contraceptive_method_choice', 'electricity_grid_stability',
+                                    'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring',
+                                    'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+                                    'white_wine_quality', 'wholesale_customers'
+                    ], 
+                    "experimental_design":["plackett_burman", "definitive_screening",
+                                            "fractional_factorial_v",
+                                            "random", "full_factorial"
+                    ],
+                    "sampling_method":["constant", "refreshing"]
+    }
 
-  
+    # Generate the designs
+    pb_design_df = generate_plackett_burman_design(
+        search_space=HYPERPARAMETER_DIC
+    )
 
+    ds_design_df = generate_definitive_screening_design(
+        search_space=HYPERPARAMETER_DIC
+    )
 
+    ffv_design_df = generate_fractional_factorial_design(
+        search_space=HYPERPARAMETER_DIC,
+        design_reduction=RANDOM_DESIGN_LENGTH
+    )
 
+    random_design_df = generate_random_design(
+        search_space=HYPERPARAMETER_DIC,
+        num_runs=RANDOM_DESIGN_LENGTH
+    )
 
-                                            
+    ff_design_df = generate_full_factorial_design(
+        search_space=HYPERPARAMETER_DIC
+    )
 
-
-
-
-                                                    #### Meta-Experiment ####
-# This function generates -1 and 1 which need to be converted to the 
-# levels of hyperparamters
-me_design = fullfact([15, 4, 2])
-
-# Convert the design to a list object
-meta_experiment_runs = me_design.tolist()
-
-# Convert -1 and 1 to hyperparameter levels
-meta_experiment_design =[]
-
-for run in meta_experiment_runs:
-    meta_experiment_design.append([META_FACTOR_DIC["case_study"][int(run[0])], 
-                                META_FACTOR_DIC["experimental_design"][int(run[1])],
-                                META_FACTOR_DIC["sampling_method"][int(run[2])]])
-
-
-# converting the design from a list to a dataframe object 
-#(dataframes are easily converted to csv)
-meta_experiment_design_df = pd.DataFrame(meta_experiment_design)
-
-# Shuffle the design
-if SHUFFLE:
-    meta_experiment_design_df = meta_experiment_design_df.sample(frac=1)
-
-# CSV fil name and path
-meta_experiment_design_path = DESIGN_DIR / Path(r'me_design.csv')
-
-# Convert to CSV and save
-if not os.path.exists(meta_experiment_design_path):
-    meta_experiment_design_df.to_csv(meta_experiment_design_path, header=list(META_FACTOR_DIC.keys()), index=False)
-
+    meta_experiment_design_df = generate_full_factorial_design(
+        search_space=META_FACTOR_DIC
+    )
