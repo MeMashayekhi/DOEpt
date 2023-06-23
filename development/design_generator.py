@@ -310,6 +310,49 @@ def generate_random_design(
     # Convert to CSV and save
     save_design_as_csv(random_design_df, random_design_path, rewrite)
 
+    return random_design_df
+
+
+def generate_full_factorial_design(
+        search_space: dict, num_runs:int, csv_name:str = "ff_design.csv",
+        shuffle: bool= True, rewrite: bool= False
+)-> pd.DataFrame:
+    """Generates Plackett-Burman design
+       Each hyperparameter must have exactly two levels.
+
+    Args:
+        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
+                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
+                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        csv_name (str, optional): _description_. Defaults to "pb_design.csv".
+        shuffle (bool, optional): shuffle the design. Defaults to True.
+        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+
+    Returns:
+        pd.DataFrame: design
+    """
+    sorted_hyp = sort_dic(search_space)
+    levels = get_levels(sorted_hyp)
+
+    # Generate design
+    ff_design = fullfact(levels)
+    ff_design_df = pd.DataFrame(ff_design, columns=sorted_hyp.keys())
+
+    # Assign hyperparameters to levels
+    ff_design_df = assign_hyp_to_design(ff_design_df, sorted_hyp)
+
+    # Shuffle the design 
+    if shuffle:
+        ff_design_df = ff_design_df.sample(frac=1)
+
+    # CSV fil name and path
+    ff_design_df_path = DESIGN_DIR / Path(csv_name)
+
+    # Convert to CSV and save
+    save_design_as_csv(ff_design_df, ff_design_df_path, rewrite)
+
+    return ff_design_df
+
 #%%
 # if __name__ == "__main__":
 REPO_PATH = Path(os.path.abspath('.'))
