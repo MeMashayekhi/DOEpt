@@ -109,7 +109,10 @@ def save_design_as_csv(design_df:pd.DataFrame, path: str, rewrite: bool=False):
             print(f"The following path is invalid: {path}")
 
 
-def generate_pb_design(search_space: dict, csv_name:str = "pb_design.csv", shuffle: bool= True, rewrite: bool= False)-> pd.DataFrame:
+def generate_pb_design(
+        search_space: dict, csv_name:str = "pb_design.csv",
+        shuffle: bool= True, rewrite: bool= False
+)-> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
 
@@ -124,11 +127,12 @@ def generate_pb_design(search_space: dict, csv_name:str = "pb_design.csv", shuff
     Returns:
         pd.DataFrame: design
     """
-    pb_design = pbdesign(len(search_space.keys()))
-    pb_design_df = pd.DataFrame(pb_design, columns=search_space.keys())
+    sorted_hyp = sort_dic(search_space)
+    pb_design = pbdesign(len(sorted_hyp.keys()))
+    pb_design_df = pd.DataFrame(pb_design, columns=sorted_hyp.keys())
 
     # replae design points with hyperparameter levels
-    pb_design_df = assign_hyp_to_design(pb_design_df, search_space)
+    pb_design_df = assign_hyp_to_design(pb_design_df, sorted_hyp)
 
     # Shuffle the design
     if shuffle: 
@@ -142,7 +146,10 @@ def generate_pb_design(search_space: dict, csv_name:str = "pb_design.csv", shuff
     return pb_design_df
 
     
-def generate_ds_design(search_space: dict, csv_name:str = "pb_design.csv", shuffle: bool= True, rewrite: bool= True)-> pd.DataFrame:
+def generate_ds_design(
+        search_space: dict, csv_name:str = "ds_design.csv",
+        shuffle: bool= True, rewrite: bool= True
+)-> pd.DataFrame:
     """Generates definitve screening design
        Each numerical hyperparameter must have exactly two levels [lower bound, upper bound].
     Args:
@@ -213,7 +220,11 @@ def generate_ds_design(search_space: dict, csv_name:str = "pb_design.csv", shuff
     return dsd_design
 
 
-def generate_ffv_design(search_space: dict, csv_name:str = "pb_design.csv", design_reduction:int = 4, shuffle: bool= True, rewrite: bool= True)-> pd.DataFrame:
+def generate_ffv_design(
+        search_space: dict, csv_name:str = "ffv_design.csv",
+        design_reduction:int = 4, shuffle: bool= True,
+        rewrite: bool= True
+)-> pd.DataFrame:
     """Generates fractional factorial resolution V
        To find the design_reduction see: https://online.stat.psu.edu/stat503/book/export/html/672
 
@@ -234,6 +245,8 @@ def generate_ffv_design(search_space: dict, csv_name:str = "pb_design.csv", desi
     # We generate a full factorial design, then reduce it by 4 since resolution V
     # requires 2 folds
 
+    sorted_hyp = sort_dic(search_space)
+
     levels = get_levels(sorted_hyp)
     ffv_design = gsd(levels = levels, reduction = design_reduction) 
     ffv_design_df = pd.DataFrame(ffv_design, columns=sorted_hyp.keys())
@@ -249,8 +262,53 @@ def generate_ffv_design(search_space: dict, csv_name:str = "pb_design.csv", desi
     ffv_design_path = DESIGN_DIR / Path(csv_name)
 
     # Convert to CSV and save
-    save_design_as_csv(ffv_design_df, ffv_design_path)
+    save_design_as_csv(ffv_design_df, ffv_design_path, rewrite)
     return ffv_design_df
+
+
+def generate_random_design(
+        search_space: dict, num_runs:int, csv_name:str = "random_design.csv",
+        shuffle: bool= True, rewrite: bool= False
+)-> pd.DataFrame:
+    """Generates Plackett-Burman design
+       Each hyperparameter must have exactly two levels.
+
+    Args:
+        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
+                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
+                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        csv_name (str, optional): _description_. Defaults to "pb_design.csv".
+        shuffle (bool, optional): shuffle the design. Defaults to True.
+        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+
+    Returns:
+        pd.DataFrame: design
+    """
+    sorted_hyp = sort_dic(search_space)
+
+    # The number of runs in the random design
+    random_design_length = num_runs
+
+    # Generate an empty list for the design
+    random_design = []  
+
+    # Generate the design
+    for i in range(random_design_length):
+        random_design.append(random_value_generator(sorted_hyp))
+
+    # converting the design from a list to a dataframe object 
+    #(dataframes are easily converted to csv)
+    random_design_df = pd.DataFrame(random_design)
+
+    # Shuffle the design 
+    if shuffle:
+        random_design_df = random_design_df.sample(frac=1)
+
+    # CSV fil name and path
+    random_design_path = DESIGN_DIR / Path(csv_name)
+
+    # Convert to CSV and save
+    save_design_as_csv(random_design_df, random_design_path, rewrite)
 
 #%%
 # if __name__ == "__main__":
@@ -282,7 +340,6 @@ META_FACTOR_DIC = {"case_study":['balance_scale','banknote_authentication', 'blo
                    "sampling_method":["constant", "refreshing"]
 }
 
-sorted_hyp = sort_dic(HYPERPARAMETER_DIC)
   
 
 
@@ -290,73 +347,6 @@ sorted_hyp = sort_dic(HYPERPARAMETER_DIC)
 
                                             
 
-
-                                                        #### Random Design ####
-
-# The number of runs in the random design
-random_design_length = RANDOM_DESIGN_LENGTH 
-
-# Generate an empty list for the design
-random_design = []  
-
-# Generate the design
-for i in range(random_design_length):
-    random_design.append(random_design_generator(HYPERPARAMETER_DIC["hidden_layers"], HYPERPARAMETER_DIC["batch_size"],
-                                                HYPERPARAMETER_DIC["learning_rate"], HYPERPARAMETER_DIC["dropout_rate"], 
-                                                HYPERPARAMETER_DIC["neurons"], HYPERPARAMETER_DIC["activation_first"],
-                                                HYPERPARAMETER_DIC["activation"], HYPERPARAMETER_DIC["optimizer"]))
-
-# converting the design from a list to a dataframe object 
-#(dataframes are easily converted to csv)
-random_design_df = pd.DataFrame(random_design)
-
-# Shuffle the design 
-if SHUFFLE:
-    random_design_df = random_design_df.sample(frac=1)
-
-# CSV fil name and path
-random_design_path = DESIGN_DIR / Path(r'random_design.csv')
-
-# Convert to CSV and save
-if not os.path.exists(random_design_path):
-    random_design_df.to_csv(random_design_path, header=list(HYPERPARAMETER_DIC.keys()), index=False)
-
-
-                                                #### Full Factorial Design #### 
-# This function generates -1 and 1 which need to be converted to the 
-# levels of hyperparamters
-ff_design = fullfact([2, 2, 2, 2, 2, 2, 2, 2])
-
-# Convert the design to a list object
-full_factorial_design = ff_design.tolist()
-
-# Convert -1 and 1 to hyperparameter levels
-for i in range(len(full_factorial_design)):
-    for j in range(len(HYPERPARAMETER_DIC.keys())):
-        if full_factorial_design[i][j]==0:
-            full_factorial_design[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][0]
-        elif full_factorial_design[i][j]==1:
-            if list(HYPERPARAMETER_DIC.keys())[j] =="hidden_layers" or \
-                list(HYPERPARAMETER_DIC.keys())[j] =="batch_size" or \
-                    list(HYPERPARAMETER_DIC.keys())[j] =="neurons" :
-                full_factorial_design[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][1]-1
-            else:
-                full_factorial_design[i][j]= HYPERPARAMETER_DIC[list(HYPERPARAMETER_DIC.keys())[j]][1]
-
-# converting the design from a list to a dataframe object 
-#(dataframes are easily converted to csv)
-full_factorial_design_df = pd.DataFrame(full_factorial_design)  
-
-# Shuffle the design
-if SHUFFLE: 
-    full_factorial_design_df = full_factorial_design_df.sample(frac=1)
-
-# CSV fil name and path
-full_factorial_design_path = DESIGN_DIR / Path(r'ff_design.csv')
-
-# Convert to CSV and save
-if not os.path.exists(full_factorial_design_path):
-    full_factorial_design_df.to_csv(full_factorial_design_path , header=list(HYPERPARAMETER_DIC.keys()), index=False)
 
 
 
