@@ -85,7 +85,10 @@ def get_levels(search_space: dict) -> list:
     """
     levels = list()
     for key in search_space.keys():
-        levels.append(len(list(search_space[key])))
+        if isinstance(search_space[key], str):
+            levels.append(len(list(search_space[key])))
+        else:
+            levels.append(2)
     return levels
 
 
@@ -165,8 +168,9 @@ def generate_plackett_burman_design(
     Returns:
         pd.DataFrame: design
     """
+    hyp = search_space.copy()
     deigsn_dir = get_design_dir()
-    sorted_hyp = sort_dic(search_space)
+    sorted_hyp = sort_dic(hyp)
     pb_design = pbdesign(len(sorted_hyp.keys()))
     pb_design_df = pd.DataFrame(pb_design, columns=sorted_hyp.keys())
 
@@ -207,8 +211,9 @@ def generate_definitive_screening_design(
     Returns:
         pd.DataFrame: design
     """   
+    hyp = search_space.copy()
     deigsn_dir = get_design_dir()
-    sorted_hyp = sort_dic(search_space)
+    sorted_hyp = sort_dic(hyp)
 
     n_numerical = 0
     n_categorical = 0
@@ -294,8 +299,9 @@ def generate_fractional_factorial_design(
     # then reduce it by 4 since resolution V
     # requires 2 folds
 
+    hyp = search_space.copy()
     deigsn_dir = get_design_dir()
-    sorted_hyp = sort_dic(search_space)
+    sorted_hyp = sort_dic(hyp)
 
     levels = get_levels(sorted_hyp)
     ffv_design = gsd(levels=levels, reduction=design_reduction) 
@@ -338,8 +344,9 @@ def generate_random_design(
     Returns:
         pd.DataFrame: design
     """
+    hyp = search_space.copy()
     deigsn_dir = get_design_dir()
-    sorted_hyp = sort_dic(search_space)
+    sorted_hyp = sort_dic(hyp)
 
     # The number of runs in the random design
     random_design_length = num_runs
@@ -390,8 +397,9 @@ def generate_full_factorial_design(
     Returns:
         pd.DataFrame: design
     """
+    hyp = search_space.copy()
     deigsn_dir = get_design_dir()
-    sorted_hyp = sort_dic(search_space)
+    sorted_hyp = sort_dic(hyp)
     levels = get_levels(sorted_hyp)
 
     # Generate design
