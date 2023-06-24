@@ -1,14 +1,15 @@
-# This script generated the designs and saves them in CSV format
-# 
-import pandas as pd
-from pyDOE2 import pbdesign, fullfact, gsd
-import definitive_screening_design as dsd
+"""
+This script generated the designs and saves them in CSV format
+"""
 from pathlib import Path
 import os
 import random
+import pandas as pd
+import definitive_screening_design as dsd
+from pyDOE2 import pbdesign, fullfact, gsd
 
 
-def get_design_dir()->Path:
+def get_design_dir() -> Path:
     """returns the directory path to the designs folder
        It creates the folder if it does bot exist
 
@@ -16,7 +17,7 @@ def get_design_dir()->Path:
         Path: _description_
     """
     repo_path = Path(os.path.abspath('.'))
-    design_dir = repo_path  / Path("designs")
+    design_dir = repo_path / Path("designs")
     if not os.path.exists(design_dir):
         os.makedirs(design_dir)
     return design_dir
@@ -40,32 +41,45 @@ def sort_dic(dic: dict):
 
     sorted_dict = {key: dic[key] for key in sorted_keys}
     # Sort the int and float variables in an ascending order
-    for key in sorted_dict :
+    for key in sorted_dict:
         if isinstance(sorted_dict[key][1], (float, int)):
             sorted_dict[key].sort()
 
     return sorted_dict
 
 
-def assign_hyp_to_design(design:pd.DataFrame, hyp: dict)-> pd.DataFrame:
-    # replae design points with hyperparameter levels
+def assign_hyp_to_design(design: pd.DataFrame, hyp: dict) -> pd.DataFrame:
+    """replae design points with hyperparameter levels
+
+    Args:
+        design (pd.DataFrame): _description_
+        hyp (dict): _description_
+
+    Returns:
+        pd.DataFrame: _description_
+    """
     for col in design.columns:
-            # get unique values of the column
-            unique_values = design[col].unique()
-            
-            # replace unique values with different values
-            for i in range(len(unique_values)):
-                design[col] = design[col].replace({unique_values[i]: hyp[col][i]})
+        # get unique values of the column
+        unique_values = design[col].unique()
+        
+        # replace unique values with different values
+        for idx, _ in enumerate(unique_values):
+            design[col] = design[col].replace(
+                {unique_values[idx]: hyp[col][idx]}
+            )
     return design
 
 
-def get_levels(search_space: dict)-> list:
+def get_levels(search_space: dict) -> list:
     """Get the number of levels each hyperparameter has
 
     Args:
-        search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict):
+            A dictionary with hyperparameter names as the keys.
+            If the hyperparamter is a float or integer,
+            the key values should be [lower bound, upper bound].
+            If the hyperparameter is a string
+            then the values should be [str1, str2, str3, ...]
     Returns:
         list: levels
     """
@@ -75,13 +89,16 @@ def get_levels(search_space: dict)-> list:
     return levels
 
 
-def random_value_generator(search_space: dict)-> list:
+def random_value_generator(search_space: dict) -> list:
     """Generates one random value for each hyperparameter
 
     Args:
-        search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict): 
+            A dictionary with hyperparameter names as the keys.
+            If the hyperparamter is a float or integer,
+            the key values should be [lower bound, upper bound].
+            If the hyperparameter is a string then the
+            values should be [str1, str2, str3, ...]
 
     Returns:
         (list): generated random values for each hyperparameter
@@ -89,16 +106,17 @@ def random_value_generator(search_space: dict)-> list:
     design_list = list()
     for _, key in enumerate(search_space):
         if isinstance(search_space[key][-1], int):
-                design_list.append(int(random.randrange(search_space[key][0],search_space[key][-1])))
+            design_list.append(int(random.randrange(search_space[key][0],search_space[key][-1])))
         elif isinstance(search_space[key][-1], float):
-                design_list.append(float(random.uniform(search_space[key][0],search_space[key][-1])))
+            design_list.append(float(random.uniform(search_space[key][0],search_space[key][-1])))
         elif isinstance(search_space[key][-1], str):
-                design_list.append(str(random.choice(search_space[key])))
+            design_list.append(str(random.choice(search_space[key])))
     return design_list
 
 
-
-def save_design_as_csv(design_df:pd.DataFrame, path: str, rewrite: bool=False):
+def save_design_as_csv(
+        design_df: pd.DataFrame, path: str, rewrite: bool = False
+):
     """Save the design dataframe in the path.
        If the file already exists, gives the option to skip
        If the pathe is invalid, raises the error
@@ -114,29 +132,35 @@ def save_design_as_csv(design_df:pd.DataFrame, path: str, rewrite: bool=False):
     if os.path.exists(path):
         if rewrite:
             design_df.to_csv(path, index=False)
+            print(f"design is rewritten in {path}")
         else:
-            print('CSV file already exists, if you want a new version set rewrite=True')
+            print(
+                f'{path} file already exists, you can set rewrite=True'
+            )
     else:
-        try:
-            design_df.to_csv(path, index=False)
-        except:
-            print(f"The following path is invalid: {path}")
+        design_df.to_csv(path, index=False)
+        print(f"design is saved in {path}")
 
 
 def generate_plackett_burman_design(
-        search_space: dict, csv_name:str = "pb_design.csv",
-        shuffle: bool= True, rewrite: bool= False
-)-> pd.DataFrame:
+        search_space: dict, csv_name: str = "pb_design.csv",
+        shuffle: bool = True, rewrite: bool = False
+) -> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
 
     Args:
-        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict):
+        search_space (dict): A dictionary with
+        hyperparameter names as the keys.
+        If the hyperparamter is a float or integer,
+        the key values should be [lower bound, upper bound].
+        If the hyperparameter is a string then
+        the values should be [str1, str2, str3, ...].
         csv_name (str, optional): _description_. Defaults to "pb_design.csv".
         shuffle (bool, optional): shuffle the design. Defaults to True.
-        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+        rewrite (bool, optional): rewrite the design if the CSV
+        file already exists. Defaults to True.
 
     Returns:
         pd.DataFrame: design
@@ -160,20 +184,25 @@ def generate_plackett_burman_design(
     save_design_as_csv(pb_design_df, pb_design_path, rewrite)
     return pb_design_df
 
-    
+
 def generate_definitive_screening_design(
-        search_space: dict, csv_name:str = "ds_design.csv",
-        shuffle: bool= True, rewrite: bool= True
-)-> pd.DataFrame:
+        search_space: dict, csv_name: str = "ds_design.csv",
+        shuffle: bool = True, rewrite: bool = True
+) -> pd.DataFrame:
     """Generates definitve screening design
        Each numerical hyperparameter must have exactly two levels [lower bound, upper bound].
     Args:
-        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict):
+        search_space (dict): A dictionary with
+        hyperparameter names as the keys.
+        If the hyperparamter is a float or integer,
+        the key values should be [lower bound, upper bound].
+        If the hyperparameter is a string
+        then the values should be [str1, str2, str3, ...].
         csv_name (str, optional): _description_. Defaults to "pb_design.csv".
         shuffle (bool, optional): shuffle the design. Defaults to True.
-        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+        rewrite (bool, optional): rewrite the design
+        if the CSV file already exists. Defaults to True.
 
     Returns:
         pd.DataFrame: design
@@ -236,35 +265,40 @@ def generate_definitive_screening_design(
 
 
 def generate_fractional_factorial_design(
-        search_space: dict, csv_name:str = "ffv_design.csv",
-        design_reduction:int = 4, shuffle: bool= True,
-        rewrite: bool= True
-)-> pd.DataFrame:
+        search_space: dict, csv_name: str = "ffv_design.csv",
+        design_reduction: int = 4, shuffle: bool = True,
+        rewrite: bool = True
+) -> pd.DataFrame:
     """Generates fractional factorial resolution V
        To find the design_reduction see: https://online.stat.psu.edu/stat503/book/export/html/672
 
     Args:
-        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict): search_space (dict): A dictionary
+        with hyperparameter names as the keys.
+        If the hyperparamter is a float or integer,
+        the key values should be [lower bound, upper bound].
+        If the hyperparameter is a string then
+        the values should be [str1, str2, str3, ...].
         csv_name (str, optional): _description_. Defaults to "pb_design.csv".
         design_reduction (int, optional): _description_. Defaults to 4.
         shuffle (bool, optional): shuffle the design. Defaults to True.
-        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+        rewrite (bool, optional): rewrite the design
+        if the CSV file already exists. Defaults to True.
 
     Returns:
         pd.DataFrame: design
     """
-    # This function generates -1 and 1 which need to be converted to the 
+    # This function generates -1 and 1 which need to be converted to the
     # levels of hyperparamters
-    # We generate a full factorial design, then reduce it by 4 since resolution V
+    # We generate a full factorial design,
+    # then reduce it by 4 since resolution V
     # requires 2 folds
 
     deigsn_dir = get_design_dir()
     sorted_hyp = sort_dic(search_space)
 
     levels = get_levels(sorted_hyp)
-    ffv_design = gsd(levels = levels, reduction = design_reduction) 
+    ffv_design = gsd(levels=levels, reduction=design_reduction) 
     ffv_design_df = pd.DataFrame(ffv_design, columns=sorted_hyp.keys())
 
     # replae design points with hyperparameter levels
@@ -283,19 +317,23 @@ def generate_fractional_factorial_design(
 
 
 def generate_random_design(
-        search_space: dict, num_runs:int, csv_name:str = "random_design.csv",
-        shuffle: bool= True, rewrite: bool= False
-)-> pd.DataFrame:
+        search_space: dict, num_runs: int, csv_name: str = "random_design.csv",
+        shuffle: bool = True, rewrite: bool = False
+) -> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
 
     Args:
-        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict): search_space (dict): A dictionary
+        with hyperparameter names as the keys.
+        If the hyperparamter is a float or integer,
+        the key values should be [lower bound, upper bound].
+        If the hyperparameter is a string then
+        the values should be [str1, str2, str3, ...].
         csv_name (str, optional): _description_. Defaults to "pb_design.csv".
         shuffle (bool, optional): shuffle the design. Defaults to True.
-        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+        rewrite (bool, optional): rewrite the design
+        if the CSV file already exists. Defaults to True.
 
     Returns:
         pd.DataFrame: design
@@ -313,8 +351,8 @@ def generate_random_design(
     for i in range(random_design_length):
         random_design.append(random_value_generator(sorted_hyp))
 
-    # converting the design from a list to a dataframe object 
-    #(dataframes are easily converted to csv)
+    # converting the design from a list to a dataframe object
+    # (dataframes are easily converted to csv)
     random_design_df = pd.DataFrame(random_design)
 
     # Shuffle the design 
@@ -331,19 +369,23 @@ def generate_random_design(
 
 
 def generate_full_factorial_design(
-        search_space: dict, csv_name:str = "ff_design.csv",
-        shuffle: bool= True, rewrite: bool= False
-)-> pd.DataFrame:
+        search_space: dict, csv_name: str = "ff_design.csv",
+        shuffle: bool = True, rewrite: bool = False
+) -> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
 
     Args:
-        search_space (dict): search_space (dict): A dictionary with hyperparameter names as the keys.
-                             If the hyperparamter is a float or integer, the key values should be [lower bound, upper bound].
-                             If the hyperparameter is a string then the values should be [str1, str2, str3, ...]
+        search_space (dict): search_space (dict): A dictionary
+        with hyperparameter names as the keys.
+        If the hyperparamter is a float or integer,
+        the key values should be [lower bound, upper bound].
+        If the hyperparameter is a string then
+        the values should be [str1, str2, str3, ...].
         csv_name (str, optional): _description_. Defaults to "pb_design.csv".
         shuffle (bool, optional): shuffle the design. Defaults to True.
-        rewrite (bool, optional): rewrite the design if the CSV file already exists. Defaults to True.
+        rewrite (bool, optional): rewrite the design
+        if the CSV file already exists. Defaults to True.
 
     Returns:
         pd.DataFrame: design
@@ -374,52 +416,58 @@ def generate_full_factorial_design(
 
 if __name__ == "__main__":
     RANDOM_DESIGN_LENGTH = 64   # The number of tuns in the random design
-    REDUCTION = 4  # reduction in general subset design to control the reslution and number of runs
+    REDUCTION = 4  # reduction in general subset design to control
+                   # the reslution and number of runs
     # Name of hyperparameters and their levels
-
-    HYPERPARAMETER_DIC = {"hidden_layers":[1,10], "batch_size":[32,256],
-                        "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
-                        "neurons":[50,200], "activation_first":['relu', 'tanh'],
-                        "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']
+    HYPERPARAMETER_DIC = {
+        "hidden_layers": [2, 10], "batch_size": [32, 256],
+        "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
+        "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
+        "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
     }
 
-
-    META_FACTOR_DIC = {"case_study":['balance_scale','banknote_authentication', 'blood_transformation',
-                                    'climate', 'contraceptive_method_choice', 'electricity_grid_stability',
-                                    'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring',
-                                    'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
-                                    'white_wine_quality', 'wholesale_customers'
-                    ], 
-                    "experimental_design":["plackett_burman", "definitive_screening",
-                                            "fractional_factorial_v",
-                                            "random", "full_factorial"
-                    ],
-                    "sampling_method":["constant", "refreshing"]
+    META_FACTOR_DIC = {
+        "case_study": [
+            'balance_scale', 'banknote_authentication', 'blood_transformation',
+            'climate', 'contraceptive_method_choice',
+            'electricity_grid_stability',
+            'letter_recognition', 'magic_gamma_telescope',
+            'parkinsons_telemonitoring',
+            'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+            'white_wine_quality', 'wholesale_customers'
+        ],
+        "experimental_design": [
+            "plackett_burman", "definitive_screening",
+            "fractional_factorial_v",
+            "random", "full_factorial"
+        ],
+        "sampling_method": ["constant", "refreshing"]
     }
 
     # Generate the designs
-    pb_design_df = generate_plackett_burman_design(
+    generate_plackett_burman_design(
         search_space=HYPERPARAMETER_DIC
     )
 
-    ds_design_df = generate_definitive_screening_design(
+    generate_definitive_screening_design(
         search_space=HYPERPARAMETER_DIC
     )
 
-    ffv_design_df = generate_fractional_factorial_design(
+    generate_fractional_factorial_design(
         search_space=HYPERPARAMETER_DIC,
-        design_reduction=RANDOM_DESIGN_LENGTH
+        design_reduction=REDUCTION
     )
 
-    random_design_df = generate_random_design(
+    generate_random_design(
         search_space=HYPERPARAMETER_DIC,
         num_runs=RANDOM_DESIGN_LENGTH
     )
 
-    ff_design_df = generate_full_factorial_design(
+    generate_full_factorial_design(
         search_space=HYPERPARAMETER_DIC
     )
 
-    meta_experiment_design_df = generate_full_factorial_design(
-        search_space=META_FACTOR_DIC
+    generate_full_factorial_design(
+        search_space=META_FACTOR_DIC,
+        csv_name="meta_exp_design.csv"
     )
