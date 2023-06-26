@@ -123,11 +123,8 @@ def get_levels(search_space: dict) -> list:
         list: levels
     """
     levels = list()
-    for key in search_space.keys():
-        if isinstance(search_space[key], str):
-            levels.append(len(list(search_space[key])))
-        else:
-            levels.append(2)
+    for _, val in search_space.items():
+        levels.append(len(val))
     return levels
 
 
@@ -402,7 +399,7 @@ def generate_random_design(
 
     # converting the design from a list to a dataframe object
     # (dataframes are easily converted to csv)
-    random_design_df = pd.DataFrame(random_design)
+    random_design_df = pd.DataFrame(random_design, columns=sorted_hyp.keys())
 
     # Shuffle the design 
     if shuffle:
