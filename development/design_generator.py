@@ -4,6 +4,7 @@ This script generated the designs and saves them in CSV format
 from pathlib import Path
 import os
 import random
+import numpy as np
 import pandas as pd
 import definitive_screening_design as dsd
 from pyDOE2 import pbdesign, fullfact, gsd
@@ -59,14 +60,52 @@ def assign_hyp_to_design(design: pd.DataFrame, hyp: dict) -> pd.DataFrame:
         pd.DataFrame: _description_
     """
     for col in design.columns:
-        # get unique values of the column
-        unique_values = design[col].unique()
-        
-        # replace unique values with different values
-        for idx, _ in enumerate(unique_values):
-            design[col] = design[col].replace(
-                {unique_values[idx]: hyp[col][idx]}
-            )
+        # get unique values of the column and sort them
+        design_points = sorted(design[col].unique().tolist())
+        hyp_levels = sorted(hyp[col])
+
+        if isinstance(hyp_levels[-1], str):
+            # replace unique values with different values
+            if len(hyp_levels) != len(design_points):
+                print("inequal lengths for {hyp_levels} and {design_points}")
+                break
+            for idx, _ in enumerate(design_points):
+                design[col] = design[col].replace(
+                    {design_points[idx]: hyp_levels[idx]}
+                    )
+
+        if isinstance(hyp_levels[-1], int):
+            # replace unique values with different values
+            # Multiply the integers by 10000,
+            # so the values don't mix with indices
+            hyp_levels = [x * 1000 for x in hyp_levels]
+            if len(hyp_levels) != len(design_points):
+                hyp_levels = np.linspace(
+                    hyp_levels[0], hyp_levels[-1], len(design_points), dtype=int
+                )
+            for idx, _ in enumerate(design_points):
+                design[col] = design[col].replace(
+                    {design_points[idx]: hyp_levels[idx]}
+                    )
+            design[col] = design[col].apply(lambda x: x / 1000)
+            design[col] = design[col].astype(int)
+
+        elif isinstance(hyp_levels[-1], float):
+            # replace unique values with different values
+            if len(hyp_levels) != len(design_points):
+                min_val = hyp_levels[0]
+                max_val = hyp_levels[-1]
+                n = len(design_points)
+                hyp_levels = [
+                    min_val + (max_val - min_val) * i / (n - 1) for i in range(n)
+                ]
+            # Add a constant, so the values are not mixed with the indices
+            hyp_levels = [x + 10 for x in hyp_levels]
+            for idx, _ in enumerate(design_points):
+                design[col] = design[col].replace(
+                    {design_points[idx]: hyp_levels[idx]}
+                    )
+            design[col] = design[col].subtract(10)
     return design
 
 
@@ -109,16 +148,26 @@ def random_value_generator(search_space: dict) -> list:
     design_list = list()
     for _, key in enumerate(search_space):
         if isinstance(search_space[key][-1], int):
-            design_list.append(int(random.randrange(search_space[key][0],search_space[key][-1])))
+            design_list.append(
+                int(
+                    random.randrange(search_space[key][0], search_space[key][-1] + 1)
+                )
+            )
         elif isinstance(search_space[key][-1], float):
-            design_list.append(float(random.uniform(search_space[key][0],search_space[key][-1])))
+            design_list.append(
+                float(
+                    random.uniform(search_space[key][0], search_space[key][-1])
+                )
+            )
         elif isinstance(search_space[key][-1], str):
-            design_list.append(str(random.choice(search_space[key])))
+            design_list.append(
+                str(random.choice(search_space[key]))
+            )
     return design_list
 
 
 def save_design_as_csv(
-        design_df: pd.DataFrame, path: str, rewrite: bool = False
+        design_df: pd.DataFrame, path: str, rewrite: bool = True
 ):
     """Save the design dataframe in the path.
        If the file already exists, gives the option to skip
@@ -127,7 +176,7 @@ def save_design_as_csv(
     Args:
         design_df (pd.DataFrame): _description_
         path (str): Where the CSV file is saved
-        rewrite (bool, optional): _description_. Defaults to False.
+        rewrite (bool, optional): _description_. Defaults to True.
 
     Raises:
         Exception: The provided path is invalid.
@@ -147,7 +196,7 @@ def save_design_as_csv(
 
 def generate_plackett_burman_design(
         search_space: dict, csv_name: str = "pb_design.csv",
-        shuffle: bool = True, rewrite: bool = False
+        shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
@@ -191,7 +240,7 @@ def generate_plackett_burman_design(
 
 def generate_definitive_screening_design(
         search_space: dict, csv_name: str = "ds_design.csv",
-        shuffle: bool = True, rewrite: bool = True
+        shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates definitve screening design
        Each numerical hyperparameter must have exactly two levels [lower bound, upper bound].
@@ -218,6 +267,7 @@ def generate_definitive_screening_design(
     n_numerical = 0
     n_categorical = 0
 
+    # Find the number of categorical and numerical factors
     for _, key in enumerate(sorted_hyp):
         if isinstance(sorted_hyp[key][-1], str):
             n_categorical += 1
@@ -231,28 +281,20 @@ def generate_definitive_screening_design(
     string_cols = dsd_design.select_dtypes(include=['object'])
 
     # move string columns to beginning of dataframe
-    dsd_design = pd.concat([string_cols, dsd_design.drop(string_cols.columns, axis=1)], axis=1)        
+    dsd_design = pd.concat(
+        [string_cols, dsd_design.drop(string_cols.columns, axis=1)], axis=1
+    )
+    # replace categorical levels with integers
+    for str_col in string_cols:
+        dsd_design[str_col] = pd.factorize(dsd_design[str_col])[0]
 
     # Rename the columns
-    new_columns = {col: list(sorted_hyp.keys())[i] for i, col in enumerate(dsd_design.columns)}
+    new_columns = {
+        col: list(
+            sorted_hyp.keys())[i] for i, col in enumerate(dsd_design.columns
+        )
+    }
     dsd_design .rename(columns=new_columns, inplace=True)
-
-    # Add center points to the hyperparameter dictionary
-    for key in sorted_hyp:
-        if isinstance(sorted_hyp[key][1], (float)):
-            sorted_hyp[key].append(sum(sorted_hyp[key])/len(sorted_hyp[key]))
-            sorted_hyp[key].sort()
-        if isinstance(sorted_hyp[key][1], (int)):
-            sorted_hyp[key].append(int(sum(sorted_hyp[key])/len(sorted_hyp[key])))
-            sorted_hyp[key].sort()
-
-    # Replace the design points with indices
-    dsd_design = dsd_design.replace([-1, 0, 1], [0, 1, 2])
-
-    # Replace the design categorical points with indices
-    cat_cols = dsd_design.select_dtypes(include=['object']).columns.tolist()
-    for col in cat_cols:
-        dsd_design[col], _ = pd.factorize(dsd_design[col])
 
     # replae design points with hyperparameter levels
     dsd_design = assign_hyp_to_design(dsd_design, sorted_hyp)
@@ -271,7 +313,7 @@ def generate_definitive_screening_design(
 
 def generate_fractional_factorial_design(
         search_space: dict, csv_name: str = "ffv_design.csv",
-        design_reduction: int = 4, shuffle: bool = True,
+        design_reduction: int = 4, shuffle: bool = False,
         rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates fractional factorial resolution V
@@ -324,7 +366,7 @@ def generate_fractional_factorial_design(
 
 def generate_random_design(
         search_space: dict, num_runs: int, csv_name: str = "random_design.csv",
-        shuffle: bool = True, rewrite: bool = False
+        shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
@@ -377,7 +419,7 @@ def generate_random_design(
 
 def generate_full_factorial_design(
         search_space: dict, csv_name: str = "ff_design.csv",
-        shuffle: bool = True, rewrite: bool = False
+        shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
        Each hyperparameter must have exactly two levels.
