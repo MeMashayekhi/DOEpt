@@ -20,7 +20,7 @@ random_design_path = "designs/random_design.csv"            # Random design
 meta_experiment_path = "designs/meta_experiment_design.csv" # The meta-experiment which is a full factorial design
 
 
-hyperparamters_dic = {"hidden_layers":[1,11], "batch_size":[32,257],
+HYPERPARAMETER_DIC = {"hidden_layers":[1,11], "batch_size":[32,257],
                       "learning_rate":[0.0001, 0.6],"dropout_rate":[0, 0.5],
                       "neurons":[50,201], "activation_first":['relu', 'tanh'],
                        "activation":['relu', 'tanh'], "optimizer":["Adam", 'SGD']}
@@ -67,13 +67,13 @@ response
 
 
 # %%
-def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
+def optimize_hyperparameters(hyp_runs, response, HYPERPARAMETER_DIC):
     """ Estimates the regression coefficients 
 
     Args:
         hyperparameters (dataframe): independent varaibales' values
         response (dataframe): dependent variable values
-        hyperparamters_dic (dic): A dictionary of hyperparameters
+        HYPERPARAMETER_DIC (dic): A dictionary of hyperparameters
                                   with their upper and lower bounds.
     Returns:
         stasmodels object: It can be uesd to get statistics of the estimated model
@@ -122,43 +122,43 @@ def optimize_hyperparameters(hyp_runs, response, hyperparamters_dic):
     # print(results)
     
     if results.x[0]==0:
-        opt_hidden_layers = hyperparamters_dic["hidden_layers"][0]
+        opt_hidden_layers = HYPERPARAMETER_DIC["hidden_layers"][0]
     else:
-        opt_hidden_layers = int((hyperparamters_dic["hidden_layers"][1]-1)*results.x[0])
+        opt_hidden_layers = int((HYPERPARAMETER_DIC["hidden_layers"][1]-1)*results.x[0])
 
     if results.x[1]==0:
-        opt_batch_size = hyperparamters_dic["batch_size"][0]
+        opt_batch_size = HYPERPARAMETER_DIC["batch_size"][0]
     else:
-        opt_batch_size = int((hyperparamters_dic["batch_size"][1]-1)*results.x[1])
+        opt_batch_size = int((HYPERPARAMETER_DIC["batch_size"][1]-1)*results.x[1])
 
-    opt_learning_rate = hyperparamters_dic["learning_rate"][1]*results.x[2]
+    opt_learning_rate = HYPERPARAMETER_DIC["learning_rate"][1]*results.x[2]
 
-    opt_dropout_rate = hyperparamters_dic["dropout_rate"][1]*results.x[3]
+    opt_dropout_rate = HYPERPARAMETER_DIC["dropout_rate"][1]*results.x[3]
 
     if results.x[4]==0:
-        opt_neurons = hyperparamters_dic["neurons"][0]
+        opt_neurons = HYPERPARAMETER_DIC["neurons"][0]
     else:
-        opt_neurons = int((hyperparamters_dic["neurons"][1]-1)*results.x[4])
+        opt_neurons = int((HYPERPARAMETER_DIC["neurons"][1]-1)*results.x[4])
 
     if results.x[5] < 0.5:
-        opt_activation_first = hyperparamters_dic["activation_first"][0]
+        opt_activation_first = HYPERPARAMETER_DIC["activation_first"][0]
     else:
-        opt_activation_first = hyperparamters_dic["activation_first"][1]
+        opt_activation_first = HYPERPARAMETER_DIC["activation_first"][1]
 
     if results.x[6] < 0.5:
-        opt_activation = hyperparamters_dic["activation"][0]
+        opt_activation = HYPERPARAMETER_DIC["activation"][0]
     else:
-        opt_activation = hyperparamters_dic["activation"][1]
+        opt_activation = HYPERPARAMETER_DIC["activation"][1]
 
     if results.x[7] < 0.5:
-        opt_optimizer = hyperparamters_dic["optimizer"][0]
+        opt_optimizer = HYPERPARAMETER_DIC["optimizer"][0]
     else:
-        opt_optimizer = hyperparamters_dic["optimizer"][1]
+        opt_optimizer = HYPERPARAMETER_DIC["optimizer"][1]
 
     return opt_hidden_layers, opt_batch_size, opt_learning_rate, \
            opt_dropout_rate, opt_neurons, opt_activation_first, \
            opt_activation, opt_optimizer
 
 #%%
-results = optimize_hyperparameters(hyp_runs, response, hyperparamters_dic)
+results = optimize_hyperparameters(hyp_runs, response, HYPERPARAMETER_DIC)
 
