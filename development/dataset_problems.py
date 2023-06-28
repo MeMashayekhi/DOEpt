@@ -41,7 +41,8 @@ drop_column = False
 redundant_columns = []
 do_onehot_encoding = True
 is_regression = False
-
+training_dx = None
+testdx = None
 
 #%%  Banknote_Authentication (89%-94%)
 
@@ -61,7 +62,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%%   Blood Transformation (75% to 77%)
@@ -82,7 +84,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 #%%  Climate (91%)
 
@@ -102,7 +105,8 @@ is_regression = False
 # redundant_columns = ["V1", 'V2']
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 #%%   Contraceptive Method Choice (48%)
 
@@ -125,7 +129,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%%    Electricity grid Stability(84%-93%)
@@ -147,6 +152,9 @@ is_regression = False
 # redundant_columns = ['stab']
 # do_onehot_encoding = True
 # is_regression = False
+training_dx = None
+testdx = None
+
 
 # Regression:
 
@@ -165,7 +173,8 @@ is_regression = False
 # redundant_columns = ['stabf']
 # do_onehot_encoding = False
 # is_regression = True
-
+training_dx = None
+testdx = None
 
 
 #%%   Letter Recognition (NA, 74%)
@@ -186,7 +195,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%%   Magic Gamma Telescope (NA, 84%)
@@ -207,7 +217,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%% Parkinsons Telemonitoring
@@ -227,7 +238,8 @@ is_regression = False
 # redundant_columns = ['subject#']
 # do_onehot_encoding = False
 # is_regression = True
-
+training_dx = None
+testdx = None
 
 #%% Red Wine Quality (Regression)
 
@@ -246,6 +258,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = False
 # is_regression = True
+training_dx = None
+testdx = None
 
 #%%  Seeds (89%)
 
@@ -265,7 +279,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%%   Spambase (84%)
@@ -286,7 +301,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 #%%   Wall following robot (94%)
 
@@ -306,7 +322,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%% White Wine Quality (Regression)
@@ -326,7 +343,8 @@ is_regression = False
 # redundant_columns = []
 # do_onehot_encoding = False
 # is_regression = True
-
+training_dx = None
+testdx = None
 
 #%%  Wholesale Customers (89%)
 
@@ -345,7 +363,8 @@ is_regression = False
 # redundant_columns = ['Channel']
 # do_onehot_encoding = True
 # is_regression = False
-
+training_dx = None
+testdx = None
 
 
 #%%
