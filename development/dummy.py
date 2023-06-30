@@ -3,7 +3,8 @@ import numpy as np
 import pandas as pd
 import json
 from pathlib import Path
-#%%   Balance Scale (64%-87%)
+
+
 dict_1 = dict(
     dataset_name = 'balance_scale',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/balance-scale/balance-scale.data',
@@ -26,8 +27,6 @@ dict_1 = dict(
     training_idx = None,
     test_idx = None
 )
-
-#%%  Banknote_Authentication (89%-94%)
 
 dict_2 = dict(
     dataset_name = 'banknote_authentication',
@@ -52,9 +51,7 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%   Blood Transformation (75% to 77%)
-
-dict_2 = dict(
+dict_3 = dict(
     dataset_name = 'blood_transformation',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/blood-transfusion/transfusion.data',
     dataset_column_names = None,
@@ -74,12 +71,10 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%  Climate (91%)
-
-dict_2 = dict(
+dict_4 = dict(
     dataset_name = 'climate',
     dataset_file_path = 'https://datahub.io/machine-learning/climate-model-simulation-crashes/r/climate-model-simulation-crashes.csv',
-    dataset_column_names = None 
+    dataset_column_names = None,
     datset_header = [0],
     dataset_index_col = None,
     skiprows = None,
@@ -96,10 +91,8 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%   Contraceptive Method Choice (48%)
 
-
-dict_2 = dict(
+dict_5 = dict(
     dataset_name = 'contraceptive_method_choice',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/cmc/cmc.data',
     dataset_column_names = ['wife_age','wife_education',
@@ -123,11 +116,8 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%    Electricity grid Stability(84%-93%)
 
-# Classification:
-
-dict_2 = dict(
+dict_6 = dict(
     dataset_name = 'electricity_grid_stability_classification',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv',
     dataset_column_names = None,
@@ -147,9 +137,8 @@ dict_2 = dict(
     test_idx = None
 )
 
-# Regression:
 
-dict_2 = dict(
+dict_7 = dict(
     dataset_name = 'electricity_grid_stability_regression',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00471/Data_for_UCI_named.csv',
     dataset_column_names = None,
@@ -169,9 +158,7 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%   Letter Recognition (NA, 74%)
-
-dict_2 = dict(
+dict_8 = dict(
     dataset_name = 'letter_recognition',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/letter-recognition/letter-recognition.data',
     dataset_column_names = [str(x) for x in range(16 + 1)],
@@ -193,7 +180,7 @@ dict_2 = dict(
 
 #%%   Magic Gamma Telescope (NA, 84%)
 
-dict_2 = dict(
+dict_9 = dict(
     dataset_name = 'magic_gamma_telescope',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/magic/magic04.data',
     dataset_column_names = [str(x) for x in range(10 + 1)],
@@ -213,9 +200,7 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%% Parkinsons Telemonitoring
-
-dict_2 = dict(
+dict_10 = dict(
     dataset_name = 'parkinsons_telemonitoring',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/parkinsons/telemonitoring/parkinsons_updrs.data',
     dataset_column_names = None,
@@ -235,9 +220,7 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%% Red Wine Quality (Regression)
-
-dict_2 = dict(
+dict_11 = dict(
     dataset_name = 'red_wine_quality',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv',
     dataset_column_names = None,
@@ -257,32 +240,27 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%  Seeds (89%)
-
-dict_2 = dict(
-    dataset_name = 'seeds'
-    dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00236/seeds_dataset.txt'
-    dataset_column_names = [str(x) for x in range(7 + 1)]
-
-    datset_header = None
-    dataset_index_col = None
-    skiprows = [7, 35, 60, 68, 106, 135, 169, 170, 172, 201, 203]
-    decimal =  '.'
-    sep= "\t"
-    target_column_name = ['7']
-    input_dimension = 7
-    output_dimension = 3
-    drop_column = False
-    redundant_columns = []
-    do_onehot_encoding = True
-    is_regression = False
+dict_12 = dict(
+    dataset_name = 'seeds',
+    dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00236/seeds_dataset.txt',
+    dataset_column_names = [str(x) for x in range(7 + 1)],
+    datset_header = None,
+    dataset_index_col = None,
+    skiprows = [7, 35, 60, 68, 106, 135, 169, 170, 172, 201, 203],
+    decimal =  '.',
+    sep= "\t",
+    target_column_name = ['7'],
+    input_dimension = 7,
+    output_dimension = 3,
+    drop_column = False,
+    redundant_columns = [],
+    do_onehot_encoding = True,
+    is_regression = False,
     training_idx = None,
     test_idx = None
 )
 
-#%%   Spambase (84%)
-
-dict_2 = dict(
+dict_13 = dict(
 dataset_name = 'spambase',
 dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/spambase/spambase.data',
 dataset_column_names = [str(x) for x in range(57 + 1)],
@@ -302,9 +280,7 @@ training_idx = None,
     test_idx = None
 )
 
-#%%   Wall following robot (94%)
-
-dict_2 = dict(
+dict_14 = dict(
     dataset_name = 'wall_following_robot',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/00194/sensor_readings_24.data',
     dataset_column_names = [str(x) for x in range(24 + 1)],
@@ -324,9 +300,7 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%% White Wine Quality (Regression)
-
-dict_2 = dict(
+dict_15 = dict(
     dataset_name = 'white_wine_quality',
     dataset_file_path = 'https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-white.csv',
     dataset_column_names = None,
@@ -346,9 +320,7 @@ dict_2 = dict(
     test_idx = None
 )
 
-#%%  Wholesale Customers (89%)
-
-dict_2 = dict(
+dict_16 = dict(
     dataset_name = 'wholesale_customers',
     dataset_file_path = 'http://archive.ics.uci.edu/ml/machine-learning-databases/00292/Wholesale%20customers%20data.csv',
     dataset_column_names = None,
@@ -368,3 +340,11 @@ dict_2 = dict(
     test_idx = None
 )
 
+dict_list = [dict_1, dict_2, dict_3, dict_4, dict_5, dict_6, dict_7, dict_8,
+                 dict_9, dict_10, dict_11, dict_12, dict_13, dict_14, dict_15, dict_16]
+
+with open("./datasets/datasets.json", "w") as f:
+    json.dump(dict_list, f)
+
+
+#%%
