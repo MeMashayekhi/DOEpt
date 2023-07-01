@@ -1,4 +1,4 @@
-
+#%%
 import numpy as np
 import pandas as pd
 import json
@@ -27,6 +27,8 @@ dict_1 = dict(
     training_idx = None,
     test_idx = None
 )
+
+
 
 dict_2 = dict(
     dataset_name = 'banknote_authentication',
@@ -178,7 +180,6 @@ dict_8 = dict(
     test_idx = None
 )
 
-#%%   Magic Gamma Telescope (NA, 84%)
 
 dict_9 = dict(
     dataset_name = 'magic_gamma_telescope',
@@ -340,11 +341,29 @@ dict_16 = dict(
     test_idx = None
 )
 
+
 dict_list = [dict_1, dict_2, dict_3, dict_4, dict_5, dict_6, dict_7, dict_8,
                  dict_9, dict_10, dict_11, dict_12, dict_13, dict_14, dict_15, dict_16]
-
+datsets_dic = dict(
+    balance_scale = dict_1,
+    banknote_authentication = dict_2,
+    blood_transformation = dict_3,
+    climate = dict_4,
+    contraceptive_method_choice = dict_5,
+    electricity_grid_stability_classification = dict_6,
+    electricity_grid_stability_regression = dict_7,
+    letter_recognition = dict_8,
+    magic_gamma_telescope = dict_9,
+    parkinsons_telemonitoring = dict_10,
+    red_wine_quality = dict_11,
+    seeds = dict_12,
+    spambase = dict_13,
+    wall_following_robot = dict_14,
+    white_wine_quality = dict_15,
+    wholesale_customers = dict_16,
+)
 with open("./datasets/datasets.json", "w") as f:
-    json.dump(dict_list, f)
+    json.dump(datsets_dic, f)
 
 
 #%%
