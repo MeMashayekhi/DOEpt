@@ -67,12 +67,48 @@ def standardize_features(df: pd.DataFrame, pred_col: list) -> pd.DataFrame:
     df_scaled = pd.DataFrame(df_scaled, columns=pred_col)
     return df_scaled
 
-# %%
 
-datasets_path = "./datasets/datasets.json"
+def get_split_idx(
+    df: pd.DataFrame, training_frac: float,
+    is_refereshing: bool = True, random_state=None
+):
+    """Get the indices in the training and test sets
+
+    Args:
+        df (pd.DataFrame): _description_
+        training_frac (float): _description_
+        is_refereshing (bool, optional): Use refreshing, otherwise
+        select the first partition of the dataset. Defaults to True.
+        random_state (_type_, optional): _description_. Defaults to None.
+
+    Returns:
+        _type_: _description_
+    """
+    if is_refereshing:
+        train_idx = df.sample(
+            frac=training_frac, random_state=random_state
+        ).index
+    else:
+        train_idx = pd.RangeIndex(
+            start=0,
+            stop=int(df.shape[0]*training_frac)
+        )
+    test_idx = df.drop(train_idx)
+    return train_idx.tolist(), test_idx.tolist()
+
+
+# %%
+datasets_path = Path("./datasets/datasets.json")
+result_dir = Path("././results")
+trial_name = Path("trial_0")
 data_specs = get_dataset_json(f_path=datasets_path, dataset_name="balance_scale")
 dataset_df, predictors = load_dataset(data_specs)
 standardized_feat = standardize_features(dataset_df, predictors)
+
+#%%
+
+
+
 
 #%%
 X = standardized_feat.values
