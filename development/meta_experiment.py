@@ -8,7 +8,9 @@ import pandas as pd
 from pathlib import Path
 from sklearn.preprocessing import StandardScaler
 from keras.utils import to_categorical
-
+from keras.models import Sequential
+from keras.layers import Dense, Dropout
+from keras.optimizers import SGD, Adam
 
 def get_repo_folders(trial_title: Path, repo_folder: Path):
     """Get paths to trials, designs, datasets, and results
@@ -185,46 +187,6 @@ def prep_dataset(
         ytest = to_categorical(ytest)
     return xtrain, xtest, ytrain, ytest, data_specs
 
-
-TRAIN_SIZE = 0.7
-DATSET_NAME = "balance_scale"
-EXP_NAME = "meta_exp_1"
-TRIAL_NAME = Path("trial_0")
-REPO_DIR = Path(os.getcwd()).parents[0]
-HYPERPARAMETER_DIC = {
-        "hidden_layers": [2, 10], "batch_size": [32, 256],
-        "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
-        "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
-        "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
-    }
-
-META_FACTOR_DIC = {
-    "case_study": [
-        'balance_scale', 'banknote_authentication', 'blood_transformation',
-        'climate', 'contraceptive_method_choice',
-        'electricity_grid_stability',
-        'letter_recognition', 'magic_gamma_telescope',
-        'parkinsons_telemonitoring',
-        'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
-        'white_wine_quality', 'wholesale_customers'
-    ],
-    "experimental_design": [
-        "plackett_burman", "definitive_screening",
-        "fractional_factorial_v",
-        "random", "full_factorial"
-    ],
-    "sampling_method": ["constant", "refreshing"]
-}
-
-_, datasets_path, trial_dir, design_dir = \
-    get_repo_folders(TRIAL_NAME, REPO_DIR)
-
-
-X_train, X_test, y_train, y_test, _ = prep_dataset(
-        datasets_path, DATSET_NAME, True
-    )
-
-# %%
 def load_design(
         design_name: str, designs_folder_path: Path,
         suffle_design: bool = True
@@ -257,3 +219,93 @@ def load_design(
         design_dataframe = design_dataframe.sample(frac=1)
     return design_dataframe
 
+def assign_heyperparameters(hyp_values: dict):
+    """Assigns levels in single run to hyperparameters
+
+    Args:
+        hyp_values (dict): hyperparameter names are the keys
+        and their levels are the values
+    """
+    for hyperparameter, level in hyp_values.items():
+        globals()[hyperparameter] = level
+
+TRAIN_SIZE = 0.7
+DATSET_NAME = "balance_scale"
+EXP_NAME = "meta_exp_1"
+TRIAL_NAME = Path("trial_0")
+REPO_DIR = Path(os.getcwd()).parents[0]
+HYPERPARAMETER_DIC = {
+        "hidden_layers": [2, 10], "batch_size": [32, 256],
+        "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
+        "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
+        "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
+    }
+
+META_FACTOR_DIC = {
+    "case_study": [
+        'balance_scale', 'banknote_authentication', 'blood_transformation',
+        'climate', 'contraceptive_method_choice',
+        'electricity_grid_stability',
+        'letter_recognition', 'magic_gamma_telescope',
+        'parkinsons_telemonitoring',
+        'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+        'white_wine_quality', 'wholesale_customers'
+    ],
+    "experimental_design": [
+        "plackett_burman", "definitive_screening",
+        "fractional_factorial_v",
+        "random", "full_factorial"
+    ],
+    "sampling_method": ["constant", "refreshing"]
+}
+
+
+_, datasets_path, trial_dir, design_dir = \
+    get_repo_folders(TRIAL_NAME, REPO_DIR)
+
+DESIGN_NAME = "plackett_burman"
+
+design_d_f = load_design(DESIGN_NAME, design_dir)
+run = design_d_f.iloc[0]
+X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
+        datasets_path, DATSET_NAME, True
+    )
+
+# %%
+def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
+    
+    assign_heyperparameters(hyp_lvl_dict: dict)
+    DL_Model = Sequential()
+  
+    DL_Model.add(
+        Dense(
+        units=200, input_dim=problem_specs["input_dimension"], activation=activation_first
+        )
+    )
+    for i in range(hidden_layers):
+        DL_Model.add(Dense(units=neurons, activation= activation))
+
+    DL_Model.add(Dropout(dropout_rate))
+
+    DL_Model.add(Dense(output_dimension, activation='softmax'))
+
+    if optimizer == 'Adam':
+        if is_regression:
+          DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+        else:
+          DL_Model.compile(optimizer = Adam(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+
+    elif optimizer == 'SGD':
+        if is_regression:
+          DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='mae', metrics= ['mse'])
+        else:
+          DL_Model.compile(optimizer = SGD(lr=learning_rate),
+                                 loss='categorical_crossentropy', metrics= ['accuracy'])
+    
+    return DL_Model
+
+
+# %%
