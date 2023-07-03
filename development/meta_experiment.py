@@ -191,7 +191,30 @@ DATSET_NAME = "balance_scale"
 EXP_NAME = "meta_exp_1"
 TRIAL_NAME = Path("trial_0")
 REPO_DIR = Path(os.getcwd()).parents[0]
+HYPERPARAMETER_DIC = {
+        "hidden_layers": [2, 10], "batch_size": [32, 256],
+        "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
+        "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
+        "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
+    }
 
+META_FACTOR_DIC = {
+    "case_study": [
+        'balance_scale', 'banknote_authentication', 'blood_transformation',
+        'climate', 'contraceptive_method_choice',
+        'electricity_grid_stability',
+        'letter_recognition', 'magic_gamma_telescope',
+        'parkinsons_telemonitoring',
+        'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+        'white_wine_quality', 'wholesale_customers'
+    ],
+    "experimental_design": [
+        "plackett_burman", "definitive_screening",
+        "fractional_factorial_v",
+        "random", "full_factorial"
+    ],
+    "sampling_method": ["constant", "refreshing"]
+}
 
 _, datasets_path, trial_dir, design_dir = \
     get_repo_folders(TRIAL_NAME, REPO_DIR)
@@ -202,5 +225,35 @@ X_train, X_test, y_train, y_test, _ = prep_dataset(
     )
 
 # %%
+def load_design(
+        design_name: str, designs_folder_path: Path,
+        suffle_design: bool = True
+) -> pd.DataFrame:
+    """Loads the designs
 
+    Args:
+        design_name (str): _description_
+        designs_folder_path (Path): Path to where the designs are stored.
+        suffle_design (bool, optional): _description_. Defaults to True.
+
+    Returns:
+        pd.DataFrame: _description_
+    """
+    if design_name == "plackett_burman":
+        csv_path = designs_folder_path / Path("pb_design.csv")
+    elif design_name == "definitive_screening":
+        csv_path = designs_folder_path / Path("ds_design.csv")
+    elif design_name == "fractional_factorial_v":
+        csv_path = designs_folder_path / Path("ffv_design.csv")
+    elif design_name == "random":
+        csv_path = designs_folder_path / Path("random_design.csv")
+    elif design_name == "full_factorial":
+        csv_path = designs_folder_path / Path("ff_design.csv")
+    elif design_name == "meta_experiment":
+        csv_path = designs_folder_path / Path("meta_exp_design.csv")
+    # Convert csv to a dataframe
+    design_dataframe = pd.read_csv(csv_path)
+    if suffle_design:
+        design_dataframe = design_dataframe.sample(frac=1)
+    return design_dataframe
 
