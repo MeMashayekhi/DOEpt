@@ -10,6 +10,26 @@ from sklearn.preprocessing import StandardScaler
 from keras.utils import to_categorical
 
 
+def get_repo_folders(trial_title: Path, repo_folder: Path):
+    """Get paths to trials, designs, datasets, and results
+
+    Args:
+        trial_title (Path): _description_
+        repo_folder (Path): _description_
+
+    Returns:
+        _type_: _description_
+    """
+    results_fol = repo_folder / Path("results")
+    datasets_json_path = \
+        repo_folder / Path("development/datasets/datasets.json")
+    trial_fol = results_fol / trial_title
+    if not os.path.exists(trial_fol):
+        os.makedirs(trial_fol)
+    designs_fol = repo_folder / Path("development/designs")
+    return results_fol, datasets_json_path, trial_fol, designs_fol
+
+
 def get_dataset_json(f_path: Path) -> json:
     """Get the json fie containing the dataset specifications
 
@@ -115,11 +135,25 @@ def save_datasets(
     with open(datasets_fpath, "w") as f:
         json.dump(datasets, f)
 
+
 def prep_dataset(
         datasets_loc: Path, dataset_prob: str,
         # trial_dir: Path, experiment_name: str,
         do_refereshing: bool, traininig_size: float = 0.7
     ):
+    """Loads data and splits the features and target variable
+    for training and teststing.
+
+    Args:
+        datasets_loc (Path): Path to json file containing all the datasets specs
+        dataset_prob (str): The name of the dataset
+        do_refereshing (bool): Randomly split the datasets
+        or just pick the first indices.
+        traininig_size (float, optional): _description_. Defaults to 0.7.
+
+    Returns:
+        _type_: _description_
+    """
     # Load specs for the datasets
     datasets = get_dataset_json(datasets_loc)
     data_specs = datasets[dataset_prob]
@@ -152,19 +186,21 @@ def prep_dataset(
     return xtrain, xtest, ytrain, ytest, data_specs
 
 
-trial_name = Path("trial_0")
-repo_dir = Path(os.getcwd()).parents[0]
-results_dir = repo_dir / Path("results")
-datasets_path = repo_dir / Path("development/datasets/datasets.json")
-trial_dir = results_dir / trial_name
-train_size = 0.7
+TRAIN_SIZE = 0.7
+DATSET_NAME = "balance_scale"
+EXP_NAME = "meta_exp_1"
+TRIAL_NAME = Path("trial_0")
+REPO_DIR = Path(os.getcwd()).parents[0]
 
-dataset_name = "balance_scale"
-experiment_name = "meta_exp_1"
 
-#%%
+_, datasets_path, trial_dir, design_dir = \
+    get_repo_folders(TRIAL_NAME, REPO_DIR)
+
+
 X_train, X_test, y_train, y_test, _ = prep_dataset(
-        datasets_path, dataset_name, True
+        datasets_path, DATSET_NAME, True
     )
 
 # %%
+
+
