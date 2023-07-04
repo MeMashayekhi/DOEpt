@@ -3,11 +3,12 @@
 # Importing Necessary packages
 import json
 import os
+from pathlib import Path
 import numpy as np
 import pandas as pd
-from pathlib import Path
 import tensorflow as tf
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import KFold
 from keras.utils import to_categorical
 from keras.models import Sequential
 from keras.layers import Dense, Dropout
@@ -299,6 +300,8 @@ TRAIN_SIZE = 0.7
 DATSET_NAME = 'letter_recognition'
 EXP_NAME = "meta_exp_1"
 TRIAL_NAME = Path("trial_0")
+EPOCHS = 2
+N_FOLDS = 3
 REPO_DIR = Path(os.getcwd()).parents[0]
 HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
@@ -345,3 +348,51 @@ dl_model.evaluate(X_test, y_test,
 
 
 # %%
+def eval_model(
+        hyp_levels: dict, data_prob_info: dict,
+        feat: np.array, target: np.array,
+        n_epochs: int, num_folds: int,
+        random_state_val: int = None
+):
+  
+    d_l_model = compile_model(hyp_levels, data_prob_info)
+    if data_prob_info["is_regression"]:
+        eval_regressor(
+            num_folds, random_state_val,
+            feat, target,
+            d_l_model, n_epochs,
+            data_prob_info
+        )
+    else:
+        
+
+#%%
+def eval_regressor(
+        num_of_folds, rand_state_val,
+        pred, targ,
+        sequential_model, num_epochs,
+        prob_specs
+):
+    val_mae, val_mse = [], []
+    # prepare cross validation
+    kfold = KFold(num_of_folds, shuffle=True, random_state=rand_state_val)
+    # enumerate splits
+    for train_ix, test_ix in kfold.split(pred):
+        # select rows for train and test
+        cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
+            targ[train_ix], pred[test_ix], targ[test_ix]
+        # fit model
+        _ = sequential_model.fit(
+            cv_train_x, cv_train_y,
+            epochs=num_epochs,
+            batch_size=batch_size,
+            validation_data=(cv_test_x, cv_test_y),
+            verbose=0
+        )
+        # evaluate model
+        model_loss, model_metric = \
+            sequential_model.evaluate(cv_test_x, cv_test_y, verbose=0)
+        # stores scores
+        val_mae.append(model_loss)
+        val_mse.append(model_metric)
+    return val_mae, val_mse
