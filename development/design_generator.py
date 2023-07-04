@@ -477,7 +477,7 @@ if __name__ == "__main__":
         "case_study": [
             'balance_scale', 'banknote_authentication', 'blood_transformation',
             'climate', 'contraceptive_method_choice',
-            'electricity_grid_stability',
+            'electricity_grid_stability_regression',
             'letter_recognition', 'magic_gamma_telescope',
             'parkinsons_telemonitoring',
             'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',

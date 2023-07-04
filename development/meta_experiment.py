@@ -6,6 +6,7 @@ import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
+import tensorflow as tf
 from sklearn.preprocessing import StandardScaler
 from keras.utils import to_categorical
 from keras.models import Sequential
@@ -187,6 +188,7 @@ def prep_dataset(
         ytest = to_categorical(ytest)
     return xtrain, xtest, ytrain, ytest, data_specs
 
+
 def load_design(
         design_name: str, designs_folder_path: Path,
         suffle_design: bool = True
@@ -254,8 +256,12 @@ def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
     if problem_specs["is_regression"]:
         loss_val , metrics_val = 'mae', ['mse']
     else:
-        loss_val , metrics_val = 'mae', ['mse']
-
+        loss_val = 'categorical_crossentropy'
+        metrics_val = [
+            'accuracy',
+            tf.keras.metrics.Precision(),
+            tf.keras.metrics.Recall()
+        ]
     # Build the architecture of the model
     seq_model = Sequential()
     seq_model.add(
@@ -290,7 +296,7 @@ def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
 
 
 TRAIN_SIZE = 0.7
-DATSET_NAME = "balance_scale"
+DATSET_NAME = 'letter_recognition'
 EXP_NAME = "meta_exp_1"
 TRIAL_NAME = Path("trial_0")
 REPO_DIR = Path(os.getcwd()).parents[0]
@@ -305,7 +311,7 @@ META_FACTOR_DIC = {
     "case_study": [
         'balance_scale', 'banknote_authentication', 'blood_transformation',
         'climate', 'contraceptive_method_choice',
-        'electricity_grid_stability',
+        'electricity_grid_stability_regression',
         'letter_recognition', 'magic_gamma_telescope',
         'parkinsons_telemonitoring',
         'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
@@ -331,8 +337,11 @@ X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
         datasets_path, DATSET_NAME, True
     )
 dl_model = compile_model(run, dataset_info)
-# %%
 
+# %%
+dl_model.fit(X_train, y_train, epochs=10, batch_size=16, verbose=0)
+dl_model.evaluate(X_test, y_test,
+                            batch_size=16)
 
 
 # %%
