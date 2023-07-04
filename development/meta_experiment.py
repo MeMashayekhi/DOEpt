@@ -229,6 +229,66 @@ def assign_heyperparameters(hyp_values: dict):
     for hyperparameter, level in hyp_values.items():
         globals()[hyperparameter] = level
 
+
+def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
+    """Builds a sequential model with hyperparameters
+
+    Args:
+        hyp_lvl_dict (dict): _description_
+        problem_specs (dict): Information about the dataset
+
+    Returns:
+        Sequential: _description_
+    """
+    
+    # Assign the values to hyperparamters based on the run
+    assign_heyperparameters(hyp_lvl_dict)
+    
+    # Set optimizer and learning rate
+    if optimizer == 'Adam':
+        optimizer_val = Adam(lr=learning_rate)
+    elif optimizer == 'SGD':
+        optimizer_val = SGD(lr=learning_rate)
+    
+    # Set metrics and loss
+    if problem_specs["is_regression"]:
+        loss_val , metrics_val = 'mae', ['mse']
+    else:
+        loss_val , metrics_val = 'mae', ['mse']
+
+    # Build the architecture of the model
+    seq_model = Sequential()
+    seq_model.add(
+        Dense(
+            units=200,
+            input_dim=problem_specs["input_dimension"],
+            activation=activation_first
+        )
+    )
+    for i in range(hidden_layers):
+        seq_model.add(
+            Dense(
+                units=neurons,
+                activation=activation
+            )
+        )
+    seq_model.add(
+        Dropout(dropout_rate)
+    )
+    seq_model.add(
+        Dense(
+            problem_specs["output_dimension"],
+            activation='softmax'
+        )
+    )
+    seq_model.compile(
+        optimizer=optimizer_val,
+        loss=loss_val,
+        metrics=metrics_val
+    )  
+    return seq_model
+
+
 TRAIN_SIZE = 0.7
 DATSET_NAME = "balance_scale"
 EXP_NAME = "meta_exp_1"
@@ -270,42 +330,9 @@ run = design_d_f.iloc[0]
 X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
         datasets_path, DATSET_NAME, True
     )
-
+dl_model = compile_model(run, dataset_info)
 # %%
-def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
-    
-    assign_heyperparameters(hyp_lvl_dict: dict)
-    DL_Model = Sequential()
-  
-    DL_Model.add(
-        Dense(
-        units=200, input_dim=problem_specs["input_dimension"], activation=activation_first
-        )
-    )
-    for i in range(hidden_layers):
-        DL_Model.add(Dense(units=neurons, activation= activation))
 
-    DL_Model.add(Dropout(dropout_rate))
-
-    DL_Model.add(Dense(output_dimension, activation='softmax'))
-
-    if optimizer == 'Adam':
-        if is_regression:
-          DL_Model.compile(optimizer = Adam(lr=learning_rate),
-                                 loss='mae', metrics= ['mse'])
-        else:
-          DL_Model.compile(optimizer = Adam(lr=learning_rate),
-                                 loss='categorical_crossentropy', metrics= ['accuracy'])
-
-    elif optimizer == 'SGD':
-        if is_regression:
-          DL_Model.compile(optimizer = SGD(lr=learning_rate),
-                                 loss='mae', metrics= ['mse'])
-        else:
-          DL_Model.compile(optimizer = SGD(lr=learning_rate),
-                                 loss='categorical_crossentropy', metrics= ['accuracy'])
-    
-    return DL_Model
 
 
 # %%
