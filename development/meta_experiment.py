@@ -8,11 +8,12 @@ import numpy as np
 import pandas as pd
 import tensorflow as tf
 from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import KFold
+from sklearn.model_selection import KFold, PredefinedSplit
 from keras.utils import to_categorical
 from keras.models import Sequential
 from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
+
 
 def get_repo_folders(trial_title: Path, repo_folder: Path):
     """Get paths to trials, designs, datasets, and results
@@ -222,6 +223,7 @@ def load_design(
         design_dataframe = design_dataframe.sample(frac=1)
     return design_dataframe
 
+
 def assign_heyperparameters(hyp_values: dict):
     """Assigns levels in single run to hyperparameters
 
@@ -296,6 +298,190 @@ def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
     return seq_model
 
 
+def creat_test_fold_idx(numb_folds: int, features: np.array) -> list:
+    """Generates the indices for split using PredefiendSplit
+
+    Args:
+        numb_folds (int): _description_
+        features (np.array): _description_
+
+    Returns:
+        list: _description_
+    """
+    data_inst = features.shape[0]
+    part_length = int(data_inst/numb_folds)
+    test_fol = [i for i in range(numb_folds) for j in range(part_length)]
+    missed_sample = data_inst - len(test_fol)
+    if missed_sample > 0:
+        for _ in range(missed_sample):
+            test_fol.append(numb_folds - 1)
+    return test_fol
+
+
+def get_cv_splits(
+        numb_fol: int, feats: np.array,
+        do_refresh: bool, rand_stat_cv:int=None
+):
+    """Get the indices for the cv splits
+
+    Args:
+        numb_fol (int): _description_
+        feats (np.array): _description_
+        do_refresh (bool): _description_
+        rand_stat_cv (int, optional): _description_. Defaults to None.
+
+    Returns:
+        _type_: _description_
+    """
+    if do_refresh:
+        kfold = KFold(numb_fol, shuffle=True, random_state=rand_stat_cv)
+        return kfold.split(feats)
+    else:
+        test_cv_splits = creat_test_fold_idx(numb_fol, feats)
+        ps = PredefinedSplit(test_cv_splits)
+        return ps.split()
+
+
+def eval_regressor(
+        num_of_folds: int,
+        pred: np.array, targ: np.array,
+        sequential_model: Sequential, num_epochs: int,
+        refereshing_val: bool,
+        rand_state_val: int = None
+        
+):
+    """Evaluates the performance of hyperparamaeters
+
+    Args:
+        num_of_folds (int): _description_
+        pred (np.array): _description_
+        targ (np.array): _description_
+        sequential_model (Sequential): _description_
+        num_epochs (int): _description_
+        prob_specs (dict): _description_
+        rand_state_val (_type_, optional): _description_. Defaults to Nonerefereshing_val:True.
+
+    Returns:
+        _type_: _description_
+    """
+    val_mae, val_mse = [], []
+    # prepare cross validation
+    cv_reg_split = get_cv_splits(
+        num_of_folds, pred,
+        refereshing_val, rand_state_val
+    )
+    # enumerate splits
+    for train_ix, test_ix in cv_reg_split:
+        # select rows for train and test
+        cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
+            targ[train_ix], pred[test_ix], targ[test_ix]
+        # fit model
+        _ = sequential_model.fit(
+            cv_train_x, cv_train_y,
+            epochs=num_epochs,
+            batch_size=batch_size,
+            validation_data=(cv_test_x, cv_test_y),
+            verbose=0
+        )
+        # evaluate model
+        model_loss, model_metric = \
+            sequential_model.evaluate(cv_test_x, cv_test_y, verbose=0)
+        # stores scores
+        val_mae.append(model_loss)
+        val_mse.append(model_metric)
+    return val_mae, val_mse
+
+
+def eval_classifier(
+        num_of_folds: int,
+        pred: np.array, targ: np.array,
+        sequential_model: Sequential, num_epochs: int,
+        refereshing_val: bool,
+        rand_state_val: int = None
+        
+):
+    """Evaluates the performance of hyperparamaeters
+
+    Args:
+        num_of_folds (int): _description_
+        pred (np.array): _description_
+        targ (np.array): _description_
+        sequential_model (Sequential): _description_
+        num_epochs (int): _description_
+        prob_specs (dict): _description_
+        rand_state_val (_type_, optional): _description_. Defaults to None.
+
+    Returns:
+        _type_: _description_
+    """
+    val_loss, val_acc, \
+        val_prec, val_rec = [], [], [], []
+    # prepare cross validation
+    cv_reg_split = get_cv_splits(
+        num_of_folds, pred,
+        refereshing_val, rand_state_val
+    )
+    # enumerate splits
+    for train_ix, test_ix in cv_reg_split:
+        # select rows for train and test
+        cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
+            targ[train_ix], pred[test_ix], targ[test_ix]
+        # fit model
+        _ = sequential_model.fit(
+            cv_train_x, cv_train_y,
+            epochs=num_epochs,
+            batch_size=batch_size,
+            validation_data=(cv_test_x, cv_test_y),
+            verbose=0
+        )
+        # evaluate model
+        model_loss, model_acc, \
+            model_prec, mpdel_rec = \
+            sequential_model.evaluate(cv_test_x, cv_test_y, verbose=0)
+        # stores scores
+        val_loss.append(model_loss)
+        val_acc.append(model_acc)
+        val_prec.append(model_prec)
+        val_rec.append(mpdel_rec)
+    return val_loss, val_acc, val_prec, val_rec
+
+
+def eval_model(
+        hyp_levels: dict, data_prob_info: dict,
+        feat: np.array, target: np.array,
+        n_epochs: int, num_folds: int,
+        refresh: bool,
+        random_state_val: int = None
+):
+    """Evaluates the model
+
+    Args:
+        hyp_levels (dict): _description_
+        data_prob_info (dict): _description_
+        feat (np.array): _description_
+        target (np.array): _description_
+        n_epochs (int): _description_
+        num_folds (int): _description_
+        refresh (bool): _description_
+        random_state_val (int, optional): _description_. Defaults to None.
+    """
+    d_l_model = compile_model(hyp_levels, data_prob_info)
+    if data_prob_info["is_regression"]:
+        eval_regressor(
+            num_folds, feat, target,
+            d_l_model, n_epochs,
+            data_prob_info, refresh,
+            random_state_val
+        )
+    else:
+        eval_classifier(
+            num_folds, feat, target,
+            d_l_model, n_epochs,
+            data_prob_info, refresh,
+            random_state_val
+        )
+
+
 TRAIN_SIZE = 0.7
 DATSET_NAME = 'letter_recognition'
 EXP_NAME = "meta_exp_1"
@@ -342,57 +528,6 @@ X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
 dl_model = compile_model(run, dataset_info)
 
 # %%
-dl_model.fit(X_train, y_train, epochs=10, batch_size=16, verbose=0)
-dl_model.evaluate(X_test, y_test,
-                            batch_size=16)
-
-
-# %%
-def eval_model(
-        hyp_levels: dict, data_prob_info: dict,
-        feat: np.array, target: np.array,
-        n_epochs: int, num_folds: int,
-        random_state_val: int = None
-):
-  
-    d_l_model = compile_model(hyp_levels, data_prob_info)
-    if data_prob_info["is_regression"]:
-        eval_regressor(
-            num_folds, random_state_val,
-            feat, target,
-            d_l_model, n_epochs,
-            data_prob_info
-        )
-    else:
-        
-
-#%%
-def eval_regressor(
-        num_of_folds, rand_state_val,
-        pred, targ,
-        sequential_model, num_epochs,
-        prob_specs
-):
-    val_mae, val_mse = [], []
-    # prepare cross validation
-    kfold = KFold(num_of_folds, shuffle=True, random_state=rand_state_val)
-    # enumerate splits
-    for train_ix, test_ix in kfold.split(pred):
-        # select rows for train and test
-        cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
-            targ[train_ix], pred[test_ix], targ[test_ix]
-        # fit model
-        _ = sequential_model.fit(
-            cv_train_x, cv_train_y,
-            epochs=num_epochs,
-            batch_size=batch_size,
-            validation_data=(cv_test_x, cv_test_y),
-            verbose=0
-        )
-        # evaluate model
-        model_loss, model_metric = \
-            sequential_model.evaluate(cv_test_x, cv_test_y, verbose=0)
-        # stores scores
-        val_mae.append(model_loss)
-        val_mse.append(model_metric)
-    return val_mae, val_mse
+# dl_model.fit(X_train, y_train, epochs=10, batch_size=16, verbose=0)
+# dl_model.evaluate(X_test, y_test,
+#                             batch_size=16)
