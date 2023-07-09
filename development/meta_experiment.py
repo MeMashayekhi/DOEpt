@@ -478,15 +478,13 @@ def eval_model(
         eval_regressor(
             num_folds, feat, target,
             d_l_model, n_epochs,
-            data_prob_info, refresh,
-            random_state_val
+            refresh, random_state_val
         )
     else:
         eval_classifier(
             num_folds, feat, target,
             d_l_model, n_epochs,
-            data_prob_info, refresh,
-            random_state_val
+            refresh, random_state_val
         )
 
 
@@ -497,7 +495,7 @@ TRIAL_NAME = Path("trial_0")
 EPOCHS = 2
 N_FOLDS = 3
 EAGEAR_MODE = False
-COMPILE_OPTIMIZER = True
+COMPILE_OPTIMIZER = False
 REPO_DIR = Path(os.getcwd()).parents[0]
 HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
@@ -536,11 +534,18 @@ run = design_d_f.iloc[0]
 X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
         datasets_path, DATSET_NAME, REFRESH
     )
-dl_model = compile_model(run, dataset_info, EAGEAR_MODE, COMPILE_OPTIMIZER)
+# dl_model = compile_model(run, dataset_info, EAGEAR_MODE, COMPILE_OPTIMIZER)
+
+# dl_model.fit(X_train, y_train, epochs=EPOCHS, batch_size=16, verbose=0)
+# dl_model.evaluate(X_test, y_test,
+#                             batch_size=16)
 
 # %%
-dl_model.fit(X_train, y_train, epochs=10, batch_size=16, verbose=0)
-dl_model.evaluate(X_test, y_test,
-                            batch_size=16)
-
+eval_model(
+        run, dataset_info,
+        X_train, y_train,
+        EPOCHS, N_FOLDS,
+        REFRESH, EAGEAR_MODE,
+        COMPILE_OPTIMIZER
+)
 # %%
