@@ -13,6 +13,7 @@ from keras.utils import to_categorical
 from keras.models import Sequential
 from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
+from keras.callbacks import EarlyStopping
 
 
 def get_repo_folders(trial_title: Path, repo_folder: Path):
@@ -351,7 +352,7 @@ def eval_regressor(
         num_of_folds: int,
         pred: np.array, targ: np.array,
         sequential_model: Sequential, num_epochs: int,
-        refereshing_val: bool,
+        refereshing_val: bool, early_stop_cb: bool,
         rand_state_val: int = None
         
 ):
@@ -377,6 +378,11 @@ def eval_regressor(
     )
     # enumerate splits
     for train_ix, test_ix in cv_reg_split:
+        # Add early stopping to save time
+        if early_stop_cb:
+            c_backs = [EarlyStopping(monitor='val_loss', patience=5)]
+        else:
+            c_backs = None
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
@@ -386,7 +392,7 @@ def eval_regressor(
             epochs=num_epochs,
             batch_size=batch_size,
             validation_data=(cv_test_x, cv_test_y),
-            verbose=0
+            verbose=0, callbacks=c_backs
         )
         # evaluate model
         model_loss, model_metric = \
@@ -401,7 +407,7 @@ def eval_classifier(
         num_of_folds: int,
         pred: np.array, targ: np.array,
         sequential_model: Sequential, num_epochs: int,
-        refereshing_val: bool,
+        refereshing_val: bool, early_stop: bool,
         rand_state_val: int = None
         
 ):
@@ -428,6 +434,11 @@ def eval_classifier(
     )
     # enumerate splits
     for train_ix, test_ix in cv_reg_split:
+        # Add early stopping to save time
+        if early_stop:
+            call_back = [EarlyStopping(monitor='val_loss', patience=5)]
+        else:
+            call_back = None
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
@@ -437,7 +448,7 @@ def eval_classifier(
             epochs=num_epochs,
             batch_size=batch_size,
             validation_data=(cv_test_x, cv_test_y),
-            verbose=0
+            verbose=0, callbacks=call_back
         )
         # evaluate model
         model_loss, model_acc, \
@@ -456,7 +467,8 @@ def eval_model(
         feat: np.array, target: np.array,
         n_epochs: int, num_folds: int,
         refresh: bool, do_eagerly: bool,
-        opt_compiler: bool, random_state_val: int = None
+        opt_compiler: bool, early_stopping_cb: bool,
+        random_state_val: int = None
 ):
     """Evaluates the model
 
@@ -478,13 +490,15 @@ def eval_model(
         eval_regressor(
             num_folds, feat, target,
             d_l_model, n_epochs,
-            refresh, random_state_val
+            refresh, early_stopping_cb,
+            random_state_val
         )
     else:
         eval_classifier(
             num_folds, feat, target,
             d_l_model, n_epochs,
-            refresh, random_state_val
+            refresh, early_stopping_cb,
+            random_state_val
         )
 
 
@@ -496,6 +510,7 @@ EPOCHS = 2
 N_FOLDS = 3
 EAGEAR_MODE = False
 COMPILE_OPTIMIZER = False
+DO_EARLY_STOPPING = True
 REPO_DIR = Path(os.getcwd()).parents[0]
 HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
@@ -546,6 +561,6 @@ eval_model(
         X_train, y_train,
         EPOCHS, N_FOLDS,
         REFRESH, EAGEAR_MODE,
-        COMPILE_OPTIMIZER
+        COMPILE_OPTIMIZER, DO_EARLY_STOPPING
 )
 # %%
