@@ -235,7 +235,10 @@ def assign_heyperparameters(hyp_values: dict):
         globals()[hyperparameter] = level
 
 
-def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
+def compile_model(
+        hyp_lvl_dict: dict, problem_specs: dict,
+        eagerly_mode: bool, compiler_opt: bool
+) -> Sequential:
     """Builds a sequential model with hyperparameters
 
     Args:
@@ -293,7 +296,9 @@ def compile_model(hyp_lvl_dict: dict, problem_specs: dict) -> Sequential:
     seq_model.compile(
         optimizer=optimizer_val,
         loss=loss_val,
-        metrics=metrics_val
+        metrics=metrics_val,
+        run_eagerly=eagerly_mode,
+        jit_compile=compiler_opt
     )  
     return seq_model
 
@@ -450,8 +455,8 @@ def eval_model(
         hyp_levels: dict, data_prob_info: dict,
         feat: np.array, target: np.array,
         n_epochs: int, num_folds: int,
-        refresh: bool,
-        random_state_val: int = None
+        refresh: bool, do_eagerly: bool,
+        opt_compiler: bool, random_state_val: int = None
 ):
     """Evaluates the model
 
@@ -465,7 +470,10 @@ def eval_model(
         refresh (bool): _description_
         random_state_val (int, optional): _description_. Defaults to None.
     """
-    d_l_model = compile_model(hyp_levels, data_prob_info)
+    d_l_model = compile_model(
+        hyp_levels, data_prob_info,
+        do_eagerly, opt_compiler
+    )
     if data_prob_info["is_regression"]:
         eval_regressor(
             num_folds, feat, target,
@@ -488,6 +496,8 @@ EXP_NAME = "meta_exp_1"
 TRIAL_NAME = Path("trial_0")
 EPOCHS = 2
 N_FOLDS = 3
+EAGEAR_MODE = False
+COMPILE_OPTIMIZER = True
 REPO_DIR = Path(os.getcwd()).parents[0]
 HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
@@ -519,15 +529,18 @@ _, datasets_path, trial_dir, design_dir = \
     get_repo_folders(TRIAL_NAME, REPO_DIR)
 
 DESIGN_NAME = "plackett_burman"
+REFRESH = True
 
 design_d_f = load_design(DESIGN_NAME, design_dir)
 run = design_d_f.iloc[0]
 X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
-        datasets_path, DATSET_NAME, True
+        datasets_path, DATSET_NAME, REFRESH
     )
-dl_model = compile_model(run, dataset_info)
+dl_model = compile_model(run, dataset_info, EAGEAR_MODE, COMPILE_OPTIMIZER)
 
 # %%
-# dl_model.fit(X_train, y_train, epochs=10, batch_size=16, verbose=0)
-# dl_model.evaluate(X_test, y_test,
-#                             batch_size=16)
+dl_model.fit(X_train, y_train, epochs=10, batch_size=16, verbose=0)
+dl_model.evaluate(X_test, y_test,
+                            batch_size=16)
+
+# %%
