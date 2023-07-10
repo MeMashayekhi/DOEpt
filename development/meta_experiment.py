@@ -3,6 +3,7 @@
 # Importing Necessary packages
 import json
 import os
+import logging
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -502,16 +503,17 @@ def eval_model(
         )
 
 
-TRAIN_SIZE = 0.7
-DATSET_NAME = 'letter_recognition'
+REPO_DIR = Path(os.getcwd()).parents[0]
+DEV_DIR = REPO_DIR / Path("development")
+RESULTS_DIR = REPO_DIR / Path("results")
 EXP_NAME = "meta_exp_1"
 TRIAL_NAME = Path("trial_0")
+TRAIN_SIZE = 0.7
 EPOCHS = 2
 N_FOLDS = 3
 EAGEAR_MODE = False
 COMPILE_OPTIMIZER = False
 DO_EARLY_STOPPING = True
-REPO_DIR = Path(os.getcwd()).parents[0]
 HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
         "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
@@ -537,30 +539,31 @@ META_FACTOR_DIC = {
     "sampling_method": ["constant", "refreshing"]
 }
 
+#%%
 
-_, datasets_path, trial_dir, design_dir = \
-    get_repo_folders(TRIAL_NAME, REPO_DIR)
+# _, datasets_path, trial_dir, design_dir = \
+#     get_repo_folders(TRIAL_NAME, REPO_DIR)
 
-DESIGN_NAME = "plackett_burman"
-REFRESH = True
-
-design_d_f = load_design(DESIGN_NAME, design_dir)
-run = design_d_f.iloc[0]
-X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
-        datasets_path, DATSET_NAME, REFRESH
-    )
+# DESIGN_NAME = "plackett_burman"
+# REFRESH = True
+# DATSET_NAME = 'letter_recognition'
+# design_d_f = load_design(DESIGN_NAME, design_dir)
+# run = design_d_f.iloc[0]
+# X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
+#         datasets_path, DATSET_NAME, REFRESH
+#     )
 # dl_model = compile_model(run, dataset_info, EAGEAR_MODE, COMPILE_OPTIMIZER)
-
 # dl_model.fit(X_train, y_train, epochs=EPOCHS, batch_size=16, verbose=0)
 # dl_model.evaluate(X_test, y_test,
 #                             batch_size=16)
 
-# %%
-eval_model(
-        run, dataset_info,
-        X_train, y_train,
-        EPOCHS, N_FOLDS,
-        REFRESH, EAGEAR_MODE,
-        COMPILE_OPTIMIZER, DO_EARLY_STOPPING
-)
+# eval_model(
+#         run, dataset_info,
+#         X_train, y_train,
+#         EPOCHS, N_FOLDS,
+#         REFRESH, EAGEAR_MODE,
+#         COMPILE_OPTIMIZER, DO_EARLY_STOPPING
+# )
+
+
 # %%
