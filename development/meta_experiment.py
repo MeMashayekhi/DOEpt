@@ -564,16 +564,16 @@ results_dir, datasets_json_path, \
 
 # log parameters in the experiment
 LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '.log'
-logger, handler= create_logger(LOGGER_PATH)
+logger, handler = create_logger(LOGGER_PATH)
 
-logger.info("TRAINING SIZE (training and testing): %s" % (TRAIN_SIZE))
-logger.info("EPOCHS: %s" % (EPOCHS))
-logger.info("number of folds for cross-validation: %s" % (N_FOLDS))
-logger.info("Run in eager mode: %s" % (EAGEAR_MODE))
-logger.info("optimize compiler: %s" % (COMPILE_OPTIMIZER))
-logger.info("use early stopping: %s" % (DO_EARLY_STOPPING ))
-logger.info("hyperparameter levels: %s" % (HYPERPARAMETER_DIC))
-logger.info("meta-factors' levels: %s" % (META_FACTOR_DIC))
+logger.info("TRAINING SIZE (training and testing): %s", TRAIN_SIZE)
+logger.info("EPOCHS: %s", EPOCHS)
+logger.info("number of folds for cross-validation: %s", N_FOLDS)
+logger.info("Run in eager mode: %s", EAGEAR_MODE)
+logger.info("optimize compiler: %s", COMPILE_OPTIMIZER)
+logger.info("use early stopping: %s", DO_EARLY_STOPPING)
+logger.info("hyperparameter levels: %s", HYPERPARAMETER_DIC)
+logger.info("meta-factors' levels: %s", META_FACTOR_DIC)
 handler.close()
 
 #%%
