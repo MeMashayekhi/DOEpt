@@ -37,6 +37,28 @@ def get_repo_folders(trial_title: Path, repo_folder: Path):
     return results_fol, datasets_json_path, trial_fol, designs_fol
 
 
+def create_logger(path_to_log: str) -> logging:
+    """Cleans existing logs, and creates a logger
+
+    Args:
+        path_to_log (str): _description_
+
+    Returns:
+        logging: _description_
+    """
+    # Create a logger object
+    logging.basicConfig(level=logging.DEBUG)
+    log_obj = logging.getLogger(__name__)
+    # empty existing log to keep it clean
+    with open(path_to_log, 'w'):
+        pass
+    # Create a file handler and save the log
+    handler_obj = logging.FileHandler(path_to_log)
+
+    log_obj.addHandler(handler_obj)
+    return log_obj, handler_obj
+
+
 def get_dataset_json(f_path: Path) -> json:
     """Get the json fie containing the dataset specifications
 
@@ -537,18 +559,21 @@ META_FACTOR_DIC = {
 }
 
 # Get paths to read datasets and save the results
-results_dir, datasets_json_path, trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, REPO_DIR)
+results_dir, datasets_json_path, \
+    trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, REPO_DIR)
 
+# log parameters in the experiment
+LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '.log'
+logger, handler= create_logger(LOGGER_PATH)
 
-
-#%%
-# Create a logger object
-logger = logging.getLogger(__name__)
-
-# Create a file handler and save the log
-handler = logging.FileHandler(str(trial_dir / TRIAL_NAME) + '.log')
-logger.addHandler(handler)
-logger.info(HYPERPARAMETER_DIC)
+logger.info("TRAINING SIZE (training and testing): %s" % (TRAIN_SIZE))
+logger.info("EPOCHS: %s" % (EPOCHS))
+logger.info("number of folds for cross-validation: %s" % (N_FOLDS))
+logger.info("Run in eager mode: %s" % (EAGEAR_MODE))
+logger.info("optimize compiler: %s" % (COMPILE_OPTIMIZER))
+logger.info("use early stopping: %s" % (DO_EARLY_STOPPING ))
+logger.info("hyperparameter levels: %s" % (HYPERPARAMETER_DIC))
+logger.info("meta-factors' levels: %s" % (META_FACTOR_DIC))
 handler.close()
 
 #%%
