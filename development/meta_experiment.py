@@ -504,9 +504,6 @@ def eval_model(
 
 
 REPO_DIR = Path(os.getcwd()).parents[0]
-DEV_DIR = REPO_DIR / Path("development")
-RESULTS_DIR = REPO_DIR / Path("results")
-EXP_NAME = "meta_exp_1"
 TRIAL_NAME = Path("trial_0")
 TRAIN_SIZE = 0.7
 EPOCHS = 2
@@ -539,8 +536,23 @@ META_FACTOR_DIC = {
     "sampling_method": ["constant", "refreshing"]
 }
 
-#%%
+# Get paths to read datasets and save the results
+results_dir, datasets_json_path, trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, REPO_DIR)
 
+
+
+#%%
+# Create a logger object
+logger = logging.getLogger(__name__)
+
+# Create a file handler and save the log
+handler = logging.FileHandler(str(trial_dir / TRIAL_NAME) + '.log')
+logger.addHandler(handler)
+logger.info(HYPERPARAMETER_DIC)
+handler.close()
+
+#%%
+# EXP_NAME = "meta_exp_1"
 # _, datasets_path, trial_dir, design_dir = \
 #     get_repo_folders(TRIAL_NAME, REPO_DIR)
 
