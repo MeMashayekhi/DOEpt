@@ -4,6 +4,7 @@
 import json
 import os
 import logging
+import shutil
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -50,6 +51,22 @@ def load_design(design_name: str, path_to_design_dir: Path) -> pd.DataFrame:
     design_csv = Path(design_name + ".csv")
     path_to_des = path_to_design_dir / design_csv
     return pd.read_csv(path_to_des)
+
+
+def backup_designs(design_src: Path, backup_dir: Path):
+    """Backs u the designs in the training folder
+
+    Args:
+        design_src (Path): _description_
+        backup_dir (Path): _description_
+    """
+    dst_folder = os.path.join(trial_dir, "designs")
+    if not os.path.exists(dst_folder):
+        os.makedirs(dst_folder)
+    for filename in os.listdir(designs_dir):
+        file_path = os.path.join(designs_dir, filename)
+        if os.path.isfile(file_path):
+            shutil.copy(file_path, dst_folder)
 
 
 def create_logger(path_to_log: str) -> logging:
@@ -507,8 +524,8 @@ def eval_model(
         )
 
 
-REPO_DIR = Path(os.getcwd()).parents[0]
 TRIAL_NAME = Path("trial_0")
+REPO_DIR = Path(os.getcwd()).parents[0]
 TRAIN_SIZE = 0.7
 EPOCHS = 2
 N_FOLDS = 3
@@ -544,6 +561,9 @@ META_FACTOR_DIC = {
 results_dir, datasets_json_path, \
     trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, REPO_DIR)
 
+# Copythe designs in the trial folder for tracking
+backup_designs(designs_dir, trial_dir)
+
 # log parameters in the experiment
 LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '.log'
 logger, handler = create_logger(LOGGER_PATH)
@@ -558,12 +578,11 @@ logger.info("hyperparameter levels: %s", HYPERPARAMETER_DIC)
 logger.info("meta-factors' levels: %s", META_FACTOR_DIC)
 handler.close()
 
-
-
+des_df = load_design("meta_experiment", designs_dir)
 
 
 #%%
-df = load_design("meta_experiment", designs_dir)
+
 
 
 
