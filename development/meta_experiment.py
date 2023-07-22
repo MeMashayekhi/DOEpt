@@ -33,8 +33,23 @@ def get_repo_folders(trial_title: Path, repo_folder: Path):
     trial_fol = results_fol / trial_title
     if not os.path.exists(trial_fol):
         os.makedirs(trial_fol)
-    designs_fol = repo_folder / Path("development/designs")
+    designs_fol = repo_folder / Path("designs")
     return results_fol, path_to_data, trial_fol, designs_fol
+
+
+def load_design(design_name: str, path_to_design_dir: Path) -> pd.DataFrame:
+    """Loads the design as a dataframe
+
+    Args:
+        design_name (str): _description_
+        path_to_design_dir (Path): _description_
+
+    Returns:
+        pd.DataFrame: _description_
+    """
+    design_csv = Path(design_name + ".csv")
+    path_to_des = path_to_design_dir / design_csv
+    return pd.read_csv(path_to_des)
 
 
 def create_logger(path_to_log: str) -> logging:
@@ -213,39 +228,6 @@ def prep_dataset(
         ytrain = to_categorical(ytrain)
         ytest = to_categorical(ytest)
     return xtrain, xtest, ytrain, ytest, data_specs
-
-
-def load_design(
-        design_name: str, designs_folder_path: Path,
-        suffle_design: bool = True
-) -> pd.DataFrame:
-    """Loads the designs
-
-    Args:
-        design_name (str): _description_
-        designs_folder_path (Path): Path to where the designs are stored.
-        suffle_design (bool, optional): _description_. Defaults to True.
-
-    Returns:
-        pd.DataFrame: _description_
-    """
-    if design_name == "plackett_burman":
-        csv_path = designs_folder_path / Path("pb_design.csv")
-    elif design_name == "definitive_screening":
-        csv_path = designs_folder_path / Path("ds_design.csv")
-    elif design_name == "fractional_factorial_v":
-        csv_path = designs_folder_path / Path("ffv_design.csv")
-    elif design_name == "random":
-        csv_path = designs_folder_path / Path("random_design.csv")
-    elif design_name == "full_factorial":
-        csv_path = designs_folder_path / Path("ff_design.csv")
-    elif design_name == "meta_experiment":
-        csv_path = designs_folder_path / Path("meta_exp_design.csv")
-    # Convert csv to a dataframe
-    design_dataframe = pd.read_csv(csv_path)
-    if suffle_design:
-        design_dataframe = design_dataframe.sample(frac=1)
-    return design_dataframe
 
 
 def assign_heyperparameters(hyp_values: dict):
@@ -575,6 +557,15 @@ logger.info("use early stopping: %s", DO_EARLY_STOPPING)
 logger.info("hyperparameter levels: %s", HYPERPARAMETER_DIC)
 logger.info("meta-factors' levels: %s", META_FACTOR_DIC)
 handler.close()
+
+
+
+
+
+#%%
+df = load_design("meta_experiment", designs_dir)
+
+
 
 #%%
 # EXP_NAME = "meta_exp_1"
