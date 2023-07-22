@@ -192,7 +192,7 @@ def save_design_as_csv(
 
 
 def generate_plackett_burman_design(
-        search_space: dict, csv_name: str = "pb_design.csv",
+        search_space: dict, csv_name: str = "plackett_burman.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -241,7 +241,7 @@ def generate_plackett_burman_design(
 
 
 def generate_definitive_screening_design(
-        search_space: dict, csv_name: str = "ds_design.csv",
+        search_space: dict, csv_name: str = "definitive_screening.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates definitve screening design
@@ -319,7 +319,7 @@ def generate_definitive_screening_design(
 
 
 def generate_fractional_factorial_design(
-        search_space: dict, csv_name: str = "ffv_design.csv",
+        search_space: dict, csv_name: str = "fractional_factorial_v.csv",
         design_reduction: int = 4, shuffle: bool = False,
         rewrite: bool = True
 ) -> pd.DataFrame:
@@ -377,7 +377,7 @@ def generate_fractional_factorial_design(
 
 
 def generate_random_design(
-        search_space: dict, num_runs: int, csv_name: str = "random_design.csv",
+        search_space: dict, num_runs: int, csv_name: str = "random.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -435,7 +435,7 @@ def generate_random_design(
 
 
 def generate_full_factorial_design(
-        search_space: dict, csv_name: str = "ff_design.csv",
+        search_space: dict, csv_name: str = "full_factorial.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -548,5 +548,5 @@ if __name__ == "__main__":
     generate_full_factorial_design(
         shuffle=SHUFFLE,
         search_space=META_FACTOR_DIC,
-        csv_name="meta_exp_design.csv"
+        csv_name="meta_experiment.csv"
     )
