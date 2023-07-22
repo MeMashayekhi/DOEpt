@@ -223,6 +223,11 @@ def generate_plackett_burman_design(
     # replae design points with hyperparameter levels
     pb_design_df = assign_hyp_to_design(pb_design_df, sorted_hyp)
 
+    # Set indices to keep track of runs after shuffling
+    pb_design_df.index.name = 'index'
+    pb_design_df = pb_design_df.reset_index()
+    pb_design_df = pb_design_df.rename(columns={'index': 'run'})
+
     # Shuffle the design
     if shuffle: 
         pb_design_df = pb_design_df.sample(frac=1)
@@ -296,6 +301,11 @@ def generate_definitive_screening_design(
     # replae design points with hyperparameter levels
     dsd_design = assign_hyp_to_design(dsd_design, sorted_hyp)
 
+    # Set indices to keep track of runs after shuffling
+    dsd_design.index.name = 'index'
+    dsd_design = dsd_design.reset_index()
+    dsd_design = dsd_design.rename(columns={'index': 'run'})
+
     # Shuffle the design 
     if shuffle:
         dsd_design = dsd_design.sample(frac=1)
@@ -349,7 +359,12 @@ def generate_fractional_factorial_design(
     # replae design points with hyperparameter levels
     ffv_design_df = assign_hyp_to_design(ffv_design_df, sorted_hyp)
 
-    # Shuffle the design 
+    # Set indices to keep track of runs after shuffling
+    ffv_design_df.index.name = 'index'
+    ffv_design_df = ffv_design_df.reset_index()
+    ffv_design_df = ffv_design_df.rename(columns={'index': 'run'})
+
+    # Shuffle the design
     if shuffle:
         ffv_design_df = ffv_design_df.sample(frac=1)
 
@@ -391,7 +406,7 @@ def generate_random_design(
     random_design_length = num_runs
 
     # Generate an empty list for the design
-    random_design = []  
+    random_design = []
 
     # Generate the design
     for i in range(random_design_length):
@@ -400,6 +415,11 @@ def generate_random_design(
     # converting the design from a list to a dataframe object
     # (dataframes are easily converted to csv)
     random_design_df = pd.DataFrame(random_design, columns=sorted_hyp.keys())
+
+    # Set indices to keep track of runs after shuffling
+    random_design_df.index.name = 'index'
+    random_design_df = random_design_df.reset_index()
+    random_design_df = random_design_df.rename(columns={'index': 'run'})
 
     # Shuffle the design 
     if shuffle:
@@ -448,7 +468,12 @@ def generate_full_factorial_design(
     # Assign hyperparameters to levels
     ff_design_df = assign_hyp_to_design(ff_design_df, sorted_hyp)
 
-    # Shuffle the design 
+    # Set indices to keep track of runs after shuffling
+    ff_design_df.index.name = 'index'
+    ff_design_df = ff_design_df.reset_index()
+    ff_design_df = ff_design_df.rename(columns={'index': 'run'})
+
+    # Shuffle the design
     if shuffle:
         ff_design_df = ff_design_df.sample(frac=1)
 
@@ -464,7 +489,8 @@ def generate_full_factorial_design(
 if __name__ == "__main__":
     RANDOM_DESIGN_LENGTH = 64   # The number of tuns in the random design
     REDUCTION = 4  # reduction in general subset design to control
-                   # the reslution and number of runs
+    # the reslution and number of runs
+    SHUFFLE = True  # shuffle the designs to captur noise
     # Name of hyperparameters and their levels
     HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
@@ -493,28 +519,34 @@ if __name__ == "__main__":
 
     # Generate the designs
     generate_plackett_burman_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC
     )
 
     generate_definitive_screening_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC
     )
 
     generate_fractional_factorial_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC,
         design_reduction=REDUCTION
     )
 
     generate_random_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC,
         num_runs=RANDOM_DESIGN_LENGTH
     )
 
     generate_full_factorial_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC
     )
 
     generate_full_factorial_design(
+        shuffle=SHUFFLE,
         search_space=META_FACTOR_DIC,
         csv_name="meta_exp_design.csv"
     )

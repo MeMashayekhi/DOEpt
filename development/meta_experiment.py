@@ -28,13 +28,13 @@ def get_repo_folders(trial_title: Path, repo_folder: Path):
         _type_: _description_
     """
     results_fol = repo_folder / Path("results")
-    datasets_json_path = \
+    path_to_data = \
         repo_folder / Path("development/datasets/datasets.json")
     trial_fol = results_fol / trial_title
     if not os.path.exists(trial_fol):
         os.makedirs(trial_fol)
     designs_fol = repo_folder / Path("development/designs")
-    return results_fol, datasets_json_path, trial_fol, designs_fol
+    return results_fol, path_to_data, trial_fol, designs_fol
 
 
 def create_logger(path_to_log: str) -> logging:
