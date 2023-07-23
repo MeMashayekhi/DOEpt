@@ -5,6 +5,7 @@ import json
 import os
 import logging
 import shutil
+import time
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -530,6 +531,74 @@ def eval_model(
     return validation_los, validation_met_1, validation_met_2, validation_met_3
 
 
+def run_micro_exp(
+        exp_design: Path, dataset_prob: str,
+        do_refresh: bool, dir_designs: Path,
+        path_to_prob: Path
+):
+    """Gets the validation metrics for the micro runs
+
+    Args:
+        exp_design (Path): _description_
+        dataset_prob (str): name of case study
+        do_refresh (bool): _description_
+        dir_designs (Path): path to design folder
+        path_to_prob (Path): path to datasets json file.
+
+    Returns:
+        _type_: _description_
+    """
+    micro_exp_results = []
+    micro_exp_df = load_design(exp_design, dir_designs, "run")
+    feat_train, _, res_train, _, dataset_info = prep_dataset(
+            path_to_prob, dataset_prob, do_refresh
+        )
+    for _, micro_exp_row in micro_exp_df.iterrows():
+        val_los, val_met_1, val_met_2, val_met_3 = eval_model(
+            micro_exp_row, dataset_info,
+            feat_train, res_train,
+            EPOCHS, N_FOLDS,
+            do_refresh, EAGEAR_MODE,
+            COMPILE_OPTIMIZER, DO_EARLY_STOPPING
+        )
+        if dataset_info["is_regression"]:
+            micro_exp_row_list = micro_exp_row.tolist()
+            micro_exp_row_list.append(val_los)
+            micro_exp_row_list.append(val_met_1)
+            micro_exp_row_list.append(np.average(val_los))
+            micro_exp_row_list.append(np.average(val_met_1))
+            micro_exp_results.append(micro_exp_row_list)
+        else:
+            micro_exp_row_list = micro_exp_row.tolist()
+            micro_exp_row_list.append(val_los)
+            micro_exp_row_list.append(val_met_1)
+            micro_exp_row_list.append(val_met_2)
+            micro_exp_row_list.append(val_met_3)
+            micro_exp_row_list.append(np.average(val_los))
+            micro_exp_row_list.append(np.average(val_met_1))
+            micro_exp_row_list.append(np.average(val_met_2))
+            micro_exp_row_list.append(np.average(val_met_3))
+            micro_exp_results.append(micro_exp_row_list)
+
+    if dataset_info["is_regression"]:
+        micro_col = micro_exp_df.columns.values.tolist()
+        micro_col.append("mae")
+        micro_col.append("mse")
+        micro_col.append("avg_mae")
+        micro_col.append("avg_mse")
+    else:
+        micro_col = micro_exp_df.columns.values.tolist()
+        micro_col.append("loss")
+        micro_col.append("accuracy")
+        micro_col.append("precision")
+        micro_col.append("recall")
+        micro_col.append("avg_loss")
+        micro_col.append("avg_accuracy")
+        micro_col.append("avg_precision")
+        micro_col.append("avg_recall")
+    return pd.DataFrame(micro_exp_results, columns=micro_col), dataset_info
+
+
 TRIAL_NAME = Path("trial_0")
 REPO_DIR = Path(os.getcwd()).parents[0]
 TRAIN_SIZE = 0.7
@@ -592,18 +661,69 @@ if os.path.isfile(os.path.join(trial_dir, meta_exp_name)):
 assign_heyperparameters(meta_exp_row)
 
 #%%
-micro_exp_df = load_design(experimental_design , designs_dir, "run")
-for idx, micro_exp_row in micro_exp_df.iterrows():
-    X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
-        datasets_json_path, case_study, refreshing_sampling
-    )
-    val_los, val_met_1, val_met_2, val_met_3 = eval_model(
-        micro_exp_row, dataset_info,
-        X_train, y_train,
-        EPOCHS, N_FOLDS,
-        refreshing_sampling, EAGEAR_MODE,
-        COMPILE_OPTIMIZER, DO_EARLY_STOPPING
-    )
+df, info = run_micro_exp(
+        case_study, experimental_design,
+        refreshing_sampling, designs_dir,
+        datasets_json_path
+)
+
+
+
+
+
+
+#%%
+
+# micro_exp_results = []
+# micro_exp_df = load_design(experimental_design , designs_dir, "run")
+# for idx, micro_exp_row in micro_exp_df.iterrows():
+#     X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
+#         datasets_json_path, case_study, refreshing_sampling
+#     )
+#     val_los, val_met_1, val_met_2, val_met_3 = eval_model(
+#         micro_exp_row, dataset_info,
+#         X_train, y_train,
+#         EPOCHS, N_FOLDS,
+#         refreshing_sampling, EAGEAR_MODE,
+#         COMPILE_OPTIMIZER, DO_EARLY_STOPPING
+#     )
+#     if dataset_info["is_regression"]:
+#         micro_exp_row_list = micro_exp_row.tolist()
+#         micro_exp_row_list.append(val_los)
+#         micro_exp_row_list.append(val_met_1)
+#         micro_exp_row_list.append(np.average(val_los))
+#         micro_exp_row_list.append(np.average(val_met_1))
+#         micro_exp_results.append(micro_exp_row_list)
+#     else:
+#         micro_exp_row_list = micro_exp_row.tolist()
+#         micro_exp_row_list.append(val_los)
+#         micro_exp_row_list.append(val_met_1)
+#         micro_exp_row_list.append(val_met_2)
+#         micro_exp_row_list.append(val_met_3)
+#         micro_exp_row_list.append(np.average(val_los))
+#         micro_exp_row_list.append(np.average(val_met_1))
+#         micro_exp_row_list.append(np.average(val_met_2))
+#         micro_exp_row_list.append(np.average(val_met_3))
+#         micro_exp_results.append(micro_exp_row_list)
+
+# if dataset_info["is_regression"]:
+#     micro_col = micro_exp_df.columns.values.tolist()
+#     micro_col.append("mae")
+#     micro_col.append("mse")
+#     micro_col.append("avg_mae")
+#     micro_col.append("avg_mse")
+# else:
+#     micro_col = micro_exp_df.columns.values.tolist()
+#     micro_col.append("loss")
+#     micro_col.append("accuracy")
+#     micro_col.append("precision")
+#     micro_col.append("recall")
+#     micro_col.append("avg_loss")
+#     micro_col.append("avg_accuracy")
+#     micro_col.append("avg_precision")
+#     micro_col.append("avg_recall")
+
+# micro_res_df = pd.DataFrame(micro_exp_results, columns=micro_col)
 
 
 #%%
