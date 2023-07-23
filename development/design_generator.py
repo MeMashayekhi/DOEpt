@@ -514,7 +514,7 @@ if __name__ == "__main__":
             "fractional_factorial_v",
             "random", "full_factorial"
         ],
-        "sampling_method": ["constant", "refreshing"]
+        "refreshing_sampling": [True, False]
     }
 
     # Generate the designs

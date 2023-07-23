@@ -38,7 +38,10 @@ def get_repo_folders(trial_title: Path, repo_folder: Path):
     return results_fol, path_to_data, trial_fol, designs_fol
 
 
-def load_design(design_name: str, path_to_design_dir: Path) -> pd.DataFrame:
+def load_design(
+        design_name: str, path_to_design_dir: Path,
+        col_to_drop: str = None
+) -> pd.DataFrame:
     """Loads the design as a dataframe
 
     Args:
@@ -50,7 +53,7 @@ def load_design(design_name: str, path_to_design_dir: Path) -> pd.DataFrame:
     """
     design_csv = Path(design_name + ".csv")
     path_to_des = path_to_design_dir / design_csv
-    return pd.read_csv(path_to_des)
+    return pd.read_csv(path_to_des, usecols=lambda x: x != col_to_drop)
 
 
 def backup_designs(design_src: Path, backup_dir: Path):
@@ -348,7 +351,7 @@ def creat_test_fold_idx(numb_folds: int, features: np.array) -> list:
 
 def get_cv_splits(
         numb_fol: int, feats: np.array,
-        do_refresh: bool, rand_stat_cv:int=None
+        do_refresh: bool, rand_stat_cv: int = None
 ):
     """Get the indices for the cv splits
 
@@ -422,7 +425,7 @@ def eval_regressor(
         # stores scores
         val_mae.append(model_loss)
         val_mse.append(model_metric)
-    return val_mae, val_mse
+    return val_mae, val_mse, None, None
 
 
 def eval_classifier(
@@ -509,19 +512,22 @@ def eval_model(
         do_eagerly, opt_compiler
     )
     if data_prob_info["is_regression"]:
-        eval_regressor(
-            num_folds, feat, target,
-            d_l_model, n_epochs,
-            refresh, early_stopping_cb,
-            random_state_val
-        )
+        validation_los, validation_met_1,\
+            validation_met_2, validation_met_3 = eval_regressor(
+                num_folds, feat, target,
+                d_l_model, n_epochs,
+                refresh, early_stopping_cb,
+                random_state_val
+            )
     else:
-        eval_classifier(
-            num_folds, feat, target,
-            d_l_model, n_epochs,
-            refresh, early_stopping_cb,
-            random_state_val
-        )
+        validation_los, validation_met_1,\
+            validation_met_2, validation_met_3 = eval_classifier(
+                num_folds, feat, target,
+                d_l_model, n_epochs,
+                refresh, early_stopping_cb,
+                random_state_val
+            )
+    return validation_los, validation_met_1, validation_met_2, validation_met_3
 
 
 TRIAL_NAME = Path("trial_0")
@@ -554,7 +560,7 @@ META_FACTOR_DIC = {
         "fractional_factorial_v",
         "random", "full_factorial"
     ],
-    "sampling_method": ["constant", "refreshing"]
+    "refreshing_sampling": [True, False]
 }
 
 # Get paths to read datasets and save the results
@@ -578,12 +584,26 @@ logger.info("hyperparameter levels: %s", HYPERPARAMETER_DIC)
 logger.info("meta-factors' levels: %s", META_FACTOR_DIC)
 handler.close()
 
-des_df = load_design("meta_experiment", designs_dir)
-
+meta_exp_df = load_design("meta_experiment", designs_dir)
+meta_exp_row = meta_exp_df .iloc[0]
+meta_exp_name = "metarun_" + str(meta_exp_row["run"]) + ".csv"
+if os.path.isfile(os.path.join(trial_dir, meta_exp_name)):
+    print("continuw")
+assign_heyperparameters(meta_exp_row)
 
 #%%
-
-
+micro_exp_df = load_design(experimental_design , designs_dir, "run")
+for idx, micro_exp_row in micro_exp_df.iterrows():
+    X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
+        datasets_json_path, case_study, refreshing_sampling
+    )
+    val_los, val_met_1, val_met_2, val_met_3 = eval_model(
+        micro_exp_row, dataset_info,
+        X_train, y_train,
+        EPOCHS, N_FOLDS,
+        refreshing_sampling, EAGEAR_MODE,
+        COMPILE_OPTIMIZER, DO_EARLY_STOPPING
+    )
 
 
 #%%
