@@ -57,18 +57,18 @@ def load_design(
     return pd.read_csv(path_to_des, usecols=lambda x: x != col_to_drop)
 
 
-def backup_designs(design_src: Path, backup_dir: Path):
-    """Backs u the designs in the training folder
+def record_trial_exp_designs(backup_dir: Path, design_src: Path):
+    """Backs up the designs in the training folder
 
     Args:
-        design_src (Path): _description_
-        backup_dir (Path): _description_
+        design_src (Path): Copy source folder
+        backup_dir (Path): Copy destination folder
     """
-    dst_folder = os.path.join(trial_dir, "designs")
+    dst_folder = os.path.join(backup_dir, "designs")
     if not os.path.exists(dst_folder):
         os.makedirs(dst_folder)
-    for filename in os.listdir(designs_dir):
-        file_path = os.path.join(designs_dir, filename)
+    for filename in os.listdir(design_src):
+        file_path = os.path.join(design_src, filename)
         if os.path.isfile(file_path):
             shutil.copy(file_path, dst_folder)
 
@@ -183,11 +183,12 @@ def get_split_idx(
     return train_idx.tolist(), test_idx.tolist()
 
 
-def save_datasets(
-        datasets: json, trial_folder: Path,
-        exp_name: str, f_name: str = "datasets.json"
+def save_holdout_idx(
+        src_datasets_path: Path, updated_dataset: dict,
+        trial_folder: Path, trial_name: str,
+        f_name: str = "datasets.json"
 ):
-    """Save the datasets
+    """Save the indices of the test dataset
 
     Args:
         datasets (json): _description_
@@ -196,9 +197,16 @@ def save_datasets(
     """
     if not os.path.exists(trial_folder):
         os.makedirs(trial_folder)
-    datasets_fpath = trial_folder / Path(exp_name + f_name)
-    with open(datasets_fpath, "w") as f:
-        json.dump(datasets, f)
+
+    dst_datasets_fpath = trial_folder / Path(trial_name + f_name)
+    if os.path.exists(dst_datasets_fpath):
+        prev_dataset = get_dataset_json(dst_datasets_fpath)
+    else:
+        prev_dataset = get_dataset_json(src_datasets_path)
+
+    prev_dataset[updated_dataset["dataset_name"]] = updated_dataset
+    with open(dst_datasets_fpath, "w") as f:
+        json.dump(prev_dataset, f)
 
 
 def prep_dataset(
@@ -549,11 +557,11 @@ def run_micro_exp(
         _type_: _description_
     """
     micro_exp_results = []
-    micro_exp_df = load_design(exp_design, dir_designs, "run")
+    micro_experiment_df = load_design(exp_design, dir_designs, "run")
     feat_train, _, res_train, _, dataset_info = prep_dataset(
             path_to_prob, dataset_prob, do_refresh
         )
-    for _, micro_exp_row in micro_exp_df.iterrows():
+    for _, micro_exp_row in micro_experiment_df.iterrows():
         val_los, val_met_1, val_met_2, val_met_3 = eval_model(
             micro_exp_row, dataset_info,
             feat_train, res_train,
@@ -581,13 +589,13 @@ def run_micro_exp(
             micro_exp_results.append(micro_exp_row_list)
 
     if dataset_info["is_regression"]:
-        micro_col = micro_exp_df.columns.values.tolist()
+        micro_col = micro_experiment_df.columns.values.tolist()
         micro_col.append("mae")
         micro_col.append("mse")
         micro_col.append("avg_mae")
         micro_col.append("avg_mse")
     else:
-        micro_col = micro_exp_df.columns.values.tolist()
+        micro_col = micro_experiment_df.columns.values.tolist()
         micro_col.append("loss")
         micro_col.append("accuracy")
         micro_col.append("precision")
@@ -660,70 +668,40 @@ if os.path.isfile(os.path.join(trial_dir, meta_exp_name)):
     print("continuw")
 assign_heyperparameters(meta_exp_row)
 
-#%%
-df, info = run_micro_exp(
-        case_study, experimental_design,
+micro_exp_df, updated_info = run_micro_exp(
+        experimental_design, case_study,
         refreshing_sampling, designs_dir,
         datasets_json_path
 )
 
-
-
-
-
-
 #%%
 
-# micro_exp_results = []
-# micro_exp_df = load_design(experimental_design , designs_dir, "run")
-# for idx, micro_exp_row in micro_exp_df.iterrows():
-#     X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
-#         datasets_json_path, case_study, refreshing_sampling
-#     )
-#     val_los, val_met_1, val_met_2, val_met_3 = eval_model(
-#         micro_exp_row, dataset_info,
-#         X_train, y_train,
-#         EPOCHS, N_FOLDS,
-#         refreshing_sampling, EAGEAR_MODE,
-#         COMPILE_OPTIMIZER, DO_EARLY_STOPPING
-#     )
-#     if dataset_info["is_regression"]:
-#         micro_exp_row_list = micro_exp_row.tolist()
-#         micro_exp_row_list.append(val_los)
-#         micro_exp_row_list.append(val_met_1)
-#         micro_exp_row_list.append(np.average(val_los))
-#         micro_exp_row_list.append(np.average(val_met_1))
-#         micro_exp_results.append(micro_exp_row_list)
-#     else:
-#         micro_exp_row_list = micro_exp_row.tolist()
-#         micro_exp_row_list.append(val_los)
-#         micro_exp_row_list.append(val_met_1)
-#         micro_exp_row_list.append(val_met_2)
-#         micro_exp_row_list.append(val_met_3)
-#         micro_exp_row_list.append(np.average(val_los))
-#         micro_exp_row_list.append(np.average(val_met_1))
-#         micro_exp_row_list.append(np.average(val_met_2))
-#         micro_exp_row_list.append(np.average(val_met_3))
-#         micro_exp_results.append(micro_exp_row_list)
 
-# if dataset_info["is_regression"]:
-#     micro_col = micro_exp_df.columns.values.tolist()
-#     micro_col.append("mae")
-#     micro_col.append("mse")
-#     micro_col.append("avg_mae")
-#     micro_col.append("avg_mse")
-# else:
-#     micro_col = micro_exp_df.columns.values.tolist()
-#     micro_col.append("loss")
-#     micro_col.append("accuracy")
-#     micro_col.append("precision")
-#     micro_col.append("recall")
-#     micro_col.append("avg_loss")
-#     micro_col.append("avg_accuracy")
-#     micro_col.append("avg_precision")
-#     micro_col.append("avg_recall")
+def save_holdout_idx(
+        src_datasets_path: Path, updated_dataset: dict,
+        trial_folder: Path, trial_name: str,
+        f_name: str = "datasets.json"
+):
+    """Save the indices of the test dataset
 
-# micro_res_df = pd.DataFrame(micro_exp_results, columns=micro_col)
+    Args:
+        datasets (json): _description_
+        trial_path (Path): path to the trail directory
+        f_name (str): _description_
+    """
+    if not os.path.exists(trial_folder):
+        os.makedirs(trial_folder)
+
+    dst_datasets_fpath = trial_folder / Path(trial_name + f_name)
+    if os.path.exists(dst_datasets_fpath):
+        prev_dataset = get_dataset_json(dst_datasets_fpath)
+    else:
+        prev_dataset = get_dataset_json(src_datasets_path)
+
+    prev_dataset[updated_dataset["dataset_name"]] = updated_dataset
+    with open(dst_datasets_fpath, "w") as f:
+        json.dump(prev_dataset, f)
+
 
 
 #%%
