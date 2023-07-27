@@ -185,8 +185,7 @@ def get_split_idx(
 
 def save_holdout_idx(
         src_datasets_path: Path, updated_dataset: dict,
-        trial_folder: Path, trial_name: str,
-        f_name: str = "datasets.json"
+        trial_folder: Path, f_name: str = "datasets.json"
 ):
     """Save the indices of the test dataset
 
@@ -198,7 +197,7 @@ def save_holdout_idx(
     if not os.path.exists(trial_folder):
         os.makedirs(trial_folder)
 
-    dst_datasets_fpath = trial_folder / Path(trial_name + f_name)
+    dst_datasets_fpath = trial_folder / Path(f_name)
     if os.path.exists(dst_datasets_fpath):
         prev_dataset = get_dataset_json(dst_datasets_fpath)
     else:
@@ -645,7 +644,7 @@ results_dir, datasets_json_path, \
     trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, REPO_DIR)
 
 # Copythe designs in the trial folder for tracking
-backup_designs(designs_dir, trial_dir)
+record_trial_exp_designs(designs_dir, trial_dir)
 
 # log parameters in the experiment
 LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '.log'
@@ -657,8 +656,10 @@ logger.info("number of folds for cross-validation: %s", N_FOLDS)
 logger.info("Run in eager mode: %s", EAGEAR_MODE)
 logger.info("optimize compiler: %s", COMPILE_OPTIMIZER)
 logger.info("use early stopping: %s", DO_EARLY_STOPPING)
-logger.info("hyperparameter levels: %s", HYPERPARAMETER_DIC)
-logger.info("meta-factors' levels: %s", META_FACTOR_DIC)
+logger.info("hyperparameter levels:")
+logger.info(HYPERPARAMETER_DIC)
+logger.info("meta-factors' levels:")
+logger.info(META_FACTOR_DIC)
 handler.close()
 
 meta_exp_df = load_design("meta_experiment", designs_dir)
@@ -673,34 +674,10 @@ micro_exp_df, updated_info = run_micro_exp(
         refreshing_sampling, designs_dir,
         datasets_json_path
 )
-
-#%%
-
-
-def save_holdout_idx(
-        src_datasets_path: Path, updated_dataset: dict,
-        trial_folder: Path, trial_name: str,
-        f_name: str = "datasets.json"
-):
-    """Save the indices of the test dataset
-
-    Args:
-        datasets (json): _description_
-        trial_path (Path): path to the trail directory
-        f_name (str): _description_
-    """
-    if not os.path.exists(trial_folder):
-        os.makedirs(trial_folder)
-
-    dst_datasets_fpath = trial_folder / Path(trial_name + f_name)
-    if os.path.exists(dst_datasets_fpath):
-        prev_dataset = get_dataset_json(dst_datasets_fpath)
-    else:
-        prev_dataset = get_dataset_json(src_datasets_path)
-
-    prev_dataset[updated_dataset["dataset_name"]] = updated_dataset
-    with open(dst_datasets_fpath, "w") as f:
-        json.dump(prev_dataset, f)
+save_holdout_idx(
+        datasets_json_path, updated_info,
+        trial_dir
+)
 
 
 
