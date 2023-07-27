@@ -19,7 +19,10 @@ from keras.optimizers import SGD, Adam
 from keras.callbacks import EarlyStopping
 
 
-def get_repo_folders(trial_title: Path, repo_folder: Path):
+def get_repo_folders(
+        trial_title: str, repo_folder: Path,
+        meta_exp_dir_name: str="meta_runs"
+):
     """Get paths to trials, designs, datasets, and results
 
     Args:
@@ -33,8 +36,11 @@ def get_repo_folders(trial_title: Path, repo_folder: Path):
     path_to_data = \
         repo_folder / Path("development/datasets/datasets.json")
     trial_fol = results_fol / trial_title
+    meta_run_result_fol = trial_fol / meta_exp_dir_name
     if not os.path.exists(trial_fol):
         os.makedirs(trial_fol)
+    if not os.path.exists(meta_run_result_fol):
+        os.makedirs(meta_run_result_fol)
     designs_fol = repo_folder / Path("designs")
     return results_fol, path_to_data, trial_fol, designs_fol
 
@@ -610,8 +616,58 @@ def run_micro_exp(
     return meta_run_res_df, dataset_info
 
 
+def save_meat_run_results(
+        meat_run_results: pd.DataFrame,
+        path_to_store_meta_run: Path
+):
+    meat_run_results.to_csv(path_to_store_meta_run, index=False)
+
+
+def validate_hyperparameters(
+        designs_fol_path: Path,
+        trial_fol_path: Path,
+        path_to_dataets: Path,
+        val_res_folder_name: Path = Path("meta_runs"),
+        meta_exp_design_name: str = "meta_experiment"
+):
+    """Validates the hyperparameters for each meta-run and saves them
+
+    Args:
+        designs_fol_path (Path): _description_
+        trial_fol_path (Path): _description_
+        path_to_dataets (Path): _description_
+        val_res_folder_name (Path, optional): _description_. Defaults to Path("meta_runs").
+        meta_exp_design_name (str, optional): _description_. Defaults to "meta_experiment".
+    """
+    meta_exp_df = load_design(meta_exp_design_name, designs_fol_path)
+    for _, meta_exp_row in meta_exp_df.iterrows():
+        meta_run_name = "metarun_" + str(meta_exp_row["run"]) + ".csv"
+        meta_run_path = (
+            trial_fol_path / val_res_folder_name / 
+            Path(meta_run_name)
+        )
+
+        if os.path.isfile(os.path.join(meta_run_path)):
+            continue
+        assign_heyperparameters(meta_exp_row)
+        micro_exp_res_df, updated_info = run_micro_exp(
+                experimental_design, case_study,
+                refreshing_sampling, designs_fol_path,
+                path_to_dataets
+        )
+        save_holdout_idx(
+                path_to_dataets, updated_info,
+                trial_fol_path
+        )
+        save_meat_run_results(
+            micro_exp_res_df, meta_run_path
+        )
+
+
 TRIAL_NAME = Path("trial_0")
 REPO_DIR = Path(os.getcwd()).parents[0]
+META_RUN_DIR_NAME = Path("meta_runs")
+META_EXP_DESIGN_NAME = "meta_experiment"
 TRAIN_SIZE = 0.7
 EPOCHS = 2
 N_FOLDS = 3
@@ -645,7 +701,9 @@ META_FACTOR_DIC = {
 
 # Get paths to read datasets and save the results
 results_dir, datasets_json_path, \
-    trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, REPO_DIR)
+    trial_dir, designs_dir = get_repo_folders(
+        TRIAL_NAME, REPO_DIR, META_RUN_DIR_NAME
+    )
 
 # Copythe designs in the trial folder for tracking
 record_trial_exp_designs(designs_dir, trial_dir)
@@ -664,39 +722,14 @@ logger.info("hyperparameter levels:")
 logger.info(HYPERPARAMETER_DIC)
 logger.info("meta-factors' levels:")
 logger.info(META_FACTOR_DIC)
+
+
+validate_hyperparameters(
+    designs_dir, trial_dir,
+    datasets_json_path
+)
+
 handler.close()
-
-meta_exp_df = load_design("meta_experiment", designs_dir)
-meta_exp_row = meta_exp_df .iloc[0]
-meta_exp_name = "metarun_" + str(meta_exp_row["run"]) + ".csv"
-if os.path.isfile(os.path.join(trial_dir, meta_exp_name)):
-    print("continuw")
-assign_heyperparameters(meta_exp_row)
-meta_run_start_time = time.time()
-micro_exp_res_df, updated_info = run_micro_exp(
-        experimental_design, case_study,
-        refreshing_sampling, designs_dir,
-        datasets_json_path
-)
-save_holdout_idx(
-        datasets_json_path, updated_info,
-        trial_dir
-)
-
-
-#%%
-def save_meat_run_results(
-        meat_run_results: pd.DataFrame,
-        meat_run_results_name: str,
-        path_to_store_meta_run: Path
-):
-    
-    meta_run_csv_fpath = path_to_store_meta_run / Path("meta_runs") / meat_run_results_name
-    meat_run_results.to_csv(meta_run_csv_fpath, index=False)
-
-save_meat_run_results(
-    micro_exp_res_df, meta_exp_name, trial_dir
-)
 
 
 
