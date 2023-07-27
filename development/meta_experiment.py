@@ -73,7 +73,7 @@ def record_trial_exp_designs(backup_dir: Path, design_src: Path):
             shutil.copy(file_path, dst_folder)
 
 
-def create_logger(path_to_log: str) -> logging:
+def create_logger(path_to_log: str, logging_lvl = logging.DEBUG) -> logging:
     """Cleans existing logs, and creates a logger
 
     Args:
@@ -83,7 +83,7 @@ def create_logger(path_to_log: str) -> logging:
         logging: _description_
     """
     # Create a logger object
-    logging.basicConfig(level=logging.DEBUG)
+    logging.basicConfig(level=logging_lvl)
     log_obj = logging.getLogger(__name__)
     # empty existing log to keep it clean
     with open(path_to_log, 'w'):
@@ -560,6 +560,7 @@ def run_micro_exp(
     feat_train, _, res_train, _, dataset_info = prep_dataset(
             path_to_prob, dataset_prob, do_refresh
         )
+    meta_run_start_time = time.time()
     for _, micro_exp_row in micro_experiment_df.iterrows():
         val_los, val_met_1, val_met_2, val_met_3 = eval_model(
             micro_exp_row, dataset_info,
@@ -586,7 +587,8 @@ def run_micro_exp(
             micro_exp_row_list.append(np.average(val_met_2))
             micro_exp_row_list.append(np.average(val_met_3))
             micro_exp_results.append(micro_exp_row_list)
-
+    
+    meta_run_computational_time = time.time() - meta_run_start_time
     if dataset_info["is_regression"]:
         micro_col = micro_experiment_df.columns.values.tolist()
         micro_col.append("mae")
@@ -603,7 +605,9 @@ def run_micro_exp(
         micro_col.append("avg_accuracy")
         micro_col.append("avg_precision")
         micro_col.append("avg_recall")
-    return pd.DataFrame(micro_exp_results, columns=micro_col), dataset_info
+    meta_run_res_df = pd.DataFrame(micro_exp_results, columns=micro_col)
+    meta_run_res_df["exp_total_time_sec"] = meta_run_computational_time
+    return meta_run_res_df, dataset_info
 
 
 TRIAL_NAME = Path("trial_0")
@@ -647,7 +651,7 @@ results_dir, datasets_json_path, \
 record_trial_exp_designs(designs_dir, trial_dir)
 
 # log parameters in the experiment
-LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '.log'
+LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '_info.log'
 logger, handler = create_logger(LOGGER_PATH)
 
 logger.info("TRAINING SIZE (training and testing): %s", TRAIN_SIZE)
@@ -668,7 +672,7 @@ meta_exp_name = "metarun_" + str(meta_exp_row["run"]) + ".csv"
 if os.path.isfile(os.path.join(trial_dir, meta_exp_name)):
     print("continuw")
 assign_heyperparameters(meta_exp_row)
-
+meta_run_start_time = time.time()
 micro_exp_df, updated_info = run_micro_exp(
         experimental_design, case_study,
         refreshing_sampling, designs_dir,
