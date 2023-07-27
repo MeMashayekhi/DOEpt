@@ -673,7 +673,7 @@ if os.path.isfile(os.path.join(trial_dir, meta_exp_name)):
     print("continuw")
 assign_heyperparameters(meta_exp_row)
 meta_run_start_time = time.time()
-micro_exp_df, updated_info = run_micro_exp(
+micro_exp_res_df, updated_info = run_micro_exp(
         experimental_design, case_study,
         refreshing_sampling, designs_dir,
         datasets_json_path
@@ -682,6 +682,23 @@ save_holdout_idx(
         datasets_json_path, updated_info,
         trial_dir
 )
+
+
+#%%
+def save_meat_run_results(
+        meat_run_results: pd.DataFrame,
+        meat_run_results_name: str,
+        path_to_store_meta_run: Path
+):
+    
+    meta_run_csv_fpath = path_to_store_meta_run / Path("meta_runs") / meat_run_results_name
+    meat_run_results.to_csv(meta_run_csv_fpath, index=False)
+
+save_meat_run_results(
+    micro_exp_res_df, meta_exp_name, trial_dir
+)
+
+
 
 
 
