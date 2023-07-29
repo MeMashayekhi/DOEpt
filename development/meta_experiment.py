@@ -20,8 +20,8 @@ from keras.callbacks import EarlyStopping
 
 
 def get_repo_folders(
-        trial_title: str, repo_folder: Path,
-        meta_exp_dir_name: str="meta_runs"
+        trial_title: str,
+        meta_exp_dir_name: str = "meta_runs"
 ):
     """Get paths to trials, designs, datasets, and results
 
@@ -32,6 +32,7 @@ def get_repo_folders(
     Returns:
         _type_: _description_
     """
+    repo_folder = Path(__file__).resolve().parents[1]
     results_fol = repo_folder / Path("results")
     path_to_data = \
         repo_folder / Path("development/datasets/datasets.json")
@@ -712,9 +713,6 @@ def validate_hyperparameters(
 
 
 TRIAL_NAME = Path("trial_0")
-REPO_DIR = Path(os.getcwd())
-META_RUN_DIR_NAME = Path("meta_runs")
-META_EXP_DESIGN_NAME = "meta_experiment"
 TRAIN_SIZE = 0.7
 EPOCHS = 2
 N_FOLDS = 3
@@ -748,9 +746,7 @@ META_FACTOR_DIC = {
 
 # Get paths to read datasets and save the results
 results_dir, datasets_json_path, \
-    trial_dir, designs_dir = get_repo_folders(
-        TRIAL_NAME, REPO_DIR, META_RUN_DIR_NAME
-    )
+    trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
 
 # Copy the designs in the trial folder for tracking
 record_trial_exp_designs(trial_dir, designs_dir)
