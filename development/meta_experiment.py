@@ -452,7 +452,7 @@ def eval_regressor(
         sequential_model (Sequential): _description_
         num_epochs (int): _description_
         prob_specs (dict): _description_
-        rand_state_val (_type_, optional): _description_. Defaults to Nonerefereshing_val:True.
+        rand_state_val (_type_, optional): _description_. Defaults to None
 
     Returns:
         _type_: _description_
@@ -668,6 +668,12 @@ def save_meat_run_results(
         meat_run_results: pd.DataFrame,
         path_to_store_meta_run: Path
 ):
+    """Saves the results of meta runs in validation folder
+
+    Args:
+        meat_run_results (pd.DataFrame): _description_
+        path_to_store_meta_run (Path): _description_
+    """
     meat_run_results.to_csv(path_to_store_meta_run, index=False)
 
 
