@@ -101,6 +101,55 @@ def create_logger(path_to_log: str, logging_lvl = logging.DEBUG) -> logging:
     return log_obj, handler_obj
 
 
+def log_trial_parameters(
+        path_to_traial_dir: Path, name_of_trail: str,
+        train_size_par: float, epoch_par: int,
+        n_folds_par: int, eagar_mode_par: bool,
+        jit_compiler_par: bool, early_stopping_par: bool,
+        hyp_space: dict, meta_factors_dic: dict,
+        lvl_of_logging=logging.DEBUG
+):
+    """Logs the parameters for the trials
+    to track the trials.
+
+    Args:
+        path_to_traial_dir (Path): _description_
+        name_of_trail (str): _description_
+        train_size_par (float): _description_
+        epoch_par (int): _description_
+        n_folds_par (int): _description_
+        eagar_mode_par (bool): _description_
+        jit_compiler_par (bool): _description_
+        early_stopping_par (bool): _description_
+        hyp_space (dict): _description_
+        meta_factors_dic (dict): _description_
+        lvl_of_logging (_type_, optional):
+            _description_. Defaults to logging.DEBUG.
+
+    Returns:
+        _type_: logging and handler objects.
+        The logging could be used later to log more parameters
+    """
+    if not os.path.exists(path_to_traial_dir):
+        os.makedirs(path_to_traial_dir / name_of_trail)
+    path_to_log = str(path_to_traial_dir / name_of_trail) + '_info.log'
+    logger_obj, handler_obj = create_logger(path_to_log, lvl_of_logging)
+
+    logger_obj.info("TRAINING SIZE (training and testing): %s", train_size_par)
+    logger_obj.info("EPOCHS: %s", epoch_par)
+    logger_obj.info("number of folds for cross-validation: %s", n_folds_par)
+    logger_obj.info("Run in eager mode: %s", eagar_mode_par)
+    logger_obj.info("optimize compiler: %s", jit_compiler_par)
+    logger_obj.info("use early stopping: %s", early_stopping_par)
+    logger_obj.info("-----hyperparameter levels-----")
+    for hyp_key, hyp_value in hyp_space.items():
+        logger_obj.info("%s: %s" % (hyp_key, hyp_value))
+    logger_obj.info("-----meta-factors' levels-----")
+    for meta_key, meta_value in meta_factors_dic.items():
+        logger_obj.info("%s: %s" % (meta_key, meta_value))
+    return logger_obj, handler_obj
+
+
 def get_dataset_json(f_path: Path) -> json:
     """Get the json fie containing the dataset specifications
 
@@ -705,33 +754,22 @@ results_dir, datasets_json_path, \
         TRIAL_NAME, REPO_DIR, META_RUN_DIR_NAME
     )
 
-# Copythe designs in the trial folder for tracking
+# Copy the designs in the trial folder for tracking
 record_trial_exp_designs(designs_dir, trial_dir)
 
-# log parameters in the experiment
-LOGGER_PATH = str(trial_dir / TRIAL_NAME) + '_info.log'
-logger, handler = create_logger(LOGGER_PATH)
-
-logger.info("TRAINING SIZE (training and testing): %s", TRAIN_SIZE)
-logger.info("EPOCHS: %s", EPOCHS)
-logger.info("number of folds for cross-validation: %s", N_FOLDS)
-logger.info("Run in eager mode: %s", EAGEAR_MODE)
-logger.info("optimize compiler: %s", COMPILE_OPTIMIZER)
-logger.info("use early stopping: %s", DO_EARLY_STOPPING)
-logger.info("hyperparameter levels:")
-logger.info(HYPERPARAMETER_DIC)
-logger.info("meta-factors' levels:")
-logger.info(META_FACTOR_DIC)
-
+log_trial_parameters(
+        trial_dir, TRIAL_NAME,
+        TRAIN_SIZE, EPOCHS,
+        N_FOLDS, EAGEAR_MODE,
+        COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+        HYPERPARAMETER_DIC, META_FACTOR_DIC,
+        lvl_of_logging=logging.DEBUG
+)
 
 validate_hyperparameters(
     designs_dir, trial_dir,
     datasets_json_path
 )
-
-handler.close()
-
-
 
 
 
