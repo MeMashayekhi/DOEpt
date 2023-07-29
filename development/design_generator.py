@@ -17,7 +17,7 @@ def get_design_dir() -> Path:
     Returns:
         Path: _description_
     """
-    repo_path = Path(os.path.abspath('.'))
+    repo_path = Path(__file__).resolve().parents[1]
     design_dir = repo_path / Path("designs")
     if not os.path.exists(design_dir):
         os.makedirs(design_dir)
@@ -64,7 +64,7 @@ def assign_hyp_to_design(design: pd.DataFrame, hyp: dict) -> pd.DataFrame:
         design_points = sorted(design[col].unique().tolist())
         hyp_levels = sorted(hyp[col])
 
-        if isinstance(hyp_levels[-1], str):
+        if isinstance(hyp_levels[-1], (str, bool)):
             # replace unique values with different values
             if len(hyp_levels) != len(design_points):
                 print("inequal lengths for {hyp_levels} and {design_points}")
@@ -74,7 +74,7 @@ def assign_hyp_to_design(design: pd.DataFrame, hyp: dict) -> pd.DataFrame:
                     {design_points[idx]: hyp_levels[idx]}
                     )
 
-        if isinstance(hyp_levels[-1], int):
+        elif isinstance(hyp_levels[-1], int):
             # replace unique values with different values
             # Multiply the integers by 10000,
             # so the values don't mix with indices
