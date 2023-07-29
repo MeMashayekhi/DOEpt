@@ -37,8 +37,6 @@ def get_repo_folders(
         repo_folder / Path("development/datasets/datasets.json")
     trial_fol = results_fol / trial_title
     meta_run_result_fol = trial_fol / meta_exp_dir_name
-    if not os.path.exists(trial_fol):
-        os.makedirs(trial_fol)
     if not os.path.exists(meta_run_result_fol):
         os.makedirs(meta_run_result_fol)
     designs_fol = repo_folder / Path("designs")
@@ -714,7 +712,7 @@ def validate_hyperparameters(
 
 
 TRIAL_NAME = Path("trial_0")
-REPO_DIR = Path(os.getcwd()).parents[0]
+REPO_DIR = Path(os.getcwd())
 META_RUN_DIR_NAME = Path("meta_runs")
 META_EXP_DESIGN_NAME = "meta_experiment"
 TRAIN_SIZE = 0.7
