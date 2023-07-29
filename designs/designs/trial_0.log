@@ -1,8 +1,0 @@
-TRAINING SIZE (training and testing): 0.7
-EPOCHS: 2
-number of folds for cross-validation: 3
-Run in eager mode: False
-optimize compiler: False
-use early stopping: True
-hyperparameter levels: {'hidden_layers': [2, 10], 'batch_size': [32, 256], 'learning_rate': [0.0001, 0.6], 'dropout_rate': [0, 0.5], 'neurons': [50, 200], 'activation_first': ['relu', 'tanh'], 'activation': ['relu', 'tanh'], 'optimizer': ['Adam', 'SGD']}
-meta-factors' levels: {'case_study': ['balance_scale', 'banknote_authentication', 'blood_transformation', 'climate', 'contraceptive_method_choice', 'electricity_grid_stability_regression', 'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring', 'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot', 'white_wine_quality', 'wholesale_customers'], 'experimental_design': ['plackett_burman', 'definitive_screening', 'fractional_factorial_v', 'random', 'full_factorial'], 'refreshing_sampling': [True, False]}
