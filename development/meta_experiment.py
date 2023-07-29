@@ -265,7 +265,7 @@ def prep_dataset(
         datasets_loc: Path, dataset_prob: str,
         # trial_dir: Path, experiment_name: str,
         do_refereshing: bool, traininig_size: float = 0.7
-    ):
+):
     """Loads data and splits the features and target variable
     for training and teststing.
 
@@ -335,16 +335,16 @@ def compile_model(
     Returns:
         Sequential: _description_
     """
-    
+
     # Assign the values to hyperparamters based on the run
     assign_heyperparameters(hyp_lvl_dict)
-    
+
     # Set optimizer and learning rate
     if optimizer == 'Adam':
         optimizer_val = Adam(lr=learning_rate)
     elif optimizer == 'SGD':
         optimizer_val = SGD(lr=learning_rate)
-    
+
     # Set metrics and loss
     if problem_specs["is_regression"]:
         loss_val , metrics_val = 'mae', ['mse']
@@ -753,7 +753,7 @@ results_dir, datasets_json_path, \
     )
 
 # Copy the designs in the trial folder for tracking
-record_trial_exp_designs(designs_dir, trial_dir)
+record_trial_exp_designs(trial_dir, designs_dir)
 
 log_trial_parameters(
         trial_dir, TRIAL_NAME,
