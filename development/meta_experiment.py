@@ -18,7 +18,7 @@ from keras.models import Sequential
 from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
 from keras.callbacks import EarlyStopping
-
+from scipy.optimize import minimize
 
 def get_repo_folders(
         trial_title: str,
@@ -845,7 +845,6 @@ assign_heyperparameters(row)
 validated_run = load_validated_meta_run(run, trial_dir)
 splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
 
-#%%
 hyp_col_names = list(HYPERPARAMETER_DIC.keys())
 if "accuracy" in validated_run.columns:
     response_col_name = "accuracy"
@@ -853,76 +852,177 @@ elif "mse" in validated_run.columns:
     response_col_name = "mse"
 
 
+#%%
+
+
 
 
 
 
 #%%
-# Import RBFOpt
-from rbfopt import RbfoptUserBlackBox
-from rbfopt import RbfoptAlgorithm
-from rbfopt import RbfoptSettings
+# Load the validated_run dataframe
+validated_run = pd.read_csv("validated_run.csv")
 
-# Define your objective function
-# Note that it takes a list of parameters and returns a scalar value
-# Also note that it uses a dictionary to map categorical variables to strings
-def my_fun(par):
-    # Map categorical variables to strings
-    optimizer_dict = {1: "Adam", 2: "SGD"}
-    activation_dict = {1: "relu", 2: "tanh"}
-    optimizer = optimizer_dict[par[7]]
-    activation_first = activation_dict[par[1]]
-    activation = activation_dict[par[2]]
-    # Extract other parameters
-    dropout_rate = par[3]
-    learning_rate = par[4]
-    hidden_layers = int(par[5])
-    batch_size = int(par[6])
-    neurons = int(par[8])
-    # Define your neural network model using the parameters
-    # For example using keras or sklearn
-    # Note that this is just a dummy example, you should use your own model and data
-    from sklearn.neural_network import MLPRegressor
-    model = MLPRegressor(solver=optimizer, activation=activation, learning_rate_init=learning_rate, hidden_layer_sizes=(hidden_layers, neurons), batch_size=batch_size, max_iter=1000, random_state=42)
-    # Train your model on your data and evaluate the accuracy on a validation set
-    # For example using sklearn.metrics.accuracy_score
-    # Note that this is just a dummy example, you should use your own data and metric
-    from sklearn.datasets import load_boston
-    from sklearn.model_selection import train_test_split
-    from sklearn.metrics import accuracy_score
-    X, y = load_boston(return_X_y=True)
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-    model.fit(X_train, y_train)
-    y_pred = model.predict(X_test)
-    accuracy = accuracy_score(y_test, y_pred)
-    # Return the negative accuracy because RBFOpt minimizes the objective function
-    return -accuracy
+# Define the target column and the parameter columns
+target = "accuracy"
+parameters = ["activation", "learning_rate"]
 
-# Define your search domain as a list of tuples with lower and upper bounds
-# Note that we use integers for categorical variables and map them to strings in the objective function
-domain = [(2, 10), # hidden_layers (int interval)
-          (1, 2), # activation_first (int discrete)
-          (1, 2), # activation (int discrete)
-          (0, 0.5), # dropout_rate (real interval)
-          (1e-4, 0.6), # learning_rate (real interval)
-          (32, 256), # batch_size (int interval)
-          (1, 2), # optimizer (int discrete)
-          (50, 200)] # neurons (int interval)
+# Define a function to map the parameters to the target
+def func(x):
+    # Convert the numerical values of x to categorical values of activation and learning_rate
+    activation = ["identity", "logistic", "tanh", "relu"][int(x[0])]
+    learning_rate = [0.001, 0.01, 0.1, 1][int(x[1])]
+    # Find the accuracy score for the given parameters in the validated_run dataframe
+    score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
+    # Return the negative of the score since we want to maximize it
+    return -score
 
-# Create a black box object
-bb = RbfoptUserBlackBox(8, # number of parameters
-                        domain, # list of tuples with lower and upper bounds
-                        ["I", "I", "I", "R", "R", "I", "I", "I"], # type of each parameter
-                        my_fun) # objective function
+# Define the initial guess for the optimization
+x0 = [0, 0]
 
-# Create an algorithm object with default settings
-settings = RbfoptSettings(max_evaluations=100)
-alg = RbfoptAlgorithm(settings, bb)
+# Define the bounds for the optimization
+bounds = [(0, 3), (0, 3)]
 
-# Run the optimization and print the results
-val, x, itercount, evalcount, fast_evalcount = alg.optimize()
-print('Best value: {}'.format(-val)) # Negate the value to get the accuracy
-print('Best solution: {}'.format(x))
+# Perform the optimization using scipy.minimize
+result = minimize(func, x0, bounds=bounds)
+
+# Print the optimal values and the optimal score
+print("Optimal values:", result.x)
+print("Optimal score:", -result.fun)
+
+
+
+
+#%%
+# Import libraries
+import pandas as pd
+import numpy as np
+import pygmo as pg
+
+# Load the validated_run dataframe
+validated_run = pd.read_csv("validated_run.csv")
+
+# Define the target column and the parameter columns
+target = "accuracy"
+parameters = ["activation", "learning_rate"]
+
+# Define a class to represent the optimization problem
+class problem:
+    # Define the constructor
+    def __init__(self):
+        # Define the number of dimensions
+        self.dim = 2
+        # Define the lower and upper bounds
+        self.lb = [0, 0]
+        self.ub = [3, 3]
+
+    # Define the fitness function
+    def fitness(self, x):
+        # Convert the numerical values of x to categorical values of activation and learning_rate
+        activation = ["identity", "logistic", "tanh", "relu"][int(x[0])]
+        learning_rate = [0.001, 0.01, 0.1, 1][int(x[1])]
+        # Find the accuracy score for the given parameters in the validated_run dataframe
+        score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
+        # Return the negative of the score since we want to maximize it
+        return [-score]
+
+    # Define the bounds function
+    def get_bounds(self):
+        return (self.lb, self.ub)
+
+# Create an instance of the problem class
+prob = problem()
+
+# Create an instance of the pygmo algorithm class using simulated annealing
+algo = pg.algorithm(pg.simulated_annealing(Ts=10.0, Tf=0.1))
+
+# Create an instance of the pygmo population class with 1 individual
+pop = pg.population(prob, size=1)
+
+# Perform the optimization using pygmo.evolve
+pop = algo.evolve(pop)
+
+# Print the optimal values and the optimal score
+print("Optimal values:", pop.champion_x)
+print("Optimal score:", -pop.champion_f[0])
+
+
+
+
+#%%
+# Import libraries
+import pandas as pd
+import numpy as np
+import optuna
+
+# Load the validated_run dataframe
+validated_run = pd.read_csv("validated_run.csv")
+
+# Define the target column and the parameter columns
+target = "accuracy"
+parameters = ["activation", "learning_rate"]
+
+# Define a function to map the parameters to the target
+def func(trial):
+    # Suggest a categorical value for activation from the possible values
+    activation = trial.suggest_categorical("activation", ["identity", "logistic", "tanh", "relu"])
+    # Suggest a categorical value for learning_rate from the possible values
+    learning_rate = trial.suggest_categorical("learning_rate", [0.001, 0.01, 0.1, 1])
+    # Find the accuracy score for the given parameters in the validated_run dataframe
+    score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
+    # Return the score since we want to maximize it
+    return score
+
+# Create an instance of the optuna study class with maximization direction
+study = optuna.create_study(direction="maximize")
+
+# Perform the optimization using optuna.optimize
+study.optimize(func, n_trials=16)
+
+# Print the optimal values and the optimal score
+print("Optimal values:", study.best_params)
+print("Optimal score:", study.best_value)
+
+
+
+#%%
+# Import libraries
+import pandas as pd
+import numpy as np
+from hyperopt import fmin, tpe, hp, Trials
+
+# Load the validated_run dataframe
+validated_run = pd.read_csv("validated_run.csv")
+
+# Define the target column and the parameter columns
+target = "accuracy"
+parameters = ["activation", "learning_rate"]
+
+# Define a function to map the parameters to the target
+def func(x):
+    # Get the categorical values of activation and learning_rate from x
+    activation = x["activation"]
+    learning_rate = x["learning_rate"]
+    # Find the accuracy score for the given parameters in the validated_run dataframe
+    score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
+    # Return the negative of the score since we want to maximize it
+    return -score
+
+# Define the parameter space for the optimization
+space = {
+    "activation": hp.choice("activation", ["identity", "logistic", "tanh", "relu"]),
+    "learning_rate": hp.choice("learning_rate", [0.001, 0.01, 0.1, 1])
+}
+
+# Create an instance of the hyperopt trials class
+trials = Trials()
+
+# Perform the optimization using hyperopt.fmin with tree of Parzen estimators algorithm
+best = fmin(func, space, algo=tpe.suggest, max_evals=16, trials=trials)
+
+# Print the optimal values and the optimal score
+print("Optimal values:", best)
+print("Optimal score:", -trials.best_trial["result"]["loss"])
 
 #%%
 # EXP_NAME = "meta_exp_1"
