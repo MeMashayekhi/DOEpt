@@ -3,7 +3,8 @@ EPOCHS: 2
 number of folds for cross-validation: 3
 Run in eager mode: False
 optimize compiler: False
-use early stopping: True
+Is early stopping used: True
+Only these meta-runs are validated and optimized: [5, 19, 46, 56, 91, 98, 130, 141]
 -----hyperparameter levels-----
 hidden_layers: [2, 10]
 batch_size: [32, 256]

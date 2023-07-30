@@ -107,7 +107,8 @@ def log_trial_parameters(
         n_folds_par: int, eagar_mode_par: bool,
         jit_compiler_par: bool, early_stopping_par: bool,
         hyp_space: dict, meta_factors_dic: dict,
-        lvl_of_logging=logging.DEBUG
+        lvl_of_logging=logging.DEBUG,
+        selected_meta_runs_to_analyze: list = None
 ):
     """Logs the parameters for the trials
     to track the trials.
@@ -140,7 +141,15 @@ def log_trial_parameters(
     logger_obj.info("number of folds for cross-validation: %s", n_folds_par)
     logger_obj.info("Run in eager mode: %s", eagar_mode_par)
     logger_obj.info("optimize compiler: %s", jit_compiler_par)
-    logger_obj.info("use early stopping: %s", early_stopping_par)
+    logger_obj.info("Is early stopping used: %s", early_stopping_par)
+    if selected_meta_runs_to_analyze is None:
+        logger_obj.info(
+            "All of meta-runs are selected to be validated and optimized"
+        )
+    else:
+        logger_obj.info(
+            "Only these meta-runs are validated and optimized: %s", selected_meta_runs_to_analyze
+        )
     logger_obj.info("-----hyperparameter levels-----")
     for hyp_key, hyp_value in hyp_space.items():
         logger_obj.info("%s: %s" % (hyp_key, hyp_value))
@@ -611,12 +620,13 @@ def run_micro_exp(
         _type_: _description_
     """
     micro_exp_results = []
-    micro_experiment_df = load_design(exp_design, dir_designs, "run")
+    micro_experiment_df = load_design(exp_design, dir_designs)
     feat_train, _, res_train, _, dataset_info = prep_dataset(
             path_to_prob, dataset_prob, do_refresh
         )
     meta_run_start_time = time.time()
     for _, micro_exp_row in micro_experiment_df.iterrows():
+        micro_run_start_time = time.time()
         val_los, val_met_1, val_met_2, val_met_3 = eval_model(
             micro_exp_row, dataset_info,
             feat_train, res_train,
@@ -630,7 +640,7 @@ def run_micro_exp(
             micro_exp_row_list.append(val_met_1)
             micro_exp_row_list.append(np.average(val_los))
             micro_exp_row_list.append(np.average(val_met_1))
-            micro_exp_results.append(micro_exp_row_list)
+            micro_exp_row_list.append(time.time() - micro_run_start_time)
         else:
             micro_exp_row_list = micro_exp_row.tolist()
             micro_exp_row_list.append(val_los)
@@ -641,25 +651,29 @@ def run_micro_exp(
             micro_exp_row_list.append(np.average(val_met_1))
             micro_exp_row_list.append(np.average(val_met_2))
             micro_exp_row_list.append(np.average(val_met_3))
-            micro_exp_results.append(micro_exp_row_list)
+            micro_exp_row_list.append(time.time() - micro_run_start_time)
     
+        micro_exp_results.append(micro_exp_row_list)
+
     meta_run_computational_time = time.time() - meta_run_start_time
     if dataset_info["is_regression"]:
         micro_col = micro_experiment_df.columns.values.tolist()
+        micro_col.append("val_mae")
+        micro_col.append("val_mse")
         micro_col.append("mae")
         micro_col.append("mse")
-        micro_col.append("avg_mae")
-        micro_col.append("avg_mse")
+        micro_col.append("micro_run_time_s")
     else:
         micro_col = micro_experiment_df.columns.values.tolist()
+        micro_col.append("val_loss")
+        micro_col.append("val_accuracy")
+        micro_col.append("val_precision")
+        micro_col.append("val_recall")
         micro_col.append("loss")
         micro_col.append("accuracy")
         micro_col.append("precision")
         micro_col.append("recall")
-        micro_col.append("avg_loss")
-        micro_col.append("avg_accuracy")
-        micro_col.append("avg_precision")
-        micro_col.append("avg_recall")
+        micro_col.append("micro_run_time_s")
     meta_run_res_df = pd.DataFrame(micro_exp_results, columns=micro_col)
     meta_run_res_df["exp_total_time_sec"] = meta_run_computational_time
     return meta_run_res_df, dataset_info
@@ -682,6 +696,7 @@ def validate_hyperparameters(
         designs_fol_path: Path,
         trial_fol_path: Path,
         path_to_dataets: Path,
+        selected_meta_runs_to_validate: list = None,
         val_res_folder_name: Path = Path("validation"),
         meta_exp_design_name: str = "meta_experiment"
 ):
@@ -691,12 +706,19 @@ def validate_hyperparameters(
         designs_fol_path (Path): _description_
         trial_fol_path (Path): _description_
         path_to_dataets (Path): _description_
-        val_res_folder_name (Path, optional): _description_. Defaults to Path("validation").
-        meta_exp_design_name (str, optional): _description_. Defaults to "meta_experiment".
+        val_res_folder_name (Path, optional):
+            _description_. Defaults to Path("validation").
+        meta_exp_design_name (str, optional):
+            _description_. Defaults to "meta_experiment".
     """
     warnings.filterwarnings("ignore", category=UserWarning)
     meta_exp_df = load_design(meta_exp_design_name, designs_fol_path)
-    for _, meta_exp_row in meta_exp_df.iterrows():
+    if selected_meta_runs_to_validate is None:
+        sampled_meta_exp = meta_exp_df
+    else:
+        sampled_meta_exp = meta_exp_df[meta_exp_df["run"].isin(selected_meta_runs_to_validate)]
+
+    for _, meta_exp_row in sampled_meta_exp.iterrows():
         meta_run_name = "metarun_" + str(meta_exp_row["run"]) + ".csv"
         meta_run_path = (
             trial_fol_path / val_res_folder_name / 
@@ -758,6 +780,11 @@ def load__splitted_data_info(
     return splitted_data_json[name_of_dataset]
 
 
+# Select meta runs to validate and optimize.
+# If it is set to None, it will validate and optimzes all of them.
+# If set to a list of integers, it will go thorough all the meta-runs.
+SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
+
 TRIAL_NAME = Path("trial_0")
 TRAIN_SIZE = 0.7
 EPOCHS = 2
@@ -789,7 +816,6 @@ META_FACTOR_DIC = {
     ],
     "refreshing_sampling": [True, False]
 }
-
 # Get paths to read datasets and save the results
 results_dir, datasets_json_path, \
     trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
@@ -803,19 +829,100 @@ logger, handler = log_trial_parameters(
         N_FOLDS, EAGEAR_MODE,
         COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
         HYPERPARAMETER_DIC, META_FACTOR_DIC,
-        lvl_of_logging=logging.DEBUG
+        logging.DEBUG,
+        SELECTED_META_RUNS
 )
 
-# validate_hyperparameters(
-#     designs_dir, trial_dir,
-#     datasets_json_path
-# )
+validate_hyperparameters(
+    designs_dir, trial_dir,
+    datasets_json_path,
+    SELECTED_META_RUNS
+)
 
 meta_exp_design = load_design("meta_experiment", designs_dir)
 row = meta_exp_design.iloc[0]
 assign_heyperparameters(row)
 validated_run = load_validated_meta_run(run, trial_dir)
 splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
+
+#%%
+hyp_col_names = list(HYPERPARAMETER_DIC.keys())
+if "accuracy" in validated_run.columns:
+    response_col_name = "accuracy"
+elif "mse" in validated_run.columns:
+    response_col_name = "mse"
+
+
+
+
+
+
+#%%
+# Import RBFOpt
+from rbfopt import RbfoptUserBlackBox
+from rbfopt import RbfoptAlgorithm
+from rbfopt import RbfoptSettings
+
+# Define your objective function
+# Note that it takes a list of parameters and returns a scalar value
+# Also note that it uses a dictionary to map categorical variables to strings
+def my_fun(par):
+    # Map categorical variables to strings
+    optimizer_dict = {1: "Adam", 2: "SGD"}
+    activation_dict = {1: "relu", 2: "tanh"}
+    optimizer = optimizer_dict[par[7]]
+    activation_first = activation_dict[par[1]]
+    activation = activation_dict[par[2]]
+    # Extract other parameters
+    dropout_rate = par[3]
+    learning_rate = par[4]
+    hidden_layers = int(par[5])
+    batch_size = int(par[6])
+    neurons = int(par[8])
+    # Define your neural network model using the parameters
+    # For example using keras or sklearn
+    # Note that this is just a dummy example, you should use your own model and data
+    from sklearn.neural_network import MLPRegressor
+    model = MLPRegressor(solver=optimizer, activation=activation, learning_rate_init=learning_rate, hidden_layer_sizes=(hidden_layers, neurons), batch_size=batch_size, max_iter=1000, random_state=42)
+    # Train your model on your data and evaluate the accuracy on a validation set
+    # For example using sklearn.metrics.accuracy_score
+    # Note that this is just a dummy example, you should use your own data and metric
+    from sklearn.datasets import load_boston
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import accuracy_score
+    X, y = load_boston(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    accuracy = accuracy_score(y_test, y_pred)
+    # Return the negative accuracy because RBFOpt minimizes the objective function
+    return -accuracy
+
+# Define your search domain as a list of tuples with lower and upper bounds
+# Note that we use integers for categorical variables and map them to strings in the objective function
+domain = [(2, 10), # hidden_layers (int interval)
+          (1, 2), # activation_first (int discrete)
+          (1, 2), # activation (int discrete)
+          (0, 0.5), # dropout_rate (real interval)
+          (1e-4, 0.6), # learning_rate (real interval)
+          (32, 256), # batch_size (int interval)
+          (1, 2), # optimizer (int discrete)
+          (50, 200)] # neurons (int interval)
+
+# Create a black box object
+bb = RbfoptUserBlackBox(8, # number of parameters
+                        domain, # list of tuples with lower and upper bounds
+                        ["I", "I", "I", "R", "R", "I", "I", "I"], # type of each parameter
+                        my_fun) # objective function
+
+# Create an algorithm object with default settings
+settings = RbfoptSettings(max_evaluations=100)
+alg = RbfoptAlgorithm(settings, bb)
+
+# Run the optimization and print the results
+val, x, itercount, evalcount, fast_evalcount = alg.optimize()
+print('Best value: {}'.format(-val)) # Negate the value to get the accuracy
+print('Best solution: {}'.format(x))
 
 #%%
 # EXP_NAME = "meta_exp_1"
