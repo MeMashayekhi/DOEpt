@@ -6,6 +6,7 @@ import os
 import logging
 import shutil
 import time
+import warnings
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -21,7 +22,7 @@ from keras.callbacks import EarlyStopping
 
 def get_repo_folders(
         trial_title: str,
-        meta_exp_dir_name: str = "meta_runs"
+        meta_exp_dir_name: str = "validation"
 ):
     """Get paths to trials, designs, datasets, and results
 
@@ -681,7 +682,7 @@ def validate_hyperparameters(
         designs_fol_path: Path,
         trial_fol_path: Path,
         path_to_dataets: Path,
-        val_res_folder_name: Path = Path("meta_runs"),
+        val_res_folder_name: Path = Path("validation"),
         meta_exp_design_name: str = "meta_experiment"
 ):
     """Validates the hyperparameters for each meta-run and saves them
@@ -690,9 +691,10 @@ def validate_hyperparameters(
         designs_fol_path (Path): _description_
         trial_fol_path (Path): _description_
         path_to_dataets (Path): _description_
-        val_res_folder_name (Path, optional): _description_. Defaults to Path("meta_runs").
+        val_res_folder_name (Path, optional): _description_. Defaults to Path("validation").
         meta_exp_design_name (str, optional): _description_. Defaults to "meta_experiment".
     """
+    warnings.filterwarnings("ignore", category=UserWarning)
     meta_exp_df = load_design(meta_exp_design_name, designs_fol_path)
     for _, meta_exp_row in meta_exp_df.iterrows():
         meta_run_name = "metarun_" + str(meta_exp_row["run"]) + ".csv"
@@ -716,6 +718,26 @@ def validate_hyperparameters(
         save_meat_run_results(
             micro_exp_res_df, meta_run_path
         )
+
+
+def load_validated_meta_run(
+        meta_run_num: int, path_to_trial: Path,
+        meta_runs_fol_name: Path = Path("validation")
+) -> pd.DataFrame:
+    """loads validated hyperparameters for the meta-run 
+
+    Args:
+        meta_run_num (int): _description_
+        path_to_trial (Path): _description_
+        meta_runs_fol_name (Path, optional): _description_. Defaults to Path("validation").
+
+    Returns:
+        pd.DataFrame: _description_
+    """
+    meta_runs_results_dir = path_to_trial / meta_runs_fol_name
+    validated_meta_run_fname = Path("metarun_%s.csv" % meta_run_num)
+    validated_meta_run_path = meta_runs_results_dir / validated_meta_run_fname
+    return pd.read_csv(validated_meta_run_path)
 
 
 TRIAL_NAME = Path("trial_0")
@@ -757,7 +779,7 @@ results_dir, datasets_json_path, \
 # Copy the designs in the trial folder for tracking
 record_trial_exp_designs(trial_dir, designs_dir)
 
-log_trial_parameters(
+logger, handler = log_trial_parameters(
         trial_dir, TRIAL_NAME,
         TRAIN_SIZE, EPOCHS,
         N_FOLDS, EAGEAR_MODE,
@@ -771,7 +793,10 @@ validate_hyperparameters(
     datasets_json_path
 )
 
-
+meta_exp_design = load_design("meta_experiment", designs_dir)
+row = meta_exp_design.iloc[0]
+assign_heyperparameters(row)
+validated_run = load_validated_meta_run(run, trial_dir)
 
 #%%
 # EXP_NAME = "meta_exp_1"
