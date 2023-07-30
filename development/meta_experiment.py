@@ -740,6 +740,24 @@ def load_validated_meta_run(
     return pd.read_csv(validated_meta_run_path)
 
 
+def load__splitted_data_info(
+        path_to_trails_fol: Path,
+        name_of_dataset: str
+) -> dict:
+    """Loads a dictionary containing split indices of the dataset
+
+    Args:
+        path_to_trails_fol (Path): _description_
+        name_of_dataset (str): _description_
+
+    Returns:
+        dict: _description_
+    """
+    splitted_data_json_path = path_to_trails_fol / Path("datasets.json")
+    splitted_data_json = get_dataset_json(splitted_data_json_path)
+    return splitted_data_json[name_of_dataset]
+
+
 TRIAL_NAME = Path("trial_0")
 TRAIN_SIZE = 0.7
 EPOCHS = 2
@@ -788,15 +806,16 @@ logger, handler = log_trial_parameters(
         lvl_of_logging=logging.DEBUG
 )
 
-validate_hyperparameters(
-    designs_dir, trial_dir,
-    datasets_json_path
-)
+# validate_hyperparameters(
+#     designs_dir, trial_dir,
+#     datasets_json_path
+# )
 
 meta_exp_design = load_design("meta_experiment", designs_dir)
 row = meta_exp_design.iloc[0]
 assign_heyperparameters(row)
 validated_run = load_validated_meta_run(run, trial_dir)
+splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
 
 #%%
 # EXP_NAME = "meta_exp_1"
