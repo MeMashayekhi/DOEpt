@@ -20,6 +20,47 @@ from keras.optimizers import SGD, Adam
 from keras.callbacks import EarlyStopping
 from scipy.optimize import minimize
 
+
+def sort_dict(unsorted_dict: dict) -> dict:
+    """Sort the numerical values of keys in an ascending order
+
+    Args:
+        unsorted_dict (dict): _description_
+
+    Returns:
+        dict: _description_
+    """
+    for dict_key, dict_value in unsorted_dict.items():
+        # sort the list in ascending order
+        value = sorted(dict_value)
+        # update the dictionary with the sorted list
+        unsorted_dict[dict_key] = value
+    return unsorted_dict
+
+
+def get_df_col_unique_values(
+    dataframe: pd.DataFrame,
+    col_names_list: list
+) -> dict:
+    """Gets the unique values of selected columns
+
+    Args:
+        dataframe (pd.DataFrame): _description_
+        col_names_list (list): _description_
+
+    Returns:
+        dict: _description_
+    """
+    # initialize an empty dictionary
+    uq_values = {}
+    # loop through the list of columns
+    for col in col_names_list:
+        # get the unique values of the column and convert to a list
+        uq_values[col] = list(dataframe[col].unique())
+    # return the dictionary
+    return sort_dict(uq_values)
+
+
 def get_repo_folders(
         trial_title: str,
         meta_exp_dir_name: str = "validation"
@@ -851,8 +892,56 @@ if "accuracy" in validated_run.columns:
 elif "mse" in validated_run.columns:
     response_col_name = "mse"
 
+uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
+
+
+def map_hyp_to_reponse(x):
+    # Initialize an empty dictionary to store the parameters
+    params = {}
+    # Loop through the columns and convert the numerical values of x to categorical values
+    for i, col in enumerate(hyp_col_names):
+        params[col] = uq_hyp_design_values[col][int(x[i])]
+    # Find the accuracy score for the given parameters in the validated_run dataframe
+    score = validated_run.loc[
+        (
+            validated_run[hyp_col_names] == pd.Series(params)
+        ).all(axis=1), response_col_name
+    ].values[0]
+    return -score
+
+
+x_initial = [0 for i in range(len(uq_hyp_design_values))]
+
+var_bound = [(0, len(v)) for _, v in uq_hyp_design_values.items()]
 
 #%%
+result = minimize(map_hyp_to_reponse, x_initial, bounds=var_bound)
+
+
+#%%
+def map_hyp_to_reponse(x):
+    # Define a dictionary to store the possible values for each column
+    values = {
+        "hidden_layers": [1, 2, 3],
+        "batch_size": [32, 64, 128],
+        "learning_rate": [0.001, 0.01, 0.1, 1],
+        "dropout_rate": [0.1, 0.2, 0.3, 0.4],
+        "neurons": [16, 32, 64, 128],
+        "activation_first": ["relu", "tanh", "sigmoid"],
+        "activation": ["identity", "logistic", "tanh", "relu"],
+        "optimizer": ["adam", "sgd", "rmsprop"]
+    }
+    # Initialize an empty dictionary to store the parameters
+    params = {}
+    # Loop through the columns and convert the numerical values of x to categorical values
+    for i, col in enumerate(parameters):
+        params[col] = values[col][int(x[i])]
+    # Find the accuracy score for the given hyperparameters in the validated_run dataframe
+    score = validated_run.loc[
+        (validated_run[parameters] == pd.Series(params)).all(axis=1), target
+    ].values[0]
+    # Return the negative of the score since we want to maximize it
+    return -score
 
 
 
