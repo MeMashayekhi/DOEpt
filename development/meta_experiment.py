@@ -821,12 +821,71 @@ def load__splitted_data_info(
     return splitted_data_json[name_of_dataset]
 
 
+def save_opti_results(
+        opt_values: pd.DataFrame,
+        trial_dir_pat: Path,
+        meta_run_number: int,
+        opt_fol_name: str
+):
+    """Saves the optimization results
+
+    Args:
+        opt_values (pd.DataFrame): _description_
+        trial_dir_pat (Path): _description_
+        meta_run_number (int): _description_
+        opt_fol_name (str): _description_
+    """
+    file_name = Path("metarun_%s.csv" % meta_run_number)
+    optimization_dir_path = (
+        trial_dir_pat / Path("hyp_opt") / Path(opt_fol_name)
+    )
+    if not os.path.exists(optimization_dir_path):
+        os.makedirs(optimization_dir_path)
+    file_path = optimization_dir_path / file_name
+    opt_values.to_csv(file_path)
+
+
+def opt_pick_best_sample(
+        val_res_df: pd.DataFrame,
+        classification_response_variable: str,
+        regression_response_variable: str,
+        trial_fol_pat: Path, meta_run_numb: int
+)-> pd.DataFrame:
+    """Finds the best sample in a validated meta-run
+
+    Args:
+        val_res_df (pd.DataFrame): _description_
+        classification_response_variable (str): _description_
+        regression_response_variable (str): _description_
+        trial_fol_pat (Path): _description_
+        meta_run_numb (int): _description_
+
+    Returns:
+        pd.DataFrame: _description_
+    """
+    val_res_df["cumulative_micro_run_time_s"] = val_res_df["micro_run_time_s"].cumsum()
+    if classification_response_variable in val_res_df.columns:
+        response_col_name = classification_response_variable
+        best_row = val_res_df.loc[val_res_df[response_col_name].idxmax()]
+    elif regression_response_variable in val_res_df.columns:
+        response_col_name = regression_response_variable
+        best_row = val_res_df.loc[val_res_df[response_col_name].idxmin()]
+    best_row = best_row.to_frame().T
+    best_row.index.name = "exp_order"
+    save_opti_results(
+        best_row, trial_fol_pat, meta_run_numb,
+        "pick_best_sample"
+    )
+
+
 # Select meta runs to validate and optimize.
 # If it is set to None, it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
 SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
 
 TRIAL_NAME = Path("trial_0")
+CLASSIFICATION_RESPONSE = "accuracy"
+REGRESSION_RESPONSE = "mse"
 TRAIN_SIZE = 0.7
 EPOCHS = 2
 N_FOLDS = 3
@@ -883,102 +942,96 @@ validate_hyperparameters(
 meta_exp_design = load_design("meta_experiment", designs_dir)
 row = meta_exp_design.iloc[0]
 assign_heyperparameters(row)
-validated_run = load_validated_meta_run(run, trial_dir)
+meta_run_num = run
+validated_run = load_validated_meta_run(meta_run_num, trial_dir)
 splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
 
-hyp_col_names = list(HYPERPARAMETER_DIC.keys())
-if "accuracy" in validated_run.columns:
-    response_col_name = "accuracy"
-elif "mse" in validated_run.columns:
-    response_col_name = "mse"
 
+hyp_col_names = list(HYPERPARAMETER_DIC.keys())
 uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
 
-
-def map_hyp_to_reponse(x):
-    # Initialize an empty dictionary to store the parameters
-    params = {}
-    # Loop through the columns and convert the numerical values of x to categorical values
-    for i, col in enumerate(hyp_col_names):
-        params[col] = uq_hyp_design_values[col][int(x[i])]
-    # Find the accuracy score for the given parameters in the validated_run dataframe
-    score = validated_run.loc[
-        (
-            validated_run[hyp_col_names] == pd.Series(params)
-        ).all(axis=1), response_col_name
-    ].values[0]
-    return -score
+opt_pick_best_sample(
+    validated_run, 
+    CLASSIFICATION_RESPONSE,
+    REGRESSION_RESPONSE,
+    trial_dir, meta_run_num
+)
 
 
-x_initial = [0 for i in range(len(uq_hyp_design_values))]
-
-var_bound = [(0, len(v)) for _, v in uq_hyp_design_values.items()]
-
-#%%
-result = minimize(map_hyp_to_reponse, x_initial, bounds=var_bound)
+    
 
 
 #%%
-def map_hyp_to_reponse(x):
-    # Define a dictionary to store the possible values for each column
-    values = {
-        "hidden_layers": [1, 2, 3],
-        "batch_size": [32, 64, 128],
-        "learning_rate": [0.001, 0.01, 0.1, 1],
-        "dropout_rate": [0.1, 0.2, 0.3, 0.4],
-        "neurons": [16, 32, 64, 128],
-        "activation_first": ["relu", "tanh", "sigmoid"],
-        "activation": ["identity", "logistic", "tanh", "relu"],
-        "optimizer": ["adam", "sgd", "rmsprop"]
-    }
-    # Initialize an empty dictionary to store the parameters
-    params = {}
-    # Loop through the columns and convert the numerical values of x to categorical values
-    for i, col in enumerate(parameters):
-        params[col] = values[col][int(x[i])]
-    # Find the accuracy score for the given hyperparameters in the validated_run dataframe
-    score = validated_run.loc[
-        (validated_run[parameters] == pd.Series(params)).all(axis=1), target
-    ].values[0]
-    # Return the negative of the score since we want to maximize it
-    return -score
+# Import libraries
+
+# Define the input and output variables
+X = validated_run[
+    [
+        'hidden_layers',
+        'batch_size',
+        'learning_rate',
+        'dropout_rate',
+        'neurons',
+        'activation_first',
+        'activation',
+        'optimizer'
+    ]
+]
+y = validated_run['accuracy']
 
 
+# Define a function to map the categorical variables to numerical values
+def encode(x):
+    # Create a dictionary for each categorical variable
+    activation_first_dict = {'tanh': 0, 'relu': 1}
+    activation_dict = {'tanh': 0, 'relu': 1}
+    optimizer_dict = {'SGD': 0, 'Adam': 1}
+    # Return a numpy array with the encoded values
+    return np.array([x[0], x[1], x[2], x[3], x[4], activation_first_dict[x[5]], activation_dict[x[6]], optimizer_dict[x[7]]])
+
+# Define a function to map the numerical values back to categorical variables
+def decode(x):
+    # Create a dictionary for each categorical variable
+    activation_first_dict = {0: 'tanh', 1: 'relu'}
+    activation_dict = {0: 'tanh', 1: 'relu'}
+    optimizer_dict = {0: 'SGD', 1: 'Adam'}
+    # Return a list with the decoded values
+    return [int(x[0]), int(x[1]), x[2], x[3], int(x[4]), activation_first_dict[int(x[5])], activation_dict[int(x[6])], optimizer_dict[int(x[7])]]
+
+# Encode the input variables
+X_encoded = np.array([encode(x) for x in X.values])
+
+# Define a function to calculate the accuracy based on the input parameters
+def accuracy(x):
+    # Decode the input parameters
+    x_decoded = decode(x)
+    # Find the row in the dataframe that matches the input parameters
+    row = validated_run[(validated_run['hidden_layers'] == x_decoded[0]) & (validated_run['batch_size'] == x_decoded[1]) & (validated_run['learning_rate'] == x_decoded[2]) & (validated_run['dropout_rate'] == x_decoded[3]) & (validated_run['neurons'] == x_decoded[4]) & (validated_run['activation_first'] == x_decoded[5]) & (validated_run['activation'] == x_decoded[6]) & (validated_run['optimizer'] == x_decoded[7])]
+    # Return the accuracy value of that row, or zero if no match is found
+    if len(row) > 0:
+        return row['accuracy'].values[0]
+    else:
+        return 0
 
 
+# Define a function to maximize the accuracy by finding the optimal input parameters
+def optimize():
+    # Define the initial guess for the input parameters
+    x0 = X_encoded.mean(axis=0)
+    # Define the bounds for each input parameter
+    bounds = [(2,10), (32,256), (0.0001,0.6), (0,0.5), (50,200), (0,1), (0,1), (0,1)]
+    # Define the objective function as the negative of the accuracy function
+    def objective(x):
+        return -accuracy(x)
+    # Use scipy's minimize function to find the optimal input parameters that minimize the objective function
+    result = minimize(objective, x0, bounds=bounds)
+    # Return the optimal input parameters and the maximum accuracy
+    return decode(result.x), -result.fun
 
-
-#%%
-# Load the validated_run dataframe
-validated_run = pd.read_csv("validated_run.csv")
-
-# Define the target column and the parameter columns
-target = "accuracy"
-parameters = ["activation", "learning_rate"]
-
-# Define a function to map the parameters to the target
-def func(x):
-    # Convert the numerical values of x to categorical values of activation and learning_rate
-    activation = ["identity", "logistic", "tanh", "relu"][int(x[0])]
-    learning_rate = [0.001, 0.01, 0.1, 1][int(x[1])]
-    # Find the accuracy score for the given parameters in the validated_run dataframe
-    score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
-    # Return the negative of the score since we want to maximize it
-    return -score
-
-# Define the initial guess for the optimization
-x0 = [0, 0]
-
-# Define the bounds for the optimization
-bounds = [(0, 3), (0, 3)]
-
-# Perform the optimization using scipy.minimize
-result = minimize(func, x0, bounds=bounds)
-
-# Print the optimal values and the optimal score
-print("Optimal values:", result.x)
-print("Optimal score:", -result.fun)
-
+# Call the optimize function and print the results
+best_parameters, best_accuracy = optimize()
+print("Best parameters: {}".format(best_parameters))
+print("Best accuracy: {:.4f}".format(best_accuracy))
 
 
 
