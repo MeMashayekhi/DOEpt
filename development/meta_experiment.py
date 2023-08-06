@@ -3,6 +3,7 @@
 # Importing Necessary packages
 import json
 import os
+import os.path as osp
 import logging
 import shutil
 import time
@@ -80,7 +81,7 @@ def get_repo_folders(
         repo_folder / Path("development/datasets/datasets.json")
     trial_fol = results_fol / trial_title
     meta_run_result_fol = trial_fol / meta_exp_dir_name
-    if not os.path.exists(meta_run_result_fol):
+    if not osp.exists(meta_run_result_fol):
         os.makedirs(meta_run_result_fol)
     designs_fol = repo_folder / Path("designs")
     return results_fol, path_to_data, trial_fol, designs_fol
@@ -111,12 +112,12 @@ def record_trial_exp_designs(backup_dir: Path, design_src: Path):
         design_src (Path): Copy source folder
         backup_dir (Path): Copy destination folder
     """
-    dst_folder = os.path.join(backup_dir, "designs")
-    if not os.path.exists(dst_folder):
+    dst_folder = osp.join(backup_dir, "designs")
+    if not osp.exists(dst_folder):
         os.makedirs(dst_folder)
     for filename in os.listdir(design_src):
-        file_path = os.path.join(design_src, filename)
-        if os.path.isfile(file_path):
+        file_path = osp.join(design_src, filename)
+        if osp.isfile(file_path):
             shutil.copy(file_path, dst_folder)
 
 
@@ -172,7 +173,7 @@ def log_trial_parameters(
         _type_: logging and handler objects.
         The logging could be used later to log more parameters
     """
-    if not os.path.exists(path_to_traial_dir):
+    if not osp.exists(path_to_traial_dir):
         os.makedirs(path_to_traial_dir / name_of_trail)
     path_to_log = str(path_to_traial_dir / name_of_trail) + '_info.log'
     logger_obj, handler_obj = create_logger(path_to_log, lvl_of_logging)
@@ -299,11 +300,11 @@ def save_holdout_idx(
         trial_path (Path): path to the trail directory
         f_name (str): _description_
     """
-    if not os.path.exists(trial_folder):
+    if not osp.exists(trial_folder):
         os.makedirs(trial_folder)
 
     dst_datasets_fpath = trial_folder / Path(f_name)
-    if os.path.exists(dst_datasets_fpath):
+    if osp.exists(dst_datasets_fpath):
         prev_dataset = get_dataset_json(dst_datasets_fpath)
     else:
         prev_dataset = get_dataset_json(src_datasets_path)
@@ -764,7 +765,7 @@ def validate_hyperparameters(
             Path(meta_run_name)
         )
 
-        if os.path.isfile(os.path.join(meta_run_path)):
+        if osp.isfile(osp.join(meta_run_path)):
             continue
         assign_heyperparameters(meta_exp_row)
         micro_exp_res_df, updated_info = run_micro_exp(
@@ -837,10 +838,31 @@ def save_opt_results(
     optimization_dir_path = (
         trial_dir_pat / Path("hyp_opt") / Path(opt_fol_name)
     )
-    if not os.path.exists(optimization_dir_path):
+    if not osp.exists(optimization_dir_path):
         os.makedirs(optimization_dir_path)
     file_path = optimization_dir_path / file_name
     opt_values.to_csv(file_path)
+
+
+def get_opt_hyp_as_iterator(
+    optimal_hyp_dataframe: pd.DataFrame,
+    dict_of_search_space: dict
+):
+    """Converts a dataframe to an iterator object
+    This is done to transform dataframes fo the assign_hyp function
+
+    Args:
+        optimal_hyp_dataframe (pd.DataFrame): _description_
+        dict_of_search_space (dict): _description_
+
+    Returns:
+        _type_: _description_
+    """
+    opt_hyp_values = optimal_hyp_dataframe[list(dict_of_search_space.keys())]
+    opt_hyp_values = opt_hyp_values.reset_index(drop=True)
+    for _, hyp_df_row in opt_hyp_values.iterrows():
+        hyp_iterrow = hyp_df_row
+    return hyp_iterrow
 
 
 def test_opt_hyp(
@@ -865,10 +887,7 @@ def test_opt_hyp(
     trainx, testx, trainy, testy, info_about_dataset = prep_dataset(
         path_to_splitted_dataset, dataset_prob_name, whether_refresh
     )
-    opt_hyp_values = opt_hyp_df[list(dic_of_hyp.keys())]
-    opt_hyp_values = opt_hyp_values.reset_index(drop=True)
-    for _, _row in opt_hyp_values.iterrows():
-        opt_row = _row
+    opt_row = get_opt_hyp_as_iterator(opt_hyp_df, dic_of_hyp)
     opt_model = compile_model(opt_row, info_about_dataset)
     opt_model.fit(trainx, trainy, epochs=epoch_num, batch_size=batch_size, verbose=0)
     opt_hyp_df.rename(columns={"run": "design_order"}, inplace=True)
@@ -993,6 +1012,12 @@ meta_exp_design = load_design("meta_experiment", designs_dir)
 for _, meta_row in meta_exp_design.iterrows():
     assign_heyperparameters(meta_row)
     meta_run_num = run
+    if SELECTED_META_RUNS != "all" and meta_run_num not in SELECTED_META_RUNS:
+        continue
+    if not osp.isfile(osp.join(trial_dir, "validation", "metarun_", meta_run_num)):
+        logger.debug("meta-run %s must be validated first" % meta_run_num)
+        continue
+
     validated_run = load_validated_meta_run(meta_run_num, trial_dir)
     splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
 
