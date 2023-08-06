@@ -346,7 +346,8 @@ def prep_dataset(
         )
         data_specs["training_idx"], data_specs["test_idx"] \
             = train_idx, test_idx
-
+    else:
+        train_idx, test_idx = data_specs["training_idx"], data_specs["test_idx"]
     # Split the data
     xtrain, xtest = standardized_feat.iloc[train_idx].values, \
         standardized_feat.iloc[test_idx].values
@@ -696,17 +697,17 @@ def run_micro_exp(
     meta_run_computational_time = time.time() - meta_run_start_time
     if dataset_info["is_regression"]:
         micro_col = micro_experiment_df.columns.values.tolist()
-        micro_col.append("val_mae")
-        micro_col.append("val_mse")
+        micro_col.append("val_maes")
+        micro_col.append("val_mses")
         micro_col.append("mae")
         micro_col.append("mse")
         micro_col.append("micro_run_time_s")
     else:
         micro_col = micro_experiment_df.columns.values.tolist()
-        micro_col.append("val_loss")
-        micro_col.append("val_accuracy")
-        micro_col.append("val_precision")
-        micro_col.append("val_recall")
+        micro_col.append("val_losses")
+        micro_col.append("val_accuracies")
+        micro_col.append("val_precisions")
+        micro_col.append("val_recalls")
         micro_col.append("loss")
         micro_col.append("accuracy")
         micro_col.append("precision")
@@ -751,7 +752,7 @@ def validate_hyperparameters(
     """
     warnings.filterwarnings("ignore", category=UserWarning)
     meta_exp_df = load_design(meta_exp_design_name, designs_fol_path)
-    if selected_meta_runs_to_validate is None:
+    if selected_meta_runs_to_validate is "all":
         sampled_meta_exp = meta_exp_df
     else:
         sampled_meta_exp = meta_exp_df[meta_exp_df["run"].isin(selected_meta_runs_to_validate)]
@@ -796,7 +797,7 @@ def load_validated_meta_run(
     """
     meta_runs_results_dir = path_to_trial / meta_runs_fol_name
     validated_meta_run_fname = Path("metarun_%s.csv" % meta_run_num)
-    validated_meta_run_path = meta_runs_results_dir / validated_meta_run_fname
+    validated_meta_run_path = meta_runs_results_dir / validated_meta_run_fname       
     return pd.read_csv(validated_meta_run_path)
 
 
@@ -818,7 +819,7 @@ def load__splitted_data_info(
     return splitted_data_json[name_of_dataset]
 
 
-def save_opti_results(
+def save_opt_results(
         opt_values: pd.DataFrame,
         trial_dir_pat: Path,
         meta_run_number: int,
@@ -842,12 +843,58 @@ def save_opti_results(
     opt_values.to_csv(file_path)
 
 
-def opt_best_sample(
+def test_opt_hyp(
+        trial_dir_path: Path, dataset_prob_name: str,
+        whether_refresh: bool, opt_hyp_df: pd.DataFrame,
+        epoch_num: int, dic_of_hyp: dict
+) -> float:
+    """Tests the trained model with optimal hyperparameters on the test set.
+
+    Args:
+        trial_dir_path (Path): _description_
+        dataset_prob_name (str): _description_
+        whether_refresh (bool): _description_
+        opt_hyp_df (pd.DataFrame): _description_
+        epoch_num (int): _description_
+        dic_of_hyp (dict): _description_
+
+    Returns:
+        float: _description_
+    """
+    path_to_splitted_dataset = trial_dir_path / Path("datasets.json")
+    trainx, testx, trainy, testy, info_about_dataset = prep_dataset(
+        path_to_splitted_dataset, dataset_prob_name, whether_refresh
+    )
+    opt_hyp_values = opt_hyp_df[list(dic_of_hyp.keys())]
+    opt_hyp_values = opt_hyp_values.reset_index(drop=True)
+    for _, _row in opt_hyp_values.iterrows():
+        opt_row = _row
+    opt_model = compile_model(opt_row, info_about_dataset)
+    opt_model.fit(trainx, trainy, epochs=epoch_num, batch_size=batch_size, verbose=0)
+    opt_hyp_df.rename(columns={"run": "design_order"}, inplace=True)
+    if info_about_dataset["is_regression"]:
+        opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=batch_size)
+        opt_hyp_df["opt_mae"] = opt_mae
+        opt_hyp_df["opt_mse"] = opt_mse
+        return opt_hyp_df
+    else:
+        opt_loss, opt_accuracy, \
+              opt_precision, opt_recall = opt_model.evaluate(testx, testy, batch_size=16)
+        opt_hyp_df["opt_loss"] = opt_loss
+        opt_hyp_df["opt_accuracy"] = opt_accuracy
+        opt_hyp_df["opt_precision"] = opt_precision
+        opt_hyp_df["opt_recall"] = opt_recall
+        return opt_hyp_df
+
+
+def opt_hyp_best_sample_method(
         val_res_df: pd.DataFrame,
         classification_response_variable: str,
         regression_response_variable: str,
-        trial_fol_pat: Path, meta_run_numb: int
-) -> pd.DataFrame:
+        trial_fol_pat: Path, meta_run_numb: int,
+        name_of_dataset: str, shall_refresh_samples: bool,
+        hyp_dic: dict, num_of_epoch: int
+)-> pd.DataFrame:
     """Finds the best sample in a validated meta-run
 
     Args:
@@ -869,14 +916,19 @@ def opt_best_sample(
         best_row = val_res_df.loc[val_res_df[response_col_name].idxmin()]
     best_row = best_row.to_frame().T
     best_row.index.name = "exp_order"
-    save_opti_results(
-        best_row, trial_fol_pat, meta_run_numb,
+    opt_output = test_opt_hyp(
+        trial_fol_pat, name_of_dataset,
+        shall_refresh_samples, best_row,
+        num_of_epoch, hyp_dic
+    )
+    save_opt_results(
+        opt_output, trial_fol_pat, meta_run_numb,
         "pick_best_sample"
     )
 
 
 # Select meta runs to validate and optimize.
-# If it is set to None, it will validate and optimzes all of them.
+# If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
 SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
 
@@ -913,6 +965,7 @@ META_FACTOR_DIC = {
     ],
     "refreshing_sampling": [True, False]
 }
+
 # Get paths to read datasets and save the results
 results_dir, datasets_json_path, \
     trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
@@ -937,96 +990,27 @@ validate_hyperparameters(
 )
 
 meta_exp_design = load_design("meta_experiment", designs_dir)
-row = meta_exp_design.iloc[0]
-assign_heyperparameters(row)
-meta_run_num = run
-validated_run = load_validated_meta_run(meta_run_num, trial_dir)
-splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
+for _, meta_row in meta_exp_design.iterrows():
+    assign_heyperparameters(meta_row)
+    meta_run_num = run
+    validated_run = load_validated_meta_run(meta_run_num, trial_dir)
+    splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
 
+    # hyp_col_names = list(HYPERPARAMETER_DIC.keys())
+    # uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
 
-hyp_col_names = list(HYPERPARAMETER_DIC.keys())
-uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
-
+    opt_hyp_best_sample_method(
+        validated_run, 
+        CLASSIFICATION_RESPONSE,
+        REGRESSION_RESPONSE,
+        trial_dir, meta_run_num,
+        case_study, refreshing_sampling,
+        HYPERPARAMETER_DIC, EPOCHS
+    )
 
 
 #%%
-def test_opt_hyp(
-        trial_dir_path: Path, dataset_prob_name: str,
-        whether_refresh: bool, opt_hyp_df: pd.DataFrame,
-        epoch_num: int, hyp_dictionary: dict
-) -> float:
-    opt_hyp_values = opt_hyp_df[list(hyp_dictionary.keys())]
-    trainx, testx, trainy, testy, info_about_dataset = prep_dataset(
-        trial_dir_path, dataset_prob_name, whether_refresh
-    )
-    opt_model = compile_model(opt_hyp_values, dataset_info)
-    opt_model.fit(trainx, trainy, epochs=epoch_num, batch_size=batch_size, verbose=0)
-    if info_about_dataset["is_regression"]:
-        opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=batch_size)
-        opt_hyp_df["opt_mae"] = opt_mae
-        opt_hyp_df["opt_mse"] = opt_mse
-        return opt_hyp_df
-    else:
-        opt_loss, opt_accuracy, \
-              opt_precision, opt_recall = opt_model.evaluate(testx, testy, batch_size=16)
-        opt_hyp_df["opt_loss"] = opt_loss
-        opt_hyp_df["opt_accuracy"] = opt_accuracy
-        opt_hyp_df["opt_precision"] = opt_precision
-        opt_hyp_df["opt_recall"] = opt_recall
-        return opt_hyp_df
-
-def opt_hyp_best_sample(
-        val_res_df: pd.DataFrame,
-        classification_response_variable: str,
-        regression_response_variable: str,
-        trial_fol_pat: Path, meta_run_numb: int,
-        name_of_dataset: str, shall_refresh_samples: bool,
-        hyp_dic: dict, num_of_epoch: int
-)-> pd.DataFrame:
-    """Finds the best sample in a validated meta-run
-
-    Args:
-        val_res_df (pd.DataFrame): _description_
-        classification_response_variable (str): _description_
-        regression_response_variable (str): _description_
-        trial_fol_pat (Path): _description_
-        meta_run_numb (int): _description_
-
-    Returns:
-        pd.DataFrame: _description_
-    """
-    val_res_df["cumulative_micro_run_time_s"] = val_res_df["micro_run_time_s"].cumsum()
-    if classification_response_variable in val_res_df.columns:
-        response_col_name = classification_response_variable
-        best_row = val_res_df.loc[val_res_df[response_col_name].idxmax()]
-    elif regression_response_variable in val_res_df.columns:
-        response_col_name = regression_response_variable
-        best_row = val_res_df.loc[val_res_df[response_col_name].idxmin()]
-    best_row = best_row.to_frame().T
-    best_row.index.name = "exp_order"
-    opt_output = test_opt_hyp(
-        trial_fol_pat, name_of_dataset,
-        shall_refresh_samples, best_row,
-        num_of_epoch, hyp_dic
-    )
-    save_opti_results(
-        opt_output, trial_fol_pat, meta_run_numb,
-        "pick_best_sample"
-    )
-
-
-
-opt_pick_best_sample(
-    validated_run, 
-    CLASSIFICATION_RESPONSE,
-    REGRESSION_RESPONSE,
-    trial_dir, meta_run_num,
-    case_study, refreshing_sampling,
-    HYPERPARAMETER_DIC, EPOCHS
-)
-
-
-    
+def check_already
 
 
 #%%
