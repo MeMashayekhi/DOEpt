@@ -1014,8 +1014,13 @@ for _, meta_row in meta_exp_design.iterrows():
     meta_run_num = run
     if SELECTED_META_RUNS != "all" and meta_run_num not in SELECTED_META_RUNS:
         continue
-    if not osp.isfile(osp.join(trial_dir, "validation", "metarun_", meta_run_num)):
-        logger.debug("meta-run %s must be validated first" % meta_run_num)
+    if not osp.isfile(
+        osp.join(trial_dir, "validation", "metarun_%s.csv" % meta_run_num)
+    ):
+        logger.debug(osp.join(trial_dir, "validation", "metarun_%s" % meta_run_num))
+        logger.debug(
+            "meta-run %s must be validated first. Run valiate_hyperparamters function first" % meta_run_num
+        )
         continue
 
     validated_run = load_validated_meta_run(meta_run_num, trial_dir)
@@ -1035,7 +1040,8 @@ for _, meta_row in meta_exp_design.iterrows():
 
 
 #%%
-def check_already
+
+
 
 
 #%%
