@@ -890,7 +890,6 @@ def test_opt_hyp(
     opt_row = get_opt_hyp_as_iterator(opt_hyp_df, dic_of_hyp)
     opt_model = compile_model(opt_row, info_about_dataset)
     opt_model.fit(trainx, trainy, epochs=epoch_num, batch_size=batch_size, verbose=0)
-    opt_hyp_df.rename(columns={"run": "design_order"}, inplace=True)
     if info_about_dataset["is_regression"]:
         opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=batch_size)
         opt_hyp_df["opt_mae"] = opt_mae
@@ -934,7 +933,7 @@ def opt_hyp_best_sample_method(
         response_col_name = regression_response_variable
         best_row = val_res_df.loc[val_res_df[response_col_name].idxmin()]
     best_row = best_row.to_frame().T
-    best_row.index.name = "exp_order"
+    best_row.index.name = "best_sample_exp_order"
     opt_output = test_opt_hyp(
         trial_fol_pat, name_of_dataset,
         shall_refresh_samples, best_row,
@@ -944,6 +943,62 @@ def opt_hyp_best_sample_method(
         opt_output, trial_fol_pat, meta_run_numb,
         "pick_best_sample"
     )
+
+
+def optimize_hyperparameters(
+        designs_dir_path: Path,
+        list_of_selected_metaruns: list,
+        path_to_trials_and_results: Path,
+        cls_response_name: str,
+        regr_response_name: str,
+        dict_of_hyp: dict, epochs_num: int
+):
+    """Optimize the validated hyperparameters
+
+    Args:
+        designs_dir_path (Path): _description_
+        list_of_selected_metaruns (list): _description_
+        path_to_trials_and_results (Path): _description_
+        cls_response_name (str): _description_
+        regr_response_name (str): _description_
+        dict_of_hyp (dict): _description_
+        epochs_num (int): _description_
+    """
+    meta_exp_design = load_design("meta_experiment", designs_dir_path)
+    for _, meta_row in meta_exp_design.iterrows():
+        assign_heyperparameters(meta_row)
+        meta_run_num = run
+        # Check if the meta run is selected
+        if list_of_selected_metaruns != "all" and meta_run_num not in list_of_selected_metaruns:
+            continue
+        # Check if the meta-run is validated
+        if not osp.isfile(
+            osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
+        ):
+            logger.debug(
+                "meta-run %s must be validated first.", meta_run_num
+            )
+            continue
+        validated_run = load_validated_meta_run(
+            meta_run_num, path_to_trials_and_results
+        )
+        # Method 1: Optimization by picking the best run
+        if osp.isfile(
+            osp.join(
+                path_to_trials_and_results,
+                "hyp_opt", "pick_best_sample",
+                "metarun_%s.csv" % meta_run_num
+            )
+        ):
+            continue
+        opt_hyp_best_sample_method(
+            validated_run, 
+            cls_response_name,
+            regr_response_name,
+            path_to_trials_and_results, meta_run_num,
+            case_study, refreshing_sampling,
+            dict_of_hyp, epochs_num
+        )
 
 
 # Select meta runs to validate and optimize.
@@ -1007,41 +1062,83 @@ validate_hyperparameters(
     datasets_json_path,
     SELECTED_META_RUNS
 )
+# uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
 
-meta_exp_design = load_design("meta_experiment", designs_dir)
-for _, meta_row in meta_exp_design.iterrows():
-    assign_heyperparameters(meta_row)
-    meta_run_num = run
-    if SELECTED_META_RUNS != "all" and meta_run_num not in SELECTED_META_RUNS:
-        continue
-    if not osp.isfile(
-        osp.join(trial_dir, "validation", "metarun_%s.csv" % meta_run_num)
-    ):
-        logger.debug(osp.join(trial_dir, "validation", "metarun_%s" % meta_run_num))
-        logger.debug(
-            "meta-run %s must be validated first. Run valiate_hyperparamters function first" % meta_run_num
-        )
-        continue
-
-    validated_run = load_validated_meta_run(meta_run_num, trial_dir)
-    splitted_dataset_info = load__splitted_data_info(trial_dir, case_study)
-
-    # hyp_col_names = list(HYPERPARAMETER_DIC.keys())
-    # uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
-
-    opt_hyp_best_sample_method(
-        validated_run, 
-        CLASSIFICATION_RESPONSE,
-        REGRESSION_RESPONSE,
-        trial_dir, meta_run_num,
-        case_study, refreshing_sampling,
-        HYPERPARAMETER_DIC, EPOCHS
-    )
-
+optimize_hyperparameters(
+    designs_dir, SELECTED_META_RUNS,
+    trial_dir, CLASSIFICATION_RESPONSE,
+    REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
+    EPOCHS
+)
 
 #%%
+def merge_opt_results(
+        path_to_trial_results: Path,
+        path_to_design_folder: Path
+):
+    meta_exp_design_dframe = load_design("meta_experiment", path_to_design_folder)
+    opt_folders_path = osp.join(path_to_trial_results, "hyp_opt")
+    for opt_method_dir in os.listdir(opt_folders_path):
+        opt_method_dir = osp.join(opt_folders_path, opt_method_dir)
+        regr_frames = []
+        cls_frames = []
+        for csv_file in os.listdir(opt_method_dir):
+            if csv_file.endswith(".csv") and csv_file.startswith("metarun"):
+                meta_run_numb = int(
+                    csv_file.split("_")[1].split(".")[0]
+                )
+                meta_factors_val = meta_exp_design_dframe[
+                    meta_exp_design_dframe["run"] == meta_run_numb
+                ]
+                for _, meta_iter_df in meta_factors_val.iterrows():
+                    meta_iter_df_val = meta_iter_df
+                assign_heyperparameters(meta_iter_df_val)
+                opt_exp_df = pd.read_csv(
+                    os.path.join(opt_method_dir, csv_file)
+                )
+                opt_exp_df["case_study"] = case_study
+                opt_exp_df["experimental_design"] = experimental_design
+                opt_exp_df["refreshing_sampling"] = refreshing_sampling
+                opt_exp_df["meta_run"] = meta_run_numb
+                if "mse" in opt_exp_df.columns:
+                    regr_frames.append(opt_exp_df)
+                elif "accuracy" in opt_exp_df.columns:
+                    cls_frames.append(opt_exp_df)
 
+        regr_merged_df = pd.concat(regr_frames, ignore_index=True)
+        regr_merged_df.to_csv(
+            osp.join(opt_method_dir, "regression_datasets.csv"),
+            index=False
+        )
+        cls_merged_df = pd.concat(cls_frames, ignore_index=True)
+        cls_merged_df.to_csv(
+            osp.join(opt_method_dir, "classification_datasets.csv"),
+            index=False
+        )
 
+        regr_merged_df["is_regression"] = True
+        regr_merged_df = regr_merged_df.rename(
+            columns={
+                "mae": "loss", "mse": "metric",
+                "val_maes": "val_losses", "val_mses": "val_metrics"
+            }, inplace=True
+        )
+        
+        cls_merged_df["is_regression"] = False
+        cls_merged_df = cls_merged_df.rename(
+            columns={
+                "accuracy": "metric", "val_accuracies": "val_metrics"
+            }, inplace=True
+        )
+
+        metaexperiment_df = pd.merge(
+            cls_merged_df, regr_merged_df, how='inner'
+        )
+        metaexperiment_df.to_csv(
+            osp.join(opt_method_dir, "meta_expriment.csv"),
+            index=False
+        )
+merge_opt_results(trial_dir, designs_dir)
 
 
 #%%
