@@ -753,7 +753,7 @@ def validate_hyperparameters(
     """
     warnings.filterwarnings("ignore", category=UserWarning)
     meta_exp_df = load_design(meta_exp_design_name, designs_fol_path)
-    if selected_meta_runs_to_validate is "all":
+    if selected_meta_runs_to_validate == "all":
         sampled_meta_exp = meta_exp_df
     else:
         sampled_meta_exp = meta_exp_df[meta_exp_df["run"].isin(selected_meta_runs_to_validate)]
@@ -1001,6 +1001,87 @@ def optimize_hyperparameters(
         )
 
 
+def merge_optimization_results(
+        path_to_trial_results: Path,
+        path_to_design_folder: Path
+):
+    """Goes through all the optimization methods merges 
+    all the csv files to one file
+    Args:
+        path_to_trial_results (Path): _description_
+        path_to_design_folder (Path): _description_
+    """
+    meta_exp_design_dframe = load_design("meta_experiment", path_to_design_folder)
+    opt_folders_path = osp.join(path_to_trial_results, "hyp_opt")
+
+    for opt_method_dir in os.listdir(opt_folders_path):
+        opt_method_dir = osp.join(opt_folders_path, opt_method_dir)
+        regr_frames = []
+        cls_frames = []
+        for csv_file in os.listdir(opt_method_dir):
+            if csv_file.endswith(".csv") and csv_file.startswith("metarun"):
+                meta_run_numb = int(
+                    csv_file.split("_")[1].split(".")[0]
+                )
+
+                meta_factors_val = meta_exp_design_dframe[
+                    meta_exp_design_dframe["run"] == meta_run_numb
+                ]
+
+                for _, meta_iter_df in meta_factors_val.iterrows():
+                    meta_iter_df_val = meta_iter_df
+
+                assign_heyperparameters(meta_iter_df_val)
+                opt_exp_df = pd.read_csv(
+                    os.path.join(opt_method_dir, csv_file)
+                )
+
+                opt_exp_df["case_study"] = case_study
+                opt_exp_df["experimental_design"] = experimental_design
+                opt_exp_df["refreshing_sampling"] = refreshing_sampling
+                opt_exp_df["meta_run"] = meta_run_numb
+
+                if "mse" in opt_exp_df.columns:
+                    regr_frames.append(opt_exp_df)
+                elif "accuracy" in opt_exp_df.columns:
+                    cls_frames.append(opt_exp_df)
+
+        regr_merged_df = pd.concat(regr_frames, ignore_index=True)
+        regr_merged_df.to_csv(
+            osp.join(opt_method_dir, "regression_datasets.csv"),
+            index=False
+        )
+
+        cls_merged_df = pd.concat(cls_frames, ignore_index=True)
+        cls_merged_df.to_csv(
+            osp.join(opt_method_dir, "classification_datasets.csv"),
+            index=False
+        )
+
+        regr_merged_df["is_regression"] = True
+        regr_merged_df.rename(
+            columns={
+                "mae": "loss", "mse": "metric",
+                "opt_mae": "opt_loss", "opt_mse": "opt_metric",
+                "val_maes": "val_losses", "val_mses": "val_metrics"
+            }, inplace=True
+        )
+
+        cls_merged_df["is_regression"] = False
+        cls_merged_df.rename(
+            columns={
+                "accuracy": "metric", "val_accuracies": "val_metrics",
+                "opt_accuracy": "opt_metric"
+            }, inplace=True
+        )
+
+        metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
+        metaexperiment_df.to_csv(
+            osp.join(opt_method_dir, "meta_expriment.csv"),
+            index=False
+        )
+
+
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
@@ -1071,13 +1152,23 @@ optimize_hyperparameters(
     EPOCHS
 )
 
+merge_optimization_results(trial_dir, designs_dir)
+
+
 #%%
-def merge_opt_results(
+
+def merge_validation_results(
         path_to_trial_results: Path,
         path_to_design_folder: Path
 ):
+    """Merges all the csv files to one file
+    Args:
+        path_to_trial_results (Path): _description_
+        path_to_design_folder (Path): _description_
+    """
     meta_exp_design_dframe = load_design("meta_experiment", path_to_design_folder)
-    opt_folders_path = osp.join(path_to_trial_results, "hyp_opt")
+    opt_folders_path = osp.join(path_to_trial_results, "validation")
+
     for opt_method_dir in os.listdir(opt_folders_path):
         opt_method_dir = osp.join(opt_folders_path, opt_method_dir)
         regr_frames = []
@@ -1087,19 +1178,24 @@ def merge_opt_results(
                 meta_run_numb = int(
                     csv_file.split("_")[1].split(".")[0]
                 )
+
                 meta_factors_val = meta_exp_design_dframe[
                     meta_exp_design_dframe["run"] == meta_run_numb
                 ]
+
                 for _, meta_iter_df in meta_factors_val.iterrows():
                     meta_iter_df_val = meta_iter_df
+
                 assign_heyperparameters(meta_iter_df_val)
                 opt_exp_df = pd.read_csv(
                     os.path.join(opt_method_dir, csv_file)
                 )
+
                 opt_exp_df["case_study"] = case_study
                 opt_exp_df["experimental_design"] = experimental_design
                 opt_exp_df["refreshing_sampling"] = refreshing_sampling
                 opt_exp_df["meta_run"] = meta_run_numb
+
                 if "mse" in opt_exp_df.columns:
                     regr_frames.append(opt_exp_df)
                 elif "accuracy" in opt_exp_df.columns:
@@ -1110,6 +1206,7 @@ def merge_opt_results(
             osp.join(opt_method_dir, "regression_datasets.csv"),
             index=False
         )
+
         cls_merged_df = pd.concat(cls_frames, ignore_index=True)
         cls_merged_df.to_csv(
             osp.join(opt_method_dir, "classification_datasets.csv"),
@@ -1117,28 +1214,31 @@ def merge_opt_results(
         )
 
         regr_merged_df["is_regression"] = True
-        regr_merged_df = regr_merged_df.rename(
+        regr_merged_df.rename(
             columns={
                 "mae": "loss", "mse": "metric",
+                "opt_mae": "opt_loss", "opt_mse": "opt_metric",
                 "val_maes": "val_losses", "val_mses": "val_metrics"
             }, inplace=True
         )
-        
+
         cls_merged_df["is_regression"] = False
-        cls_merged_df = cls_merged_df.rename(
+        cls_merged_df.rename(
             columns={
-                "accuracy": "metric", "val_accuracies": "val_metrics"
+                "accuracy": "metric", "val_accuracies": "val_metrics",
+                "opt_accuracy": "opt_metric"
             }, inplace=True
         )
 
-        metaexperiment_df = pd.merge(
-            cls_merged_df, regr_merged_df, how='inner'
-        )
+        metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
         metaexperiment_df.to_csv(
             osp.join(opt_method_dir, "meta_expriment.csv"),
             index=False
         )
-merge_opt_results(trial_dir, designs_dir)
+
+merge_optimization_results(trial_dir, designs_dir)
+
+
 
 
 #%%
