@@ -1157,7 +1157,7 @@ merge_optimization_results(trial_dir, designs_dir)
 
 #%%
 
-def merge_validation_results(
+def merge_validation_resultss(
         path_to_trial_results: Path,
         path_to_design_folder: Path
 ):
