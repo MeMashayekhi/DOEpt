@@ -999,6 +999,11 @@ def optimize_hyperparameters(
             case_study, refreshing_sampling,
             dict_of_hyp, epochs_num
         )
+    for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
+        merge_metaruns(
+            path_to_trials_and_results / Path("hyp_opt") / opt_dir,
+            designs_dir_path
+        )
 
 
 def merge_metaruns(
@@ -1166,14 +1171,10 @@ optimize_hyperparameters(
     EPOCHS
 )
 
-merge_metaruns(trial_dir, designs_dir)
 
 
 #%%
 
-
-
-merge_metaruns(trial_dir, designs_dir)
 
 
 
