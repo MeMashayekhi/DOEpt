@@ -915,7 +915,7 @@ def opt_hyp_best_sample_method(
         trial_fol_pat: Path, meta_run_numb: int,
         name_of_dataset: str, shall_refresh_samples: bool,
         hyp_dic: dict, num_of_epoch: int
-)-> pd.DataFrame:
+) -> pd.DataFrame:
     """Finds the best sample in a validated meta-run
 
     Args:
@@ -1104,6 +1104,51 @@ def merge_metaruns(
     )
 
 
+def get_markers(n_markers: int) -> list:
+    """Returns a list of matpolotlib markers
+
+    Args:
+        n_markers (int): _description_
+
+    Returns:
+        list: _description_
+    """
+    markers = [".", "o", "s", "^", "v", "<", ">", "1", "2", "3", "4", "+", "x", "D", "d", "*", "h", "H", "$f$", (3, 0, 30)]
+    if n_markers > len(markers):
+        markers = markers * (n_markers // len(markers) + 1)
+    return markers[:n_markers]
+
+
+def interaction_plotter(
+        opt_dir_path: Path,
+        x_data: pd.DataFrame,
+        trace_data: pd.DataFrame,
+        response_data: pd.DataFrame
+):
+    """Creates an interaction plot and saves it
+
+    Args:
+        opt_dir_path (Path): _description_
+        x_data (pd.DataFrame): _description_
+        trace_data (pd.DataFrame): _description_
+        response_data (pd.DataFrame): _description_
+    """
+    plot_markers = get_markers(trace_data.nunique())
+
+    _, _ = plt.subplots(figsize=(8, 6))
+    _ = interaction_plot(
+        x=x_data,
+        trace=trace_data,
+        response=response_data,
+        ax=ax,
+        markers=plot_markers, 
+    )
+    plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
+    if not osp.exists(opt_dir_path / Path("plots")):
+        os.makedirs(opt_dir_path / Path("plots"))
+    plt.savefig("%s_%s_%s.png")
+
+
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
@@ -1183,113 +1228,26 @@ opt_meta_exp = pd.read_csv(
 
 
 
+#%%
+
+
 
 
 #%%
-# Define a function to get linestyles for different groups
-def get_linestyles(n: int) -> list:
-    # A list of predefined line styles
-    styles = ["-", "--", "-.", ":", (0, (1, 10)), (0, (5, 10)), (0, (5, 1)), (0, (3, 10, 1, 10)), (0, (3, 5, 1, 5)), (0, (3, 1, 1, 1))]
-    # If n is larger than the length of styles, repeat the styles
-    if n > len(styles):
-        styles = styles * (n // len(styles) + 1)
-    # Return a sublist of n elements
-    return styles[:n]
 
-# Get the linestyles for the number of unique case studies
-linestyle = get_linestyles(opt_meta_exp["case_study"].nunique())
+plot_markers = get_markers(opt_meta_exp["case_study"].nunique())
 
-# Create a figure and an axis
 fig, ax = plt.subplots(figsize=(8, 6))
-# Plot the interaction plot using fmt argument to specify linestyles
 fig = interaction_plot(
     x=opt_meta_exp["experimental_design"],
     trace=opt_meta_exp["case_study"],
     response=opt_meta_exp["opt_loss"],
     ax=ax,
-    fmt=linestyle # use fmt instead of linestyle
-)
-# Add a legend outside the plot area
-plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
-
-# Show the plot
-plt.show()
-
-
-
-fig, ax = plt.subplots(figsize=(8, 6))
-fig = interaction_plot( x=opt_meta_exp[“experimental_design”], trace=opt_meta_exp[“case_study”], response=opt_meta_exp[“opt_loss”], ax=ax, colors=colors)
-plt.legend(bbox_to_anchor=(1, 1), loc=“upper left”)
-
-plt.show()
-
-
-
-
-
-
-
-#%%
-def get_linestyles(n: int) -> list:
-    # A list of predefined line styles
-    styles = ["-", "--", "-.", ":", (0, (1, 10)), (0, (5, 10)), (0, (5, 1)), (0, (3, 10, 1, 10)), (0, (3, 5, 1, 5)), (0, (3, 1, 1, 1))]
-    # If n is larger than the length of styles, repeat the styles
-    if n > len(styles):
-        styles = styles * (n // len(styles) + 1)
-    # Return a sublist of n elements
-    return styles[:n]
-
-
-linestyle = get_linestyles(opt_meta_exp["case_study"].nunique())
-
-
-fig, ax = plt.subplots(figsize=(8, 6))
-fig = interaction_plot(
-    x=opt_meta_exp["experimental_design"],
-    trace=opt_meta_exp["case_study"],
-    response=opt_meta_exp["opt_loss"],
-    ax=ax, 
-    linestyle=linestyle,
+    markers=plot_markers, 
 )
 plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
-
+plt.savefig("%s_%s_%s.png")
 plt.show()
-
-
-#%%
-
-
-fig, ax = plt.subplots(figsize=(8, 6))
-markers = ["o", "s", "^", "*", "D", "v", "P"] # a list of markers to use
-for i, level in enumerate(opt_meta_exp["case_study"].unique()):
-    # plot each level of trace separately with a different marker
-    fig = interaction_plot(
-        x=opt_meta_exp[opt_meta_exp["case_study"] == level]["experimental_design"],
-        trace=opt_meta_exp[opt_meta_exp["case_study"] == level]["case_study"],
-        response=opt_meta_exp[opt_meta_exp["case_study"] == level]["opt_loss"],
-        ax=ax,
-        marker=markers[i], # use the i-th marker for the i-th level
-        markersize=8, # set the marker size
-        markerfacecolor="w", # set the marker face color to white
-        markeredgecolor="k", # set the marker edge color to black
-    )
-plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
-plt.show()
-
-
-
-
-#%%
-
-# assuming opt_meta_exp is already defined as a DataFrame
-boxplot = opt_meta_exp.boxplot(column='opt_loss', by=['case_study', 'experimental_design', 'refreshing_sampling'], subplots=(1, 3))
-plt.suptitle('') # remove the super title
-boxplot[0].set_title('opt_loss vs case_study') # set the title for the first subplot
-boxplot[1].set_title('opt_loss vs experimental_design') # set the title for the second subplot
-boxplot[2].set_title('opt_loss vs refreshing_sampling') # set the title for the third subplot
-plt.show()
-
-
 
 
 
