@@ -1,0 +1,9 @@
+opt_loss,case_study,experimental_design
+0.503441632,seeds,plackett_burman
+0.433229655,letter_recognition,random
+0.433905542,spambase,plackett_burman
+0.001569769,banknote_authentication,fractional_factorial_v
+0.002245247,banknote_authentication,plackett_burman
+1.057566762,contraceptive_method_choice,fractional_factorial_v
+0.984496772,electricity_grid_stability_regression,definitive_screening
+24.77248764,parkinsons_telemonitoring,fractional_factorial_v

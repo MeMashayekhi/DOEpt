@@ -12,7 +12,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import tensorflow as tf
+import matplotlib.pyplot as plt
+import seaborn as sns
 from sklearn.preprocessing import StandardScaler
+from statsmodels.graphics.factorplots import interaction_plot
 from sklearn.model_selection import KFold, PredefinedSplit
 from keras.utils import to_categorical
 from keras.models import Sequential
@@ -1096,7 +1099,7 @@ def merge_metaruns(
 
     metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
     metaexperiment_df.to_csv(
-        osp.join(path_to_metaruns_dir, "meta_expriment.csv"),
+        osp.join(path_to_metaruns_dir, "meta_experiment.csv"),
         index=False
     )
 
@@ -1174,6 +1177,119 @@ optimize_hyperparameters(
 
 
 #%%
+opt_meta_exp = pd.read_csv(
+    osp.join(trial_dir, "hyp_opt", "pick_best_sample", "meta_experiment.csv")
+)
+
+
+
+
+
+#%%
+# Define a function to get linestyles for different groups
+def get_linestyles(n: int) -> list:
+    # A list of predefined line styles
+    styles = ["-", "--", "-.", ":", (0, (1, 10)), (0, (5, 10)), (0, (5, 1)), (0, (3, 10, 1, 10)), (0, (3, 5, 1, 5)), (0, (3, 1, 1, 1))]
+    # If n is larger than the length of styles, repeat the styles
+    if n > len(styles):
+        styles = styles * (n // len(styles) + 1)
+    # Return a sublist of n elements
+    return styles[:n]
+
+# Get the linestyles for the number of unique case studies
+linestyle = get_linestyles(opt_meta_exp["case_study"].nunique())
+
+# Create a figure and an axis
+fig, ax = plt.subplots(figsize=(8, 6))
+# Plot the interaction plot using fmt argument to specify linestyles
+fig = interaction_plot(
+    x=opt_meta_exp["experimental_design"],
+    trace=opt_meta_exp["case_study"],
+    response=opt_meta_exp["opt_loss"],
+    ax=ax,
+    fmt=linestyle # use fmt instead of linestyle
+)
+# Add a legend outside the plot area
+plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
+
+# Show the plot
+plt.show()
+
+
+
+fig, ax = plt.subplots(figsize=(8, 6))
+fig = interaction_plot( x=opt_meta_exp[“experimental_design”], trace=opt_meta_exp[“case_study”], response=opt_meta_exp[“opt_loss”], ax=ax, colors=colors)
+plt.legend(bbox_to_anchor=(1, 1), loc=“upper left”)
+
+plt.show()
+
+
+
+
+
+
+
+#%%
+def get_linestyles(n: int) -> list:
+    # A list of predefined line styles
+    styles = ["-", "--", "-.", ":", (0, (1, 10)), (0, (5, 10)), (0, (5, 1)), (0, (3, 10, 1, 10)), (0, (3, 5, 1, 5)), (0, (3, 1, 1, 1))]
+    # If n is larger than the length of styles, repeat the styles
+    if n > len(styles):
+        styles = styles * (n // len(styles) + 1)
+    # Return a sublist of n elements
+    return styles[:n]
+
+
+linestyle = get_linestyles(opt_meta_exp["case_study"].nunique())
+
+
+fig, ax = plt.subplots(figsize=(8, 6))
+fig = interaction_plot(
+    x=opt_meta_exp["experimental_design"],
+    trace=opt_meta_exp["case_study"],
+    response=opt_meta_exp["opt_loss"],
+    ax=ax, 
+    linestyle=linestyle,
+)
+plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
+
+plt.show()
+
+
+#%%
+
+
+fig, ax = plt.subplots(figsize=(8, 6))
+markers = ["o", "s", "^", "*", "D", "v", "P"] # a list of markers to use
+for i, level in enumerate(opt_meta_exp["case_study"].unique()):
+    # plot each level of trace separately with a different marker
+    fig = interaction_plot(
+        x=opt_meta_exp[opt_meta_exp["case_study"] == level]["experimental_design"],
+        trace=opt_meta_exp[opt_meta_exp["case_study"] == level]["case_study"],
+        response=opt_meta_exp[opt_meta_exp["case_study"] == level]["opt_loss"],
+        ax=ax,
+        marker=markers[i], # use the i-th marker for the i-th level
+        markersize=8, # set the marker size
+        markerfacecolor="w", # set the marker face color to white
+        markeredgecolor="k", # set the marker edge color to black
+    )
+plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
+plt.show()
+
+
+
+
+#%%
+
+# assuming opt_meta_exp is already defined as a DataFrame
+boxplot = opt_meta_exp.boxplot(column='opt_loss', by=['case_study', 'experimental_design', 'refreshing_sampling'], subplots=(1, 3))
+plt.suptitle('') # remove the super title
+boxplot[0].set_title('opt_loss vs case_study') # set the title for the first subplot
+boxplot[1].set_title('opt_loss vs experimental_design') # set the title for the second subplot
+boxplot[2].set_title('opt_loss vs refreshing_sampling') # set the title for the third subplot
+plt.show()
+
+
 
 
 
