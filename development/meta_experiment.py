@@ -180,7 +180,6 @@ def log_trial_parameters(
         os.makedirs(path_to_traial_dir / name_of_trail)
     path_to_log = str(path_to_traial_dir / name_of_trail) + '_info.log'
     logger_obj, handler_obj = create_logger(path_to_log, lvl_of_logging)
-
     logger_obj.info("TRAINING SIZE (training and testing): %s", train_size_par)
     logger_obj.info("EPOCHS: %s", epoch_par)
     logger_obj.info("number of folds for cross-validation: %s", n_folds_par)
@@ -1148,7 +1147,9 @@ def interaction_plotter(
     if not osp.exists(opt_dir_path / Path("plots")):
         os.makedirs(opt_dir_path / Path("plots"))
     plt.savefig(
-        opt_dir_path / Path("%s_%s_%s.png", response_data, trace_data, x_data)
+        opt_dir_path / Path("plots") / Path(
+            "%s_%s_%s.png" % (response_data.name, trace_data.name, x_data.name)
+        )
     )
 
 
@@ -1190,19 +1191,19 @@ def plot_interactions(
         path_to_optimization_folder,
         optimized_cls_exp["experimental_design"],
         optimized_cls_exp["case_study"],
-        optimized_cls_exp["opt_loss"],
+        optimized_cls_exp["opt_accuracy"],
     )
     interaction_plotter(
         path_to_optimization_folder,
         optimized_cls_exp["refreshing_sampling"],
         optimized_cls_exp["case_study"],
-        optimized_cls_exp["opt_loss"],
+        optimized_cls_exp["opt_accuracy"],
     )
     interaction_plotter(
         path_to_optimization_folder,
         optimized_cls_exp["refreshing_sampling"],
         optimized_cls_exp["experimental_design"],
-        optimized_cls_exp["opt_loss"],
+        optimized_cls_exp["opt_accuracy"],
     )
 
     optimized_regr_exp = pd.read_csv(
@@ -1212,19 +1213,19 @@ def plot_interactions(
         path_to_optimization_folder,
         optimized_regr_exp["experimental_design"],
         optimized_regr_exp["case_study"],
-        optimized_regr_exp["opt_loss"],
+        optimized_regr_exp["opt_mse"],
     )
     interaction_plotter(
         path_to_optimization_folder,
         optimized_regr_exp["refreshing_sampling"],
         optimized_regr_exp["case_study"],
-        optimized_regr_exp["opt_loss"],
+        optimized_regr_exp["opt_mse"],
     )
     interaction_plotter(
         path_to_optimization_folder,
         optimized_regr_exp["refreshing_sampling"],
         optimized_regr_exp["experimental_design"],
-        optimized_regr_exp["opt_loss"],
+        optimized_regr_exp["opt_mse"],
     )
 
 
