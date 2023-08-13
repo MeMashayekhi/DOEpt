@@ -1007,6 +1007,7 @@ def optimize_hyperparameters(
             path_to_trials_and_results / Path("hyp_opt") / opt_dir,
             designs_dir_path
         )
+        plot_interactions(path_to_trials_and_results / Path("hyp_opt") / opt_dir)
 
 
 def merge_metaruns(
@@ -1135,18 +1136,96 @@ def interaction_plotter(
     """
     plot_markers = get_markers(trace_data.nunique())
 
-    _, _ = plt.subplots(figsize=(8, 6))
+    _, _ax = plt.subplots(figsize=(8, 6))
     _ = interaction_plot(
         x=x_data,
         trace=trace_data,
         response=response_data,
-        ax=ax,
+        ax=_ax,
         markers=plot_markers, 
     )
     plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
     if not osp.exists(opt_dir_path / Path("plots")):
         os.makedirs(opt_dir_path / Path("plots"))
-    plt.savefig("%s_%s_%s.png")
+    plt.savefig(
+        opt_dir_path / Path("%s_%s_%s.png", response_data, trace_data, x_data)
+    )
+
+
+def plot_interactions(
+        path_to_optimization_folder: Path
+):
+    """Plots interaction plots for the meta-experiments (9 plots)
+
+    Args:
+        path_to_optimization_folder (Path): _description_
+    """
+
+    optimized_meta_exp = pd.read_csv(
+        osp.join(path_to_optimization_folder, "meta_experiment.csv")
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_meta_exp["experimental_design"],
+        optimized_meta_exp["case_study"],
+        optimized_meta_exp["opt_loss"],
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_meta_exp["refreshing_sampling"],
+        optimized_meta_exp["case_study"],
+        optimized_meta_exp["opt_loss"],
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_meta_exp["refreshing_sampling"],
+        optimized_meta_exp["experimental_design"],
+        optimized_meta_exp["opt_loss"],
+    )
+
+    optimized_cls_exp = pd.read_csv(
+        osp.join(path_to_optimization_folder, "classification_datasets.csv")
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_cls_exp["experimental_design"],
+        optimized_cls_exp["case_study"],
+        optimized_cls_exp["opt_loss"],
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_cls_exp["refreshing_sampling"],
+        optimized_cls_exp["case_study"],
+        optimized_cls_exp["opt_loss"],
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_cls_exp["refreshing_sampling"],
+        optimized_cls_exp["experimental_design"],
+        optimized_cls_exp["opt_loss"],
+    )
+
+    optimized_regr_exp = pd.read_csv(
+        osp.join(path_to_optimization_folder, "regression_datasets.csv")
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_regr_exp["experimental_design"],
+        optimized_regr_exp["case_study"],
+        optimized_regr_exp["opt_loss"],
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_regr_exp["refreshing_sampling"],
+        optimized_regr_exp["case_study"],
+        optimized_regr_exp["opt_loss"],
+    )
+    interaction_plotter(
+        path_to_optimization_folder,
+        optimized_regr_exp["refreshing_sampling"],
+        optimized_regr_exp["experimental_design"],
+        optimized_regr_exp["opt_loss"],
+    )
 
 
 # Select meta runs to validate and optimize.
@@ -1222,32 +1301,13 @@ optimize_hyperparameters(
 
 
 #%%
-opt_meta_exp = pd.read_csv(
-    osp.join(trial_dir, "hyp_opt", "pick_best_sample", "meta_experiment.csv")
-)
-
-
-
-#%%
 
 
 
 
-#%%
 
-plot_markers = get_markers(opt_meta_exp["case_study"].nunique())
 
-fig, ax = plt.subplots(figsize=(8, 6))
-fig = interaction_plot(
-    x=opt_meta_exp["experimental_design"],
-    trace=opt_meta_exp["case_study"],
-    response=opt_meta_exp["opt_loss"],
-    ax=ax,
-    markers=plot_markers, 
-)
-plt.legend(bbox_to_anchor=(1, 1), loc="upper left")
-plt.savefig("%s_%s_%s.png")
-plt.show()
+
 
 
 
