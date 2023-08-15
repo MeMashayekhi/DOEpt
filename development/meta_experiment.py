@@ -1133,6 +1133,17 @@ def interaction_plotter(
         trace_data (pd.DataFrame): _description_
         response_data (pd.DataFrame): _description_
     """
+    plt.set_loglevel(level='warning')
+
+    if x_data.name == "refreshing_sampling":
+        x_data.replace(
+            {True: "refreshing_sampling", False: "constant_sampling"}, inplace=True
+        )
+    elif trace_data.name == "refreshing_sampling":
+        trace_data.replace(
+            {True: "refreshing_sampling", False: "constant_sampling"}, inplace=True
+        )
+
     plot_markers = get_markers(trace_data.nunique())
 
     _, _ax = plt.subplots(figsize=(8, 6))
@@ -1302,6 +1313,8 @@ optimize_hyperparameters(
 
 
 #%%
+validated_exp = load_validated_meta_run(
+            5, trial_dir)
 
 
 
@@ -1310,241 +1323,6 @@ optimize_hyperparameters(
 
 
 
-
-
-
-
-#%%
-# Import libraries
-
-# Define the input and output variables
-X = validated_run[
-    [
-        'hidden_layers',
-        'batch_size',
-        'learning_rate',
-        'dropout_rate',
-        'neurons',
-        'activation_first',
-        'activation',
-        'optimizer'
-    ]
-]
-y = validated_run['accuracy']
-
-
-# Define a function to map the categorical variables to numerical values
-def encode(x):
-    # Create a dictionary for each categorical variable
-    activation_first_dict = {'tanh': 0, 'relu': 1}
-    activation_dict = {'tanh': 0, 'relu': 1}
-    optimizer_dict = {'SGD': 0, 'Adam': 1}
-    # Return a numpy array with the encoded values
-    return np.array([x[0], x[1], x[2], x[3], x[4], activation_first_dict[x[5]], activation_dict[x[6]], optimizer_dict[x[7]]])
-
-# Define a function to map the numerical values back to categorical variables
-def decode(x):
-    # Create a dictionary for each categorical variable
-    activation_first_dict = {0: 'tanh', 1: 'relu'}
-    activation_dict = {0: 'tanh', 1: 'relu'}
-    optimizer_dict = {0: 'SGD', 1: 'Adam'}
-    # Return a list with the decoded values
-    return [int(x[0]), int(x[1]), x[2], x[3], int(x[4]), activation_first_dict[int(x[5])], activation_dict[int(x[6])], optimizer_dict[int(x[7])]]
-
-# Encode the input variables
-X_encoded = np.array([encode(x) for x in X.values])
-
-# Define a function to calculate the accuracy based on the input parameters
-def accuracy(x):
-    # Decode the input parameters
-    x_decoded = decode(x)
-    # Find the row in the dataframe that matches the input parameters
-    row = validated_run[(validated_run['hidden_layers'] == x_decoded[0]) & (validated_run['batch_size'] == x_decoded[1]) & (validated_run['learning_rate'] == x_decoded[2]) & (validated_run['dropout_rate'] == x_decoded[3]) & (validated_run['neurons'] == x_decoded[4]) & (validated_run['activation_first'] == x_decoded[5]) & (validated_run['activation'] == x_decoded[6]) & (validated_run['optimizer'] == x_decoded[7])]
-    # Return the accuracy value of that row, or zero if no match is found
-    if len(row) > 0:
-        return row['accuracy'].values[0]
-    else:
-        return 0
-
-
-# Define a function to maximize the accuracy by finding the optimal input parameters
-def optimize():
-    # Define the initial guess for the input parameters
-    x0 = X_encoded.mean(axis=0)
-    # Define the bounds for each input parameter
-    bounds = [(2,10), (32,256), (0.0001,0.6), (0,0.5), (50,200), (0,1), (0,1), (0,1)]
-    # Define the objective function as the negative of the accuracy function
-    def objective(x):
-        return -accuracy(x)
-    # Use scipy's minimize function to find the optimal input parameters that minimize the objective function
-    result = minimize(objective, x0, bounds=bounds)
-    # Return the optimal input parameters and the maximum accuracy
-    return decode(result.x), -result.fun
-
-# Call the optimize function and print the results
-best_parameters, best_accuracy = optimize()
-print("Best parameters: {}".format(best_parameters))
-print("Best accuracy: {:.4f}".format(best_accuracy))
-
-
-
-#%%
-# Import libraries
-import pandas as pd
-import numpy as np
-import pygmo as pg
-
-# Load the validated_run dataframe
-validated_run = pd.read_csv("validated_run.csv")
-
-# Define the target column and the parameter columns
-target = "accuracy"
-parameters = ["activation", "learning_rate"]
-
-# Define a class to represent the optimization problem
-class problem:
-    # Define the constructor
-    def __init__(self):
-        # Define the number of dimensions
-        self.dim = 2
-        # Define the lower and upper bounds
-        self.lb = [0, 0]
-        self.ub = [3, 3]
-
-    # Define the fitness function
-    def fitness(self, x):
-        # Convert the numerical values of x to categorical values of activation and learning_rate
-        activation = ["identity", "logistic", "tanh", "relu"][int(x[0])]
-        learning_rate = [0.001, 0.01, 0.1, 1][int(x[1])]
-        # Find the accuracy score for the given parameters in the validated_run dataframe
-        score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
-        # Return the negative of the score since we want to maximize it
-        return [-score]
-
-    # Define the bounds function
-    def get_bounds(self):
-        return (self.lb, self.ub)
-
-# Create an instance of the problem class
-prob = problem()
-
-# Create an instance of the pygmo algorithm class using simulated annealing
-algo = pg.algorithm(pg.simulated_annealing(Ts=10.0, Tf=0.1))
-
-# Create an instance of the pygmo population class with 1 individual
-pop = pg.population(prob, size=1)
-
-# Perform the optimization using pygmo.evolve
-pop = algo.evolve(pop)
-
-# Print the optimal values and the optimal score
-print("Optimal values:", pop.champion_x)
-print("Optimal score:", -pop.champion_f[0])
-
-
-
-
-#%%
-# Import libraries
-import pandas as pd
-import numpy as np
-import optuna
-
-# Load the validated_run dataframe
-validated_run = pd.read_csv("validated_run.csv")
-
-# Define the target column and the parameter columns
-target = "accuracy"
-parameters = ["activation", "learning_rate"]
-
-# Define a function to map the parameters to the target
-def func(trial):
-    # Suggest a categorical value for activation from the possible values
-    activation = trial.suggest_categorical("activation", ["identity", "logistic", "tanh", "relu"])
-    # Suggest a categorical value for learning_rate from the possible values
-    learning_rate = trial.suggest_categorical("learning_rate", [0.001, 0.01, 0.1, 1])
-    # Find the accuracy score for the given parameters in the validated_run dataframe
-    score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
-    # Return the score since we want to maximize it
-    return score
-
-# Create an instance of the optuna study class with maximization direction
-study = optuna.create_study(direction="maximize")
-
-# Perform the optimization using optuna.optimize
-study.optimize(func, n_trials=16)
-
-# Print the optimal values and the optimal score
-print("Optimal values:", study.best_params)
-print("Optimal score:", study.best_value)
-
-
-
-#%%
-# Import libraries
-import pandas as pd
-import numpy as np
-from hyperopt import fmin, tpe, hp, Trials
-
-# Load the validated_run dataframe
-validated_run = pd.read_csv("validated_run.csv")
-
-# Define the target column and the parameter columns
-target = "accuracy"
-parameters = ["activation", "learning_rate"]
-
-# Define a function to map the parameters to the target
-def func(x):
-    # Get the categorical values of activation and learning_rate from x
-    activation = x["activation"]
-    learning_rate = x["learning_rate"]
-    # Find the accuracy score for the given parameters in the validated_run dataframe
-    score = validated_run.loc[(validated_run["activation"] == activation) & (validated_run["learning_rate"] == learning_rate), target].values[0]
-    # Return the negative of the score since we want to maximize it
-    return -score
-
-# Define the parameter space for the optimization
-space = {
-    "activation": hp.choice("activation", ["identity", "logistic", "tanh", "relu"]),
-    "learning_rate": hp.choice("learning_rate", [0.001, 0.01, 0.1, 1])
-}
-
-# Create an instance of the hyperopt trials class
-trials = Trials()
-
-# Perform the optimization using hyperopt.fmin with tree of Parzen estimators algorithm
-best = fmin(func, space, algo=tpe.suggest, max_evals=16, trials=trials)
-
-# Print the optimal values and the optimal score
-print("Optimal values:", best)
-print("Optimal score:", -trials.best_trial["result"]["loss"])
-
-#%%
-EXP_NAME = "meta_exp_1"
-REPO_DIR = Path(__file__).resolve().parents[1]
-_, datasets_path, trial_dir, design_dir = \
-    get_repo_folders(TRIAL_NAME, REPO_DIR)
-
-DESIGN_NAME = "plackett_burman"
-REFRESH = True
-DATSET_NAME = 'letter_recognition'
-design_d_f = load_design(DESIGN_NAME, design_dir)
-run = design_d_f.iloc[0]
-X_train, X_test, y_train, y_test, dataset_info = prep_dataset(
-        datasets_path, DATSET_NAME, REFRESH
-    )
-dl_model = compile_model(run, dataset_info, EAGEAR_MODE, COMPILE_OPTIMIZER)
-dl_model.fit(X_train, y_train, epochs=EPOCHS, batch_size=16, verbose=0)
-dl_model.evaluate(X_test, y_test,
-                            batch_size=16)
-
-# eval_model(
-#         run, dataset_info,
-#         X_train, y_train,
-#         EPOCHS, N_FOLDS,
-#         REFRESH, EAGEAR_MODE,
-#         COMPILE_OPTIMIZER, DO_EARLY_STOPPING
-# )
 
 
 # %%
