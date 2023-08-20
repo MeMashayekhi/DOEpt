@@ -23,6 +23,10 @@ from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
 from keras.callbacks import EarlyStopping
 from scipy.optimize import minimize
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
 
 
 def sort_dict(unsorted_dict: dict) -> dict:
@@ -1240,6 +1244,84 @@ def plot_interactions(
     )
 
 
+def get_column_types(dataf: pd.DataFrame):
+    """Returns the categrical and numerical columns
+
+    Args:
+        dataf (pd.DataFrame): _description_
+
+    Returns:
+        _type_: _description_
+    """
+    categorical_columns = []
+    numerical_columns = []
+    for col in dataf.columns:
+        dtype = dataf[col].dtypes
+        if dtype == 'object':
+            categorical_columns.append(col)
+        elif dtype == 'int' or dtype == 'float':
+            numerical_columns.append(col)
+    return categorical_columns, numerical_columns
+
+
+def count_string_bool(unique_lvls=dict):
+    """Counts the number of strings and booleans in 
+       a dictionary items.
+    Args:
+        unique_lvls (_type_, optional): _description_. Defaults to dict.
+
+    Returns:
+        _type_: _description_
+    """
+    unique_values = set()
+    count = 0
+    for _, value in unique_lvls.items():
+        for v in value:
+            if v not in unique_values:
+                unique_values.add(v)
+                if isinstance(v, str) or isinstance(v, bool):
+                    count += 1
+    return count
+
+
+def create_linear_regression_model(validated_exp):
+    # Split dataframe into features and target
+    X = validated_exp[['optimizer', 'activation_first', 'activation', 'dropout_rate', 'learning_rate', 'hidden_layers', 'batch_size', 'neurons']]
+    y = validated_exp['mse']
+
+ 
+    cat_cols, num_cols = get_column_types(X)
+
+    ct = ColumnTransformer([('ohe', OneHotEncoder(), cat_cols),
+                            ('scaler', StandardScaler(), num_cols)])
+
+    # Fit and transform the features using the column transformer
+    X_transformed = ct.fit_transform(X)
+
+    # Create a linear regression model
+    lr = LinearRegression()
+
+    # Fit the model to the data
+    lr.fit(X_transformed, y)
+
+    # Define a function that calculates the MSE given a set of feature values and the linear regression model
+    def mse_function(x, y):
+        # Reshape x to match the number of features
+        x = x.reshape(1, -1)
+        # Predict y using the linear regression model
+        y_pred = lr.predict(x)
+        # Calculate and return the MSE
+        return mean_squared_error(y, y_pred)
+
+
+    result = minimize(mse_function, x0=np.array([X_transformed[0]]), args=(np.array([y[0]]),), method='Nelder-Mead')
+    # Get the optimal feature values and score
+    optimal_x = result.x
+    optimal_score = result.fun
+    # Return the optimal values and score
+    return  optimal_x, optimal_score
+
+
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
@@ -1296,25 +1378,117 @@ logger, handler = log_trial_parameters(
         SELECTED_META_RUNS
 )
 
-validate_hyperparameters(
-    designs_dir, trial_dir,
-    datasets_json_path,
-    SELECTED_META_RUNS
-)
-# uq_hyp_design_values = get_df_col_unique_values(validated_run, hyp_col_names)
+# validate_hyperparameters(
+#     designs_dir, trial_dir,
+#     datasets_json_path,
+#     SELECTED_META_RUNS
+# )
 
-optimize_hyperparameters(
-    designs_dir, SELECTED_META_RUNS,
-    trial_dir, CLASSIFICATION_RESPONSE,
-    REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
-    EPOCHS
-)
+
+# optimize_hyperparameters(
+#     designs_dir, SELECTED_META_RUNS,
+#     trial_dir, CLASSIFICATION_RESPONSE,
+#     REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
+#     EPOCHS
+# )
 
 
 validated_exp = load_validated_meta_run(
             5, trial_dir)
+uq_hyp_design_values = get_df_col_unique_values(validated_exp, HYPERPARAMETER_DIC.keys())
 
-# %%
 
+#%%
+X = validated_exp[['optimizer', 'activation_first', 'activation', 'dropout_rate', 'learning_rate', 'hidden_layers', 'batch_size', 'neurons']]
+y = validated_exp['mse']
+
+    # Define categorical and numerical columns
+cat_cols, num_cols = get_column_types(X)
+
+# Create a column transformer to encode categorical features and scale numerical features
+ct = ColumnTransformer([('ohe', OneHotEncoder(), cat_cols),
+                            ('scaler', StandardScaler(), num_cols)])
+X_transformed = ct.fit_transform(X)
+
+
+#%%
+
+
+def inverse_transform(uq_values, transformed_lvls):
+        # Get the column names of X
+        X_cols = list(uq_values.keys())
+        
+        # Get the number of categorical and numerical columns
+        n_cat = count_string_bool(uq_values)
+        n_num = len(num_cols)
+        
+        # Split the transformed values into categorical and numerical parts
+        cat_part = transformed_lvls[:2*n_cat]
+        num_part = transformed_lvls[2*n_cat:]
+        
+        # Reshape the parts into 2D arrays
+        cat_part = cat_part.reshape(1,-1)
+        num_part = num_part.reshape(1,-1)
+        
+        # Reverse the one-hot encoding of the categorical features
+        cat_inv = ct.named_transformers_['ohe'].inverse_transform(cat_part)
+        
+        # Reverse the scaling of the numerical features
+        num_inv = ct.named_transformers_['scaler'].inverse_transform(num_part)
+        
+        # Combine the two arrays into one dataframe
+        df_inv = pd.concat([pd.DataFrame(cat_inv, columns=cat_cols),
+                            pd.DataFrame(num_inv, columns=num_cols)], axis=1)
+        
+        # Reorder the columns to match X
+        df_inv = df_inv[X_cols]
+        
+        return df_inv
+
+
+# Define a function that creates a linear regression model and returns the optimal feature values and score
+def create_linear_regression_model(validated_exp):
+    # Split dataframe into features and target
+    X = validated_exp[['optimizer', 'activation_first', 'activation', 'dropout_rate', 'learning_rate', 'hidden_layers', 'batch_size', 'neurons']]
+    y = validated_exp['mse']
+
+    cat_cols, num_cols = get_column_types(X)
+
+    # Create a column transformer to encode categorical features and scale numerical features
+    ct = ColumnTransformer([('ohe', OneHotEncoder(), cat_cols),
+                            ('scaler', StandardScaler(), num_cols)])
+
+
+    # Fit and transform the features using the column transformer
+    X_transformed = ct.fit_transform(X)
+
+    # Create a linear regression model
+    lr = LinearRegression()
+
+    # Fit the model to the data
+    lr.fit(X_transformed, y)
+
+    # Define a function that calculates the MSE given a set of feature values and the linear regression model
+    def mse_function(x, y):
+        # Reshape x to match the number of features
+        x = x.reshape(1, -1)
+        # Predict y using the linear regression model
+        y_pred = lr.predict(x)
+        # Calculate and return the MSE
+        return mean_squared_error(y, y_pred)
+
+
+    result = minimize(mse_function, x0=np.array([X_transformed[0]]), args=(np.array([y[0]]),), method='Nelder-Mead')
+    # Get the optimal feature values and score
+    optimal_x = result.x
+    optimal_score = result.fun
+
+
+    # Return the optimal values and score
+    return  optimal_x, optimal_score
+
+# Call the function with your validated_exp dataframe as an argument
+optimal_x_original, optimal_score = create_linear_regression_model(validated_exp)
+inverse_transform(uq_hyp_design_values, optimal_x_original)
 
 # %%
