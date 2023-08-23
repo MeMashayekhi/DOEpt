@@ -1273,14 +1273,11 @@ def count_string_bool(unique_lvls=dict):
     Returns:
         _type_: _description_
     """
-    unique_values = set()
     count = 0
     for _, value in unique_lvls.items():
         for v in value:
-            if v not in unique_values:
-                unique_values.add(v)
-                if isinstance(v, str) or isinstance(v, bool):
-                    count += 1
+            if isinstance(v, str) or isinstance(v, bool):
+                count += 1
     return count
 
 
@@ -1423,12 +1420,12 @@ def inverse_transform(uq_values, transformed_lvls):
         n_num = len(num_cols)
         
         # Split the transformed values into categorical and numerical parts
-        cat_part = transformed_lvls[:2*n_cat]
-        num_part = transformed_lvls[2*n_cat:]
+        cat_part = transformed_lvls[:n_cat]
+        num_part = transformed_lvls[n_cat:]
         
         # Reshape the parts into 2D arrays
-        cat_part = cat_part.reshape(1,-1)
-        num_part = num_part.reshape(1,-1)
+        cat_part = cat_part.reshape(1, -1)
+        num_part = num_part.reshape(1, -1)
         
         # Reverse the one-hot encoding of the categorical features
         cat_inv = ct.named_transformers_['ohe'].inverse_transform(cat_part)
