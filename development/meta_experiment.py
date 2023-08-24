@@ -1281,6 +1281,48 @@ def count_string_bool(unique_lvls=dict):
     return count
 
 
+def inverse_transform(
+        hype_uq_values: dict, transformed_lvls: np.array
+) -> pd.DataFrame:
+    """Transforms data from on-hot encoding and standardized to
+       to the original hyperparameter space.
+    Args:
+        hype_uq_values (dict): _description_
+        transformed_lvls (np.array): _description_
+
+    Returns:
+        pd.DataFrame: _description_
+    """
+    # Get the column names of X
+    hyp_names = list(hype_uq_values.keys())
+
+    # Get the number of categorical and numerical columns
+    n_cat = count_string_bool(hype_uq_values)
+
+    # Split the transformed values into categorical and numerical parts
+    cat_part = transformed_lvls[:n_cat]
+    num_part = transformed_lvls[n_cat:]
+
+    # Reshape the parts into 2D arrays
+    cat_part = cat_part.reshape(1, -1)
+    num_part = num_part.reshape(1, -1)
+
+    # Reverse the one-hot encoding of the categorical features
+    cat_inv = ct.named_transformers_['ohe'].inverse_transform(cat_part)
+
+    # Reverse the scaling of the numerical features
+    num_inv = ct.named_transformers_['scaler'].inverse_transform(num_part)
+
+    # Combine the two arrays into one dataframe
+    df_inv = pd.concat([pd.DataFrame(cat_inv, columns=cat_cols),
+                        pd.DataFrame(num_inv, columns=num_cols)], axis=1)
+
+    # Reorder the columns to match X
+    df_inv = df_inv[hyp_names]
+
+    return df_inv
+
+
 def create_linear_regression_model(validated_exp):
     # Split dataframe into features and target
     X = validated_exp[['optimizer', 'activation_first', 'activation', 'dropout_rate', 'learning_rate', 'hidden_layers', 'batch_size', 'neurons']]
@@ -1411,68 +1453,47 @@ X_transformed = ct.fit_transform(X)
 #%%
 
 
-def inverse_transform(uq_values, transformed_lvls):
-        # Get the column names of X
-        X_cols = list(uq_values.keys())
-        
-        # Get the number of categorical and numerical columns
-        n_cat = count_string_bool(uq_values)
-        n_num = len(num_cols)
-        
-        # Split the transformed values into categorical and numerical parts
-        cat_part = transformed_lvls[:n_cat]
-        num_part = transformed_lvls[n_cat:]
-        
-        # Reshape the parts into 2D arrays
-        cat_part = cat_part.reshape(1, -1)
-        num_part = num_part.reshape(1, -1)
-        
-        # Reverse the one-hot encoding of the categorical features
-        cat_inv = ct.named_transformers_['ohe'].inverse_transform(cat_part)
-        
-        # Reverse the scaling of the numerical features
-        num_inv = ct.named_transformers_['scaler'].inverse_transform(num_part)
-        
-        # Combine the two arrays into one dataframe
-        df_inv = pd.concat([pd.DataFrame(cat_inv, columns=cat_cols),
-                            pd.DataFrame(num_inv, columns=num_cols)], axis=1)
-        
-        # Reorder the columns to match X
-        df_inv = df_inv[X_cols]
-        
-        return df_inv
+
 
 
 # Define a function that creates a linear regression model and returns the optimal feature values and score
-def create_linear_regression_model(validated_exp):
+def create_linear_regression_model(
+        validated_exp_dataframe: pd.DataFrame,
+        hyp_search_space: dict,
+        response_var_name: str,
+) -> tuple[float, list]:
     # Split dataframe into features and target
-    X = validated_exp[['optimizer', 'activation_first', 'activation', 'dropout_rate', 'learning_rate', 'hidden_layers', 'batch_size', 'neurons']]
-    y = validated_exp['mse']
+    list_hyp_names = list(hyp_search_space.keys())
+    independent_vars = validated_exp_dataframe[list_hyp_names]
+    depenedent_var = validated_exp_dataframe[response_var_name]
 
-    cat_cols, num_cols = get_column_types(X)
+    categotical_cols, numerical_cols = get_column_types(independent_vars)
 
-    # Create a column transformer to encode categorical features and scale numerical features
-    ct = ColumnTransformer([('ohe', OneHotEncoder(), cat_cols),
-                            ('scaler', StandardScaler(), num_cols)])
-
+    # Create a column transformer
+    transformed_columns = ColumnTransformer(
+        [
+            ('ohe', OneHotEncoder(), categotical_cols),
+            ('scaler', StandardScaler(), numerical_cols),
+        ]
+    )
 
     # Fit and transform the features using the column transformer
-    X_transformed = ct.fit_transform(X)
+    transformed_vars = transformed_columns.fit_transform(independent_vars)
 
     # Create a linear regression model
-    lr = LinearRegression()
+    regression_model = LinearRegression()
 
     # Fit the model to the data
-    lr.fit(X_transformed, y)
+    regression_model.fit(transformed_vars, depenedent_var)
 
-    # Define a function that calculates the MSE given a set of feature values and the linear regression model
-    def mse_function(x, y):
-        # Reshape x to match the number of features
-        x = x.reshape(1, -1)
-        # Predict y using the linear regression model
-        y_pred = lr.predict(x)
+    # Define a function to map independent variables to the depenedent one
+    def mse_function(features, target_var):
+        # Reshape features to match the number of features
+        features = features.reshape(1, -1)
+        # Predict target_var using the linear regression model
+        target_var_pred = regression_model.predict(features)
         # Calculate and return the MSE
-        return mean_squared_error(y, y_pred)
+        return mean_squared_error(target_var, target_var_pred)
 
 
     result = minimize(mse_function, x0=np.array([X_transformed[0]]), args=(np.array([y[0]]),), method='Nelder-Mead')
