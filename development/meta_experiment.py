@@ -1315,7 +1315,9 @@ def linear_regression_optimizer(
     """
     # Split dataframe into features and target
     depenedent_var = validated_exp_dataframe.iloc[:, -1:]
-    independent_vars = validated_exp_dataframe[validated_exp_dataframe.columns[:-1]]
+    independent_vars = validated_exp_dataframe[
+        validated_exp_dataframe.columns[:-1]
+    ]
 
     categotical_cols, numerical_cols = get_column_types(independent_vars)
 
@@ -1457,14 +1459,37 @@ logger, handler = log_trial_parameters(
 
 validated_exp = load_validated_meta_run(5, trial_dir)
 vars_for_opt_df = select_var_for_opt(validated_exp, HYPERPARAMETER_DIC)
-uq_hyp_design_values = get_df_col_unique_values(validated_exp, HYPERPARAMETER_DIC.keys())
-
-
-#%%
+uq_hyp_design_values = get_df_col_unique_values(
+    validated_exp, HYPERPARAMETER_DIC.keys()
+)
 
 optimal_hyp, optimal_score = linear_regression_optimizer(
     vars_for_opt_df, uq_hyp_design_values
 )
 
 # %%
+print(vars_for_opt_df.head(5))
+depenedent_var = vars_for_opt_df.iloc[:, -1:]
+independent_vars = vars_for_opt_df[
+        vars_for_opt_df.columns[:-1]
+    ]
 
+categotical_cols, numerical_cols = get_column_types(independent_vars)
+
+# Create a column transformer
+transformed_columns = ColumnTransformer(
+    [
+        ('ohe', OneHotEncoder(), categotical_cols),
+        ('scaler', StandardScaler(), numerical_cols),
+    ]
+)
+
+# Fit and transform the features using the column transformer
+transformed_vars = transformed_columns.fit_transform(independent_vars)
+print(transformed_vars.shape)
+
+#%%
+test_hyp = transformed_vars[3]
+inverse_column_transformation(test_hyp, transformed_columns)
+
+# %%
