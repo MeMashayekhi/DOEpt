@@ -1355,14 +1355,39 @@ def linear_regression_optimizer(
     return orig_opt_x, optimal_metric_value
 
 
+def get_original_col_names(transformed_col_names: np.ndarray) -> list:
+    """ Returns the original column names"""
+    # initialize an empty list to store the unique strings
+    unique_strings = []
+    # loop through each element in the transformed_col_names
+    for element in transformed_col_names:
+        # split the element by underscores
+        words = element.split("_")
+        # check if the element starts with "ohe" or "scalar"
+        if words[0] == "ohe":
+            # remove the first and last word and join the remaining words with underscores
+            new_element = "_".join(words[2:-1])
+        elif words[0] == "scaler":
+            # remove the first word and join the remaining words with underscores
+            new_element = "_".join(words[2:])
+        else:
+            raise("The %s transformation is not supported", words[0])
+        # check if the new element is already in the list
+        if new_element not in unique_strings:
+            # append the new element to the list
+            unique_strings.append(new_element)
+    # return the list of unique strings
+    return unique_strings
+
+
 def inverse_column_transformation(
         transformed_var: np.ndarray, transformed_columns: ColumnTransformer
 ) -> np.ndarray:
     """Transforms the output of ColumnTransformer back to the original domain
 
     Args:
-        transformed_var (_type_): _description_
-        transformed_columns (_type_): _description_
+    transformed_var (_type_): _description_
+    transformed_columns (_type_): _description_
 
     Returns:
         _type_: _description_
@@ -1382,7 +1407,15 @@ def inverse_column_transformation(
     scaler_inverse = transformed_columns.named_transformers_['scaler'].inverse_transform(scaler_part.reshape(1, -1))
 
     # Concatenate the two parts and return
-    return np.concatenate((ohe_inverse, scaler_inverse), axis=1)
+    inverse_var = np.concatenate((ohe_inverse, scaler_inverse), axis=1)
+
+    # Get the column names from the ColumnTransformer object
+    transformed_column_names = transformed_columns.get_feature_names_out()
+
+    column_names = get_original_col_names(transformed_column_names)
+
+    # Create a pandas DataFrame with the inverse_var and column_names
+    return pd.DataFrame(inverse_var, columns=column_names)
 
 
 # Select meta runs to validate and optimize.
@@ -1461,140 +1494,10 @@ uq_hyp_design_values = get_df_col_unique_values(
     validated_exp, HYPERPARAMETER_DIC.keys()
 )
 
-optimal_hyp, optimal_score = linear_regression_optimizer(
-    vars_for_opt_df
-)
+optimal_hyp, optimal_score = linear_regression_optimizer(vars_for_opt_df)
 
 # %%
 
-def inverse_column_transformation(
-        transformed_var: np.ndarray, transformed_columns: ColumnTransformer
-) -> np.ndarray:
-    """Transforms the output of ColumnTransformer back to the original domain
-
-    Args:
-    transformed_var (_type_): _description_
-    transformed_columns (_type_): _description_
-
-    Returns:
-        _type_: _description_
-    """
-    # Get the number of columns for each transformer
-    ohe_cols = len(
-        transformed_columns.named_transformers_['ohe'].get_feature_names_out()
-    )
-    # Split the transformed_var array into two parts
-    ohe_part = transformed_var[:ohe_cols]
-    scaler_part = transformed_var[ohe_cols:]
-
-    # Inverse transform the one-hot encoded part
-    ohe_inverse = transformed_columns.named_transformers_['ohe'].inverse_transform(ohe_part.reshape(1, -1))
-
-    # Inverse transform the scaled part
-    scaler_inverse = transformed_columns.named_transformers_['scaler'].inverse_transform(scaler_part.reshape(1, -1))
-
-    # Concatenate the two parts and return
-    inverse_var = np.concatenate((ohe_inverse, scaler_inverse), axis=1)
-
-    # Get the column names from the ColumnTransformer object
-    # column_names = transformed_columns.get_feature_names_out()
-
-    # Create a pandas DataFrame with the inverse_var and column_names
-    # return pd.DataFrame(inverse_var, columns=column_names)
-    return transformed_columns.feature_names_in_, transformed_columns.get_feature_names_out()
-
-print(vars_for_opt_df.head(5))
-depenedent_var = vars_for_opt_df.iloc[:, -1:]
-independent_vars = vars_for_opt_df[
-        vars_for_opt_df.columns[:-1]
-    ]
-
-categotical_cols, numerical_cols = get_column_types(independent_vars)
-
-# Create a column transformer
-transformed_columns = ColumnTransformer(
-    [
-        ('ohe', OneHotEncoder(), categotical_cols),
-        ('scaler', StandardScaler(), numerical_cols),
-    ]
-)
-
-# Fit and transform the features using the column transformer
-transformed_vars = transformed_columns.fit_transform(independent_vars)
-print(transformed_vars.shape)
-
-test_hyp = transformed_vars[3]
-col_names, transformed_names = inverse_column_transformation(test_hyp, transformed_columns)
-
-
-#%%
-def get_original_columns(clumntransformed_names: np.ndarray) -> list:
-    # Initialize an empty list to store the unique names
-    unique_names = []
-
-    # Initialize an empty dictionary to keep track of seen names
-    seen_names = {}
-
-    # Loop through the array elements
-    for element in clumntransformed_names:
-        # Split the element by "__" and take the second part
-        second_part = element.split("__")[1]
-        # Split the second part by "_" and take the first word
-        first_word = second_part.split("_")[0]
-        # Check if the first word is already in the seen names dictionary
-        if first_word not in seen_names:
-            # If not, add it to the seen names dictionary with a value of True
-            seen_names[first_word] = True
-            # Append the first word to the unique names list
-            unique_names.append(first_word)
-
-    # Convert the unique names list to a numpy array
-    return np.array(unique_names)
 
 
 
-get_original_columns(transformed_names)
-
-
-# %%
-# Import numpy library
-import numpy as np
-
-# Define the array
-array = np.array(['ohe__activation_first_relu', 'ohe__activation_first_tanh',
-       'ohe__activation_relu', 'ohe__activation_tanh',
-       'ohe__optimizer_Adam', 'ohe__optimizer_SGD',
-       'scaler__hidden_layers', 'scaler__batch_size',
-       'scaler__learning_rate', 'scaler__dropout_rate', 'scaler__neurons'],
-      dtype=object)
-
-# Initialize an empty list to store the unique names
-unique_names = []
-
-# Initialize an empty dictionary to keep track of seen names
-seen_names = {}
-
-# Loop through the array elements
-for element in array:
-  # Split the element by "__" and take the second part
-  second_part = element.split("__")[1]
-  # Split the second part by "_" and take the first word
-  first_word = second_part.split("_")[0]
-  # Add "__" to the first word
-  first_word = "__" + first_word
-  # Check if the first word is already in the seen names dictionary
-  if first_word not in seen_names:
-    # If not, add it to the seen names dictionary with a value of True
-    seen_names[first_word] = True
-    # Remove "__" from the first word
-    first_word = first_word[2:]
-    # Append the first word to the unique names list
-    unique_names.append(first_word)
-
-# Convert the unique names list to a numpy array
-unique_names = np.array(unique_names)
-
-# Print the unique names array
-print(unique_names)
-
-# %%
