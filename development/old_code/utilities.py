@@ -533,7 +533,7 @@ def crossvalidatioçn_for_DL_model(n_features, input_dimension, activation_first
       # select rows for train and test
       cv_trainX, cv_trainY, cv_testX, cv_testY = X_train[train_ix], y_train[train_ix], X_train[test_ix], y_train[test_ix]
 	    # fit model
-      history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY),                               verbose=0)
+      history = model.fit(cv_trainX, cv_trainY, epochs=epochs, batch_size=batch_size, validation_data=(cv_testX, cv_testY), verbose=0)
 	    # evaluate model
       model_loss, model_metric = model.evaluate(cv_testX, cv_testY, verbose=0)
       print('> %.3f' % (model_metric * 100.0))

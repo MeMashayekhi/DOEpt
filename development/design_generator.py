@@ -17,7 +17,7 @@ def get_design_dir() -> Path:
     Returns:
         Path: _description_
     """
-    repo_path = Path(os.path.abspath('.'))
+    repo_path = Path(__file__).resolve().parents[1]
     design_dir = repo_path / Path("designs")
     if not os.path.exists(design_dir):
         os.makedirs(design_dir)
@@ -64,7 +64,7 @@ def assign_hyp_to_design(design: pd.DataFrame, hyp: dict) -> pd.DataFrame:
         design_points = sorted(design[col].unique().tolist())
         hyp_levels = sorted(hyp[col])
 
-        if isinstance(hyp_levels[-1], str):
+        if isinstance(hyp_levels[-1], (str, bool)):
             # replace unique values with different values
             if len(hyp_levels) != len(design_points):
                 print("inequal lengths for {hyp_levels} and {design_points}")
@@ -74,7 +74,7 @@ def assign_hyp_to_design(design: pd.DataFrame, hyp: dict) -> pd.DataFrame:
                     {design_points[idx]: hyp_levels[idx]}
                     )
 
-        if isinstance(hyp_levels[-1], int):
+        elif isinstance(hyp_levels[-1], int):
             # replace unique values with different values
             # Multiply the integers by 10000,
             # so the values don't mix with indices
@@ -192,7 +192,7 @@ def save_design_as_csv(
 
 
 def generate_plackett_burman_design(
-        search_space: dict, csv_name: str = "pb_design.csv",
+        search_space: dict, csv_name: str = "plackett_burman.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -223,6 +223,11 @@ def generate_plackett_burman_design(
     # replae design points with hyperparameter levels
     pb_design_df = assign_hyp_to_design(pb_design_df, sorted_hyp)
 
+    # Set indices to keep track of runs after shuffling
+    pb_design_df.index.name = 'index'
+    pb_design_df = pb_design_df.reset_index()
+    pb_design_df = pb_design_df.rename(columns={'index': 'run'})
+
     # Shuffle the design
     if shuffle: 
         pb_design_df = pb_design_df.sample(frac=1)
@@ -236,7 +241,7 @@ def generate_plackett_burman_design(
 
 
 def generate_definitive_screening_design(
-        search_space: dict, csv_name: str = "ds_design.csv",
+        search_space: dict, csv_name: str = "definitive_screening.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates definitve screening design
@@ -296,6 +301,11 @@ def generate_definitive_screening_design(
     # replae design points with hyperparameter levels
     dsd_design = assign_hyp_to_design(dsd_design, sorted_hyp)
 
+    # Set indices to keep track of runs after shuffling
+    dsd_design.index.name = 'index'
+    dsd_design = dsd_design.reset_index()
+    dsd_design = dsd_design.rename(columns={'index': 'run'})
+
     # Shuffle the design 
     if shuffle:
         dsd_design = dsd_design.sample(frac=1)
@@ -309,7 +319,7 @@ def generate_definitive_screening_design(
 
 
 def generate_fractional_factorial_design(
-        search_space: dict, csv_name: str = "ffv_design.csv",
+        search_space: dict, csv_name: str = "fractional_factorial_v.csv",
         design_reduction: int = 4, shuffle: bool = False,
         rewrite: bool = True
 ) -> pd.DataFrame:
@@ -349,7 +359,12 @@ def generate_fractional_factorial_design(
     # replae design points with hyperparameter levels
     ffv_design_df = assign_hyp_to_design(ffv_design_df, sorted_hyp)
 
-    # Shuffle the design 
+    # Set indices to keep track of runs after shuffling
+    ffv_design_df.index.name = 'index'
+    ffv_design_df = ffv_design_df.reset_index()
+    ffv_design_df = ffv_design_df.rename(columns={'index': 'run'})
+
+    # Shuffle the design
     if shuffle:
         ffv_design_df = ffv_design_df.sample(frac=1)
 
@@ -362,7 +377,7 @@ def generate_fractional_factorial_design(
 
 
 def generate_random_design(
-        search_space: dict, num_runs: int, csv_name: str = "random_design.csv",
+        search_space: dict, num_runs: int, csv_name: str = "random.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -391,7 +406,7 @@ def generate_random_design(
     random_design_length = num_runs
 
     # Generate an empty list for the design
-    random_design = []  
+    random_design = []
 
     # Generate the design
     for i in range(random_design_length):
@@ -400,6 +415,11 @@ def generate_random_design(
     # converting the design from a list to a dataframe object
     # (dataframes are easily converted to csv)
     random_design_df = pd.DataFrame(random_design, columns=sorted_hyp.keys())
+
+    # Set indices to keep track of runs after shuffling
+    random_design_df.index.name = 'index'
+    random_design_df = random_design_df.reset_index()
+    random_design_df = random_design_df.rename(columns={'index': 'run'})
 
     # Shuffle the design 
     if shuffle:
@@ -415,7 +435,7 @@ def generate_random_design(
 
 
 def generate_full_factorial_design(
-        search_space: dict, csv_name: str = "ff_design.csv",
+        search_space: dict, csv_name: str = "full_factorial.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -448,7 +468,12 @@ def generate_full_factorial_design(
     # Assign hyperparameters to levels
     ff_design_df = assign_hyp_to_design(ff_design_df, sorted_hyp)
 
-    # Shuffle the design 
+    # Set indices to keep track of runs after shuffling
+    ff_design_df.index.name = 'index'
+    ff_design_df = ff_design_df.reset_index()
+    ff_design_df = ff_design_df.rename(columns={'index': 'run'})
+
+    # Shuffle the design
     if shuffle:
         ff_design_df = ff_design_df.sample(frac=1)
 
@@ -464,7 +489,8 @@ def generate_full_factorial_design(
 if __name__ == "__main__":
     RANDOM_DESIGN_LENGTH = 64   # The number of tuns in the random design
     REDUCTION = 4  # reduction in general subset design to control
-                   # the reslution and number of runs
+    # the reslution and number of runs
+    SHUFFLE = True  # shuffle the designs to captur noise
     # Name of hyperparameters and their levels
     HYPERPARAMETER_DIC = {
         "hidden_layers": [2, 10], "batch_size": [32, 256],
@@ -477,7 +503,7 @@ if __name__ == "__main__":
         "case_study": [
             'balance_scale', 'banknote_authentication', 'blood_transformation',
             'climate', 'contraceptive_method_choice',
-            'electricity_grid_stability',
+            'electricity_grid_stability_regression',
             'letter_recognition', 'magic_gamma_telescope',
             'parkinsons_telemonitoring',
             'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
@@ -488,33 +514,39 @@ if __name__ == "__main__":
             "fractional_factorial_v",
             "random", "full_factorial"
         ],
-        "sampling_method": ["constant", "refreshing"]
+        "refreshing_sampling": [True, False]
     }
 
     # Generate the designs
     generate_plackett_burman_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC
     )
 
     generate_definitive_screening_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC
     )
 
     generate_fractional_factorial_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC,
         design_reduction=REDUCTION
     )
 
     generate_random_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC,
         num_runs=RANDOM_DESIGN_LENGTH
     )
 
     generate_full_factorial_design(
+        shuffle=SHUFFLE,
         search_space=HYPERPARAMETER_DIC
     )
 
     generate_full_factorial_design(
+        shuffle=SHUFFLE,
         search_space=META_FACTOR_DIC,
-        csv_name="meta_exp_design.csv"
+        csv_name="meta_experiment.csv"
     )
