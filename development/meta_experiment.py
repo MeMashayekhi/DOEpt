@@ -1303,7 +1303,7 @@ def select_var_for_opt(
 
 def linear_regression_optimizer(
         validated_exp_dataframe: pd.DataFrame,
-) -> tuple[float, list]:
+) -> tuple((float, list)):
     """Optimizes hyperparameters using a linear regression estimator
 
     Args:
@@ -1421,7 +1421,7 @@ def inverse_column_transformation(
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
-SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
+SELECTED_META_RUNS = "all"
 
 TRIAL_NAME = Path("trial_0")
 CLASSIFICATION_RESPONSE = "accuracy"
@@ -1474,29 +1474,12 @@ logger, handler = log_trial_parameters(
         SELECTED_META_RUNS
 )
 
-# validate_hyperparameters(
-#     designs_dir, trial_dir,
-#     datasets_json_path,
-#     SELECTED_META_RUNS
-# )
-
-
-# optimize_hyperparameters(
-#     designs_dir, SELECTED_META_RUNS,
-#     trial_dir, CLASSIFICATION_RESPONSE,
-#     REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
-#     EPOCHS
-# )
-
-validated_exp = load_validated_meta_run(5, trial_dir)
-vars_for_opt_df = select_var_for_opt(validated_exp, HYPERPARAMETER_DIC)
-uq_hyp_design_values = get_df_col_unique_values(
-    validated_exp, HYPERPARAMETER_DIC.keys()
+validate_hyperparameters(
+    designs_dir, trial_dir,
+    datasets_json_path,
+    SELECTED_META_RUNS
 )
 
-optimal_hyp, optimal_score = linear_regression_optimizer(vars_for_opt_df)
-
-# %%
 
 
 
