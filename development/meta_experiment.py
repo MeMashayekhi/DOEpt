@@ -1502,4 +1502,12 @@ uq_hyp_design_values = get_df_col_unique_values(
     validated_exp, HYPERPARAMETER_DIC.keys()
 )
 
+case_study = "electricity_grid_stability_regression"
+refreshing_sampling = False
 optimal_hyp, optimal_score = linear_regression_optimizer(vars_for_opt_df)
+opt_df = test_opt_hyp(
+        trial_dir, case_study,
+        refreshing_sampling, optimal_hyp,
+        EPOCHS, HYPERPARAMETER_DIC
+)
+#%%
