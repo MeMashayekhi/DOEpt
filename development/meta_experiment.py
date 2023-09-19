@@ -28,6 +28,15 @@ from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error
 
+EPOCHS = 2
+N_FOLDS = 3
+TRIAL_NAME = Path("trial_0")
+CLASSIFICATION_RESPONSE = "accuracy"
+REGRESSION_RESPONSE = "mse"
+TRAIN_SIZE = 0.7
+EAGEAR_MODE = False
+COMPILE_OPTIMIZER = False
+DO_EARLY_STOPPING = True
 
 def sort_dict(unsorted_dict: dict) -> dict:
     """Sort the numerical values of keys in an ascending order
@@ -1303,7 +1312,7 @@ def select_var_for_opt(
 
 def linear_regression_optimizer(
         validated_exp_dataframe: pd.DataFrame,
-) -> tuple[float, list]:
+) -> tuple((float, list)):
     """Optimizes hyperparameters using a linear regression estimator
 
     Args:
@@ -1417,7 +1426,6 @@ def inverse_column_transformation(
     # Create a pandas DataFrame with the inverse_var and column_names
     return pd.DataFrame(inverse_var, columns=column_names)
 
-
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
@@ -1488,145 +1496,10 @@ logger, handler = log_trial_parameters(
 #     EPOCHS
 # )
 
-# validated_exp = load_validated_meta_run(5, trial_dir)
-# vars_for_opt_df = select_var_for_opt(validated_exp, HYPERPARAMETER_DIC)
-# uq_hyp_design_values = get_df_col_unique_values(
-#     validated_exp, HYPERPARAMETER_DIC.keys()
-# )
-
-# optimal_hyp, optimal_score = linear_regression_optimizer(vars_for_opt_df)
-
-# %%
-def opt_hyp_best_sample_method(
-        val_res_df: pd.DataFrame,
-        classification_response_variable: str,
-        regression_response_variable: str,
-        trial_fol_pat: Path, meta_run_numb: int,
-        name_of_dataset: str, shall_refresh_samples: bool,
-        hyp_dic: dict, num_of_epoch: int
-) -> pd.DataFrame:
-    """Finds the best sample in a validated meta-run
-
-    Args:
-        val_res_df (pd.DataFrame): _description_
-        classification_response_variable (str): _description_
-        regression_response_variable (str): _description_
-        trial_fol_pat (Path): _description_
-        meta_run_numb (int): _description_
-
-    Returns:
-        pd.DataFrame: _description_
-    """
-    val_res_df["cumulative_micro_run_time_s"] = val_res_df["micro_run_time_s"].cumsum()
-    if classification_response_variable in val_res_df.columns:
-        response_col_name = classification_response_variable
-        best_row = val_res_df.loc[val_res_df[response_col_name].idxmax()]
-    elif regression_response_variable in val_res_df.columns:
-        response_col_name = regression_response_variable
-        best_row = val_res_df.loc[val_res_df[response_col_name].idxmin()]
-    best_row = best_row.to_frame().T
-    best_row.index.name = "best_sample_exp_order"
-    opt_output = test_opt_hyp(
-        trial_fol_pat, name_of_dataset,
-        shall_refresh_samples, best_row,
-        num_of_epoch, hyp_dic
-    )
-    save_opt_results(
-        opt_output, trial_fol_pat, meta_run_numb,
-        "pick_best_sample"
-    )
-def optimize_hyperparameters(
-        designs_dir_path: Path,
-        list_of_selected_metaruns: list,
-        path_to_trials_and_results: Path,
-        cls_response_name: str,
-        regr_response_name: str,
-        dict_of_hyp: dict, epochs_num: int
-):
-    """Optimize the validated hyperparameters
-
-    Args:
-        designs_dir_path (Path): _description_
-        list_of_selected_metaruns (list): _description_
-        path_to_trials_and_results (Path): _description_
-        cls_response_name (str): _description_
-        regr_response_name (str): _description_
-        dict_of_hyp (dict): _description_
-        epochs_num (int): _description_
-    """
-    meta_exp_design = load_design("meta_experiment", designs_dir_path)
-    for _, meta_row in meta_exp_design.iterrows():
-        assign_heyperparameters(meta_row)
-        meta_run_num = run
-        # Check if the meta run is selected
-        if list_of_selected_metaruns != "all" and meta_run_num not in list_of_selected_metaruns:
-            continue
-        # Check if the meta-run is validated
-        if not osp.isfile(
-            osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
-        ):
-            logger.debug(
-                "meta-run %s must be validated first.", meta_run_num
-            )
-            continue
-        validated_run = load_validated_meta_run(
-            meta_run_num, path_to_trials_and_results
-        )
-        # Method 1: Optimization by picking the best run
-        # if osp.isfile(
-        #     osp.join(
-        #         path_to_trials_and_results,
-        #         "hyp_opt", "pick_best_sample",
-        #         "metarun_%s.csv" % meta_run_num
-        #     )
-        # ):
-        #     continue
-        opt_hyp_best_sample_method(
-            validated_run, 
-            cls_response_name,
-            regr_response_name,
-            path_to_trials_and_results, meta_run_num,
-            case_study, refreshing_sampling,
-            dict_of_hyp, epochs_num
-        )
-
-        # Method 2: This method uses linear regression to optimize hyperparameters
-        if osp.isfile(
-            osp.join(
-                path_to_trials_and_results,
-                "hyp_opt", "linear_regression",
-                "metarun_%s.csv" % meta_run_num
-            )
-        ):
-            continue
-        opt_hyp_linear_regression(
-            validated_run, dict_of_hyp,
-            path_to_trials_and_results, meta_run_num,
-        )
-    for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
-        merge_metaruns(
-            path_to_trials_and_results / Path("hyp_opt") / opt_dir,
-            designs_dir_path
-        )
-        plot_interactions(path_to_trials_and_results / Path("hyp_opt") / opt_dir)
-
-def opt_hyp_linear_regression(
-        validated_experiment: pd.DataFrame, hyperparameter_dict: dict,
-        path_to_tri_dir: Path, meta_reun_numbe: int,
-):
-    vars_for_opt_df = select_var_for_opt(validated_experiment, hyperparameter_dict)
-    optimal_hyp, optimal_score = linear_regression_optimizer(vars_for_opt_df)
-    save_opt_results(
-        optimal_hyp, path_to_tri_dir, meta_reun_numbe,
-        "linear_regression"
-    )
-    return optimal_hyp, optimal_score
-
-optimize_hyperparameters(
-    designs_dir, SELECTED_META_RUNS,
-    trial_dir, CLASSIFICATION_RESPONSE,
-    REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
-    EPOCHS
+validated_exp = load_validated_meta_run(5, trial_dir)
+vars_for_opt_df = select_var_for_opt(validated_exp, HYPERPARAMETER_DIC)
+uq_hyp_design_values = get_df_col_unique_values(
+    validated_exp, HYPERPARAMETER_DIC.keys()
 )
 
-#%%
+optimal_hyp, optimal_score = linear_regression_optimizer(vars_for_opt_df)
