@@ -294,7 +294,7 @@ def compile_model(
             activation=activation_first
         )
     )
-    for i in range(hidden_layers):
+    for i in range(int(hidden_layers)):
         seq_model.add(
             Dense(
                 units=neurons,
@@ -653,9 +653,9 @@ def test_opt_hyp(
     )
     opt_row = get_opt_hyp_as_iterator(opt_hyp_df, dic_of_hyp)
     opt_model = compile_model(opt_row, info_about_dataset)
-    opt_model.fit(trainx, trainy, epochs=epoch_num, batch_size=batch_size, verbose=0)
+    opt_model.fit(trainx, trainy, epochs=epoch_num, batch_size=int(batch_size), verbose=0)
     if info_about_dataset["is_regression"]:
-        opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=batch_size)
+        opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_mae"] = opt_mae
         opt_hyp_df["opt_mse"] = opt_mse
         return opt_hyp_df
@@ -746,7 +746,7 @@ def optimize_hyperparameters(
         if osp.isfile(
             osp.join(
                 path_to_trials_and_results,
-                "hyp_opt", "bfgs",
+                "hyp_opt", "heuristic",
                 "metarun_%s.csv" % meta_run_num
             )
         ):
@@ -1150,13 +1150,13 @@ logger, handler = log_trial_parameters(
 )
 
 
-validate_hyperparameters(
-    designs_dir, trial_dir,
-    datasets_json_path, EPOCHS,
-    N_FOLDS, EAGER_MODE,
-    COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-    SELECTED_META_RUNS
-)
+# validate_hyperparameters(
+#     designs_dir, trial_dir,
+#     datasets_json_path, EPOCHS,
+#     N_FOLDS, EAGER_MODE,
+#     COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+#     SELECTED_META_RUNS
+# )
 
 
 optimize_hyperparameters(
@@ -1179,9 +1179,35 @@ refreshing_sampling = False
 optimal_hyp, optimal_score = linear_regression_optimizer(
     vars_for_opt_df, SOLVER
 )
-# opt_df = test_opt_hyp(
-#         trial_dir, case_study,
-#         refreshing_sampling, optimal_hyp,
-#         EPOCHS, HYPERPARAMETER_DIC
-# )
+opt_heuristic_df = test_opt_hyp(
+        trial_dir, case_study,
+        refreshing_sampling, optimal_hyp,
+        EPOCHS, HYPERPARAMETER_DIC
+)
+opt_heuristic_df["meta_run"] = 5
+
+save_opt_results(
+        opt_heuristic_df, trial_dir,
+        5,"heuristic",
+    )
+
 #%%
+def opt_hyp_heuristic(
+    val_results: pd.DataFrame, meta_run_numb: int,
+    trial_folder_loc: Path, hyp_bounds_dic: dict,
+    solver_name: str, num_of_epoch:int,
+):
+    """Optimizes hypermarameters using heuristic methods and saves the results"""
+    vars_for_opt_df = select_var_for_opt(validated_exp, hyp_bounds_dic)
+    optimal_hyp, _ = linear_regression_optimizer(
+        vars_for_opt_df, solver_name,
+    )
+    opt_heuristic_df = test_opt_hyp(
+        trial_folder_loc, case_study,
+        refreshing_sampling, optimal_hyp,
+        num_of_epoch, hyp_bounds_dic
+    )
+    save_opt_results(
+        opt_heuristic_df, trial_folder_loc,
+        meta_run_numb,"heuristic",
+    )
