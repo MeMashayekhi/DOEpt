@@ -1,4 +1,3 @@
-#%%
 # UTF-8 code
 # Importing Necessary packages
 import json
@@ -9,6 +8,7 @@ import shutil
 import time
 import warnings
 from pathlib import Path
+from typing import List, Tuple
 import numpy as np
 import pandas as pd
 import tensorflow as tf
@@ -698,13 +698,36 @@ def opt_hyp_best_sample_method(
     )
 
 
+def opt_hyp_heuristic(
+    val_results_df: pd.DataFrame, meta_run_numb: int,
+    trial_folder_loc: Path, hyp_bounds_dic: dict,
+    solver_name: str, num_of_epoch:int,
+):
+    """Optimizes hypermarameters using heuristic
+        methods and saves the results"""
+    vars_for_opt_df = select_var_for_opt(val_results_df, hyp_bounds_dic)
+    optimal_hyp, _ = linear_regression_optimizer(
+        vars_for_opt_df, solver_name,
+    )
+    opt_heuristic_df = test_opt_hyp(
+        trial_folder_loc, case_study,
+        refreshing_sampling, optimal_hyp,
+        num_of_epoch, hyp_bounds_dic
+    )
+    save_opt_results(
+        opt_heuristic_df, trial_folder_loc,
+        meta_run_numb,"heuristic",
+    )
+
+
 def optimize_hyperparameters(
         designs_dir_path: Path,
         list_of_selected_metaruns: list,
         path_to_trials_and_results: Path,
         cls_response_name: str,
         regr_response_name: str,
-        dict_of_hyp: dict, epochs_num: int
+        dict_of_hyp: dict, epochs_num: int,
+        solver_for_minimization: str,
 ):
     """Optimize the validated hyperparameters"""
     meta_exp_design = load_design("meta_experiment", designs_dir_path)
@@ -725,6 +748,7 @@ def optimize_hyperparameters(
         validated_run = load_validated_meta_run(
             meta_run_num, path_to_trials_and_results
         )
+
         # Method 1: Optimization by picking the best run
         if osp.isfile(
             osp.join(
@@ -742,6 +766,7 @@ def optimize_hyperparameters(
             case_study, refreshing_sampling,
             dict_of_hyp, epochs_num
         )
+
         # Method 2: Optimization by picking the best run
         if osp.isfile(
             osp.join(
@@ -751,13 +776,21 @@ def optimize_hyperparameters(
             )
         ):
             continue
+        opt_hyp_heuristic(
+            validated_run, meta_run_num,
+            path_to_trials_and_results, dict_of_hyp,
+            solver_for_minimization, epochs_num,
+        )
 
+    # Plot the optimization results
     for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
         merge_metaruns(
             path_to_trials_and_results / Path("hyp_opt") / opt_dir,
             designs_dir_path
         )
-        plot_interactions(path_to_trials_and_results / Path("hyp_opt") / opt_dir)
+        plot_interactions(
+            path_to_trials_and_results / Path("hyp_opt") / opt_dir
+        )
 
 
 def merge_metaruns(
@@ -770,7 +803,8 @@ def merge_metaruns(
     meta_exp_design_dframe = load_design(
         "meta_experiment", path_to_design_folder
     )
-
+    regr_resp_names = ["mse", "opt_mse"]
+    cls_resp_names = ["accuracy", "opt_accuracy"]
     regr_frames = []
     cls_frames = []
     for csv_file in os.listdir(path_to_metaruns_dir):
@@ -798,9 +832,14 @@ def merge_metaruns(
             merged_metarun_df["refreshing_sampling"] = refreshing_sampling
             merged_metarun_df["meta_run"] = meta_run_numb
 
-            if "mse" in merged_metarun_df.columns:
+            if any(
+                col_name in merged_metarun_df.columns for col_name in regr_resp_names
+            ):
                 regr_frames.append(merged_metarun_df)
-            elif "accuracy" in merged_metarun_df.columns:
+
+            if any(
+                col_name in merged_metarun_df.columns for col_name in cls_resp_names
+            ):
                 cls_frames.append(merged_metarun_df)
 
     regr_merged_df = pd.concat(regr_frames, ignore_index=True)
@@ -1009,10 +1048,22 @@ def select_var_for_opt(
     return validated_df_all_vars[hyper_list]
 
 
+def create_bounds_for_vars(n_vars: int) -> List[Tuple[int, int]]:
+    """Creates bounds for scipy.optimize.Bounds class"""
+    if not isinstance(n_vars, int) or n_vars <= 0:
+        raise ValueError(
+            "n_vars to create bounds for scipy.optimize isn't positive integer"
+        )
+
+    scipy_bounds = [(0, 1) for _ in range(n_vars)]
+
+    return scipy_bounds
+
+
 def linear_regression_optimizer(
         validated_exp_dataframe: pd.DataFrame,
         min_solver: str = "BFGS"
-) -> tuple((float, list)):
+) -> Tuple[List, float]:
     """Optimizes hyperparameters using a linear regression estimator"""
     depenedent_var = validated_exp_dataframe.iloc[:, -1:]
     independent_vars = validated_exp_dataframe[
@@ -1040,9 +1091,10 @@ def linear_regression_optimizer(
         elif "accuracy" in depenedent_var.columns:
             return - regression_model.predict(features)
 
+    vars_bounds = create_bounds_for_vars(len(transformed_vars[0]))
     lr_opt_result = minimize(
         prediction_error_estimator, x0=transformed_vars[0],
-        method=min_solver,
+        method=min_solver, bounds=vars_bounds,
     )
     optimal_x = lr_opt_result.x
     optimal_metric_value = lr_opt_result.fun
@@ -1096,7 +1148,8 @@ def inverse_column_transformation(
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
-SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
+# SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
+SELECTED_META_RUNS = "all"
 TRIAL_NAME = Path("trial_1")
 CLASSIFICATION_RESPONSE = "accuracy"
 REGRESSION_RESPONSE = "mse"
@@ -1150,64 +1203,18 @@ logger, handler = log_trial_parameters(
 )
 
 
-# validate_hyperparameters(
-#     designs_dir, trial_dir,
-#     datasets_json_path, EPOCHS,
-#     N_FOLDS, EAGER_MODE,
-#     COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-#     SELECTED_META_RUNS
-# )
+validate_hyperparameters(
+    designs_dir, trial_dir,
+    datasets_json_path, EPOCHS,
+    N_FOLDS, EAGER_MODE,
+    COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+    SELECTED_META_RUNS
+)
 
 
 optimize_hyperparameters(
     designs_dir, SELECTED_META_RUNS,
     trial_dir, CLASSIFICATION_RESPONSE,
     REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
-    EPOCHS
+    EPOCHS, SOLVER,
 )
-
-
-validated_exp = load_validated_meta_run(5, trial_dir)
-vars_for_opt_df = select_var_for_opt(validated_exp, HYPERPARAMETER_DIC)
-uq_hyp_design_values = get_df_col_unique_values(
-    validated_exp, HYPERPARAMETER_DIC.keys()
-)
-
-
-case_study = "electricity_grid_stability_regression"
-refreshing_sampling = False
-optimal_hyp, optimal_score = linear_regression_optimizer(
-    vars_for_opt_df, SOLVER
-)
-opt_heuristic_df = test_opt_hyp(
-        trial_dir, case_study,
-        refreshing_sampling, optimal_hyp,
-        EPOCHS, HYPERPARAMETER_DIC
-)
-opt_heuristic_df["meta_run"] = 5
-
-save_opt_results(
-        opt_heuristic_df, trial_dir,
-        5,"heuristic",
-    )
-
-#%%
-def opt_hyp_heuristic(
-    val_results: pd.DataFrame, meta_run_numb: int,
-    trial_folder_loc: Path, hyp_bounds_dic: dict,
-    solver_name: str, num_of_epoch:int,
-):
-    """Optimizes hypermarameters using heuristic methods and saves the results"""
-    vars_for_opt_df = select_var_for_opt(validated_exp, hyp_bounds_dic)
-    optimal_hyp, _ = linear_regression_optimizer(
-        vars_for_opt_df, solver_name,
-    )
-    opt_heuristic_df = test_opt_hyp(
-        trial_folder_loc, case_study,
-        refreshing_sampling, optimal_hyp,
-        num_of_epoch, hyp_bounds_dic
-    )
-    save_opt_results(
-        opt_heuristic_df, trial_folder_loc,
-        meta_run_numb,"heuristic",
-    )
