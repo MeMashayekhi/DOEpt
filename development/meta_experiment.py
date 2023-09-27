@@ -658,14 +658,18 @@ def test_opt_hyp(
         opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_mae"] = opt_mae
         opt_hyp_df["opt_mse"] = opt_mse
+        # logger.debug(f"opt_mse: {opt_mse}, opt_mae: {opt_mae}")
+        logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
     else:
         opt_loss, opt_accuracy, \
-              opt_precision, opt_recall = opt_model.evaluate(testx, testy, batch_size=16)
+              opt_precision, opt_recall = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_loss"] = opt_loss
         opt_hyp_df["opt_accuracy"] = opt_accuracy
         opt_hyp_df["opt_precision"] = opt_precision
         opt_hyp_df["opt_recall"] = opt_recall
+        # logger.debug(f"opt_loss: {opt_loss}, opt_accuracy: {opt_accuracy}, opt_precision: {opt_precision}, opt_recall: {opt_recall}" )
+        logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
 
 
@@ -706,9 +710,10 @@ def opt_hyp_heuristic(
     """Optimizes hypermarameters using heuristic
         methods and saves the results"""
     vars_for_opt_df = select_var_for_opt(val_results_df, hyp_bounds_dic)
-    optimal_hyp, _ = linear_regression_optimizer(
+    optimal_hyp, opt_score = linear_regression_optimizer(
         vars_for_opt_df, solver_name,
     )
+    logger.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
     opt_heuristic_df = test_opt_hyp(
         trial_folder_loc, case_study,
         refreshing_sampling, optimal_hyp,
@@ -741,7 +746,7 @@ def optimize_hyperparameters(
         if not osp.isfile(
             osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
         ):
-            logger.debug(
+            logger.ERROR(
                 "meta-run %s must be validated first.", meta_run_num
             )
             continue
@@ -750,22 +755,22 @@ def optimize_hyperparameters(
         )
 
         # Method 1: Optimization by picking the best run
-        if osp.isfile(
-            osp.join(
-                path_to_trials_and_results,
-                "hyp_opt", "pick_best_sample",
-                "metarun_%s.csv" % meta_run_num
-            )
-        ):
-            continue
-        opt_hyp_best_sample_method(
-            validated_run, 
-            cls_response_name,
-            regr_response_name,
-            path_to_trials_and_results, meta_run_num,
-            case_study, refreshing_sampling,
-            dict_of_hyp, epochs_num
-        )
+        # if osp.isfile(
+        #     osp.join(
+        #         path_to_trials_and_results,
+        #         "hyp_opt", "pick_best_sample",
+        #         "metarun_%s.csv" % meta_run_num
+        #     )
+        # ):
+        #     continue
+        # opt_hyp_best_sample_method(
+        #     validated_run, 
+        #     cls_response_name,
+        #     regr_response_name,
+        #     path_to_trials_and_results, meta_run_num,
+        #     case_study, refreshing_sampling,
+        #     dict_of_hyp, epochs_num
+        # )
 
         # Method 2: Optimization by picking the best run
         if osp.isfile(
@@ -1082,6 +1087,7 @@ def linear_regression_optimizer(
 
     regression_model = LinearRegression()
     regression_model.fit(transformed_vars, depenedent_var)
+    logger.debug(" dependent variable:%s", depenedent_var)
 
     def prediction_error_estimator(features):
         """Mapping function used for scipy.mimimize"""
@@ -1089,7 +1095,7 @@ def linear_regression_optimizer(
         if "mse" in depenedent_var.columns:
             return regression_model.predict(features)
         elif "accuracy" in depenedent_var.columns:
-            return - regression_model.predict(features)
+            return regression_model.predict(features)
 
     vars_bounds = create_bounds_for_vars(len(transformed_vars[0]))
     lr_opt_result = minimize(
@@ -1148,9 +1154,9 @@ def inverse_column_transformation(
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
-# SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
-SELECTED_META_RUNS = "all"
-TRIAL_NAME = Path("trial_1")
+SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
+# SELECTED_META_RUNS = "all"
+TRIAL_NAME = Path("trial_2")
 CLASSIFICATION_RESPONSE = "accuracy"
 REGRESSION_RESPONSE = "mse"
 TRAIN_SIZE = 0.7

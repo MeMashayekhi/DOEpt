@@ -1,0 +1,9 @@
+Unnamed: 0,activation_first,activation,optimizer,hidden_layers,batch_size,learning_rate,dropout_rate,neurons,opt_loss,opt_metric,case_study,experimental_design,refreshing_sampling,meta_run,is_regression
+0,tanh,relu,Adam,10.0,256.0,0.5999999999999996,0.5,200.0,301131792384.0,0.3666666746139526,seeds,plackett_burman,True,130,False
+0,relu,relu,SGD,6.462784757952966,215.9113701522899,0.3009289202709553,0.2449230639374964,143.53907297811358,1.6277812719345093,0.5078333616256714,letter_recognition,random,True,141,False
+0,tanh,relu,SGD,10.0,256.0,0.5999999999999996,0.5,200.0,0.2135009169578552,0.8682114481925964,spambase,plackett_burman,False,56,False
+0,relu,tanh,Adam,6.5,158.0,0.3375437499999997,0.28125,190.0367556236916,16.236207962036133,0.6893203854560852,banknote_authentication,fractional_factorial_v,True,91,False
+0,tanh,relu,Adam,10.0,256.0,0.5999999999999996,0.5,200.0,763029815296.0,0.4247572720050812,banknote_authentication,plackett_burman,False,46,False
+0,relu,tanh,Adam,6.5,158.0,0.3375437499999997,0.28125,190.0367556236916,7.397795677185059,0.3461538553237915,contraceptive_method_choice,fractional_factorial_v,False,19,False
+0,relu,relu,Adam,6.0,242.7747156130781,0.3000499999999999,0.4704792759220492,125.0,0.9844966530799866,0.970609962940216,electricity_grid_stability_regression,definitive_screening,False,5,True
+0,relu,relu,SGD,6.916703734074196,158.0,0.3375437499999997,0.28125,190.0367556236916,24.66732406616211,714.91455078125,parkinsons_telemonitoring,fractional_factorial_v,True,98,True

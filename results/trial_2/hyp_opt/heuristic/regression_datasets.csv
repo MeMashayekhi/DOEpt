@@ -1,0 +1,3 @@
+Unnamed: 0,activation_first,activation,optimizer,hidden_layers,batch_size,learning_rate,dropout_rate,neurons,opt_mae,opt_mse,case_study,experimental_design,refreshing_sampling,meta_run
+0,relu,relu,Adam,6.0,242.7747156130781,0.3000499999999999,0.4704792759220492,125.0,0.9844966530799866,0.970609962940216,electricity_grid_stability_regression,definitive_screening,False,5
+0,relu,relu,SGD,6.916703734074196,158.0,0.3375437499999997,0.28125,190.0367556236916,24.66732406616211,714.91455078125,parkinsons_telemonitoring,fractional_factorial_v,True,98
