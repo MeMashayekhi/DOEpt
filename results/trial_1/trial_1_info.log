@@ -4,7 +4,7 @@ number of folds for cross-validation: 3
 Run in eager mode: False
 optimize compiler: False
 Is early stopping used: True
-Only these meta-runs are validated and optimized: all
+Only these meta-runs are validated and optimized: [5, 19, 46, 56, 91, 98, 130, 141]
 -----hyperparameter levels-----
 hidden_layers: [2, 10]
 batch_size: [32, 256]
@@ -18,3 +18,31 @@ optimizer: ['Adam', 'SGD']
 case_study: ['balance_scale', 'banknote_authentication', 'blood_transformation', 'climate', 'contraceptive_method_choice', 'electricity_grid_stability_regression', 'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring', 'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot', 'white_wine_quality', 'wholesale_customers']
 experimental_design: ['plackett_burman', 'definitive_screening', 'fractional_factorial_v', 'random', 'full_factorial']
 refreshing_sampling: [True, False]
+dataframe head -    activation_first activation optimizer  hidden_layers  batch_size  ...     neurons  opt_loss  opt_accuracy  opt_precision  opt_recall
+56             relu       relu      Adam       9.527668  242.774716  ...  191.143783   0.62044      0.817524       0.817524    0.817524
+
+[1 rows x 12 columns]
+dataframe head -     activation_first activation optimizer  hidden_layers  batch_size  ...     neurons  opt_loss  opt_accuracy  opt_precision  opt_recall
+141             relu       relu      Adam       9.527668  242.774716  ...  191.143783     0.754      0.766833       0.911902    0.683167
+
+[1 rows x 12 columns]
+dataframe head -    activation_first activation optimizer  hidden_layers  batch_size  ...     neurons  opt_loss  opt_accuracy  opt_precision  opt_recall
+46             relu       relu      Adam       9.527668  242.774716  ...  191.143783  0.212615      0.951456       0.951456    0.951456
+
+[1 rows x 12 columns]
+dataframe head -    activation_first activation optimizer  hidden_layers  batch_size  learning_rate  dropout_rate     neurons   opt_mae     opt_mse
+98             relu       relu      Adam       9.527668  242.774716        0.30005      0.470479  191.143783  24.57519  705.846191
+dataframe head -   activation_first activation optimizer  hidden_layers  batch_size  learning_rate  dropout_rate     neurons   opt_mae  opt_mse
+5             relu       relu      Adam       9.527668  242.774716        0.30005      0.470479  191.143783  0.984497  0.97061
+dataframe head -    activation_first activation optimizer  hidden_layers  batch_size  ...     neurons  opt_loss  opt_accuracy  opt_precision  opt_recall
+19             relu       relu      Adam       9.527668  242.774716  ...  191.143783  1.025111      0.414027       0.585366    0.162896
+
+[1 rows x 12 columns]
+dataframe head -    activation_first activation optimizer  hidden_layers  batch_size  ...     neurons  opt_loss  opt_accuracy  opt_precision  opt_recall
+91             relu       relu      Adam       9.527668  242.774716  ...  191.143783  0.236812      0.953883       0.953883    0.953883
+
+[1 rows x 12 columns]
+dataframe head -     activation_first activation optimizer  hidden_layers  batch_size  ...     neurons  opt_loss  opt_accuracy  opt_precision  opt_recall
+130             relu       relu      Adam       9.527668  242.774716  ...  191.143783  1.071856      0.516667            0.0         0.0
+
+[1 rows x 12 columns]

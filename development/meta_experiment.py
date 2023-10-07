@@ -601,6 +601,22 @@ def load_validated_meta_run(
     return pd.read_csv(validated_meta_run_path)
 
 
+def load_manual_opt_hyp(
+        metarun_numbe: int, path_to_trial_folder: Path,
+        hyp_opt_folder_name: str = "hyp_opt",
+        opt_method_name: str = "manual",
+        opt_hyp_fname: str = "opt_hyp.csv",
+        meta_runs_col_name: str = "meta_run",
+) -> pd.DataFrame:
+    """loads optimal hyperparamters for the meta_run.
+    These hyperparameters are captured using JMP software (method 3)"""
+    opt_hyp_fold = path_to_trial_folder / Path(hyp_opt_folder_name) / Path(opt_method_name)
+    opt_hyp_fpath = opt_hyp_fold / opt_hyp_fname
+    opt_hyp_df = pd.read_csv(opt_hyp_fpath)
+    metaraun_opt_hyp = opt_hyp_df[opt_hyp_df[meta_runs_col_name] == metarun_numbe]
+    return metaraun_opt_hyp.drop(meta_runs_col_name, axis=1)
+
+
 def load__splitted_data_info(
         path_to_trails_fol: Path,
         name_of_dataset: str
@@ -725,6 +741,27 @@ def opt_hyp_heuristic(
     )
 
 
+def manual_hyp_opt(
+    num_of_metaran: int, path_for_trial_dir: Path,
+    dataset_prob_name: str, referesh_option: bool,
+    epoch_s_num: int, dict_for_hyper: dict,
+):
+    """Tests the manually optimized hyperparameters,
+    and saves the prediction scores"""
+    opt_hyp_values = load_manual_opt_hyp(num_of_metaran, path_for_trial_dir)
+
+    opt_heuristic_df = test_opt_hyp(
+            path_for_trial_dir, dataset_prob_name,
+            referesh_option, opt_hyp_values,
+            epoch_s_num, dict_for_hyper,
+        )
+
+    save_opt_results(
+            opt_heuristic_df, path_for_trial_dir,
+            num_of_metaran, "manual",
+        )
+
+
 def optimize_hyperparameters(
         designs_dir_path: Path,
         list_of_selected_metaruns: list,
@@ -746,7 +783,7 @@ def optimize_hyperparameters(
         if not osp.isfile(
             osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
         ):
-            logger.ERROR(
+            logger.error(
                 "meta-run %s must be validated first.", meta_run_num
             )
             continue
@@ -773,29 +810,48 @@ def optimize_hyperparameters(
         # )
 
         # Method 2: Optimization by picking the best run
+        # if osp.isfile(
+        #     osp.join(
+        #         path_to_trials_and_results,
+        #         "hyp_opt", "heuristic",
+        #         "metarun_%s.csv" % meta_run_num
+        #     )
+        # ):
+        #     continue
+        # opt_hyp_heuristic(
+        #     validated_run, meta_run_num,
+        #     path_to_trials_and_results, dict_of_hyp,
+        #     solver_for_minimization, epochs_num,
+        # )
+
+        # Method 3 manual optimization
+        # The optimal hyperparameters are acptured using JMP software
+        # The rsults are saved in results/hyp_opt/manual/opt_hyp.csv
         if osp.isfile(
             osp.join(
                 path_to_trials_and_results,
-                "hyp_opt", "heuristic",
+                "hyp_opt", "manual",
                 "metarun_%s.csv" % meta_run_num
             )
         ):
             continue
-        opt_hyp_heuristic(
-            validated_run, meta_run_num,
-            path_to_trials_and_results, dict_of_hyp,
-            solver_for_minimization, epochs_num,
+
+        manual_hyp_opt(
+            meta_run_num, path_to_trials_and_results,
+            case_study, refreshing_sampling,
+            epochs_num, dict_of_hyp,
         )
 
+
     # Plot the optimization results
-    for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
-        merge_metaruns(
-            path_to_trials_and_results / Path("hyp_opt") / opt_dir,
-            designs_dir_path
-        )
-        plot_interactions(
-            path_to_trials_and_results / Path("hyp_opt") / opt_dir
-        )
+    # for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
+    #     merge_metaruns(
+    #         path_to_trials_and_results / Path("hyp_opt") / opt_dir,
+    #         designs_dir_path
+    #     )
+    #     plot_interactions(
+    #         path_to_trials_and_results / Path("hyp_opt") / opt_dir
+    #     )
 
 
 def merge_metaruns(
@@ -1156,7 +1212,7 @@ def inverse_column_transformation(
 # If set to a list of integers, it will go thorough all the meta-runs.
 SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
 # SELECTED_META_RUNS = "all"
-TRIAL_NAME = Path("trial_2")
+TRIAL_NAME = Path("trial_1")
 CLASSIFICATION_RESPONSE = "accuracy"
 REGRESSION_RESPONSE = "mse"
 TRAIN_SIZE = 0.7
@@ -1209,13 +1265,13 @@ logger, handler = log_trial_parameters(
 )
 
 
-validate_hyperparameters(
-    designs_dir, trial_dir,
-    datasets_json_path, EPOCHS,
-    N_FOLDS, EAGER_MODE,
-    COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-    SELECTED_META_RUNS
-)
+# validate_hyperparameters(
+#     designs_dir, trial_dir,
+#     datasets_json_path, EPOCHS,
+#     N_FOLDS, EAGER_MODE,
+#     COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+#     SELECTED_META_RUNS
+# )
 
 
 optimize_hyperparameters(
@@ -1224,3 +1280,4 @@ optimize_hyperparameters(
     REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
     EPOCHS, SOLVER,
 )
+
