@@ -792,37 +792,37 @@ def optimize_hyperparameters(
         )
 
         # Method 1: Optimization by picking the best run
-        # if osp.isfile(
-        #     osp.join(
-        #         path_to_trials_and_results,
-        #         "hyp_opt", "pick_best_sample",
-        #         "metarun_%s.csv" % meta_run_num
-        #     )
-        # ):
-        #     continue
-        # opt_hyp_best_sample_method(
-        #     validated_run, 
-        #     cls_response_name,
-        #     regr_response_name,
-        #     path_to_trials_and_results, meta_run_num,
-        #     case_study, refreshing_sampling,
-        #     dict_of_hyp, epochs_num
-        # )
+        if osp.isfile(
+            osp.join(
+                path_to_trials_and_results,
+                "hyp_opt", "pick_best_sample",
+                "metarun_%s.csv" % meta_run_num
+            )
+        ):
+            continue
+        opt_hyp_best_sample_method(
+            validated_run, 
+            cls_response_name,
+            regr_response_name,
+            path_to_trials_and_results, meta_run_num,
+            case_study, refreshing_sampling,
+            dict_of_hyp, epochs_num
+        )
 
         # Method 2: Optimization by picking the best run
-        # if osp.isfile(
-        #     osp.join(
-        #         path_to_trials_and_results,
-        #         "hyp_opt", "heuristic",
-        #         "metarun_%s.csv" % meta_run_num
-        #     )
-        # ):
-        #     continue
-        # opt_hyp_heuristic(
-        #     validated_run, meta_run_num,
-        #     path_to_trials_and_results, dict_of_hyp,
-        #     solver_for_minimization, epochs_num,
-        # )
+        if osp.isfile(
+            osp.join(
+                path_to_trials_and_results,
+                "hyp_opt", "heuristic",
+                "metarun_%s.csv" % meta_run_num
+            )
+        ):
+            continue
+        opt_hyp_heuristic(
+            validated_run, meta_run_num,
+            path_to_trials_and_results, dict_of_hyp,
+            solver_for_minimization, epochs_num,
+        )
 
         # Method 3 manual optimization
         # The optimal hyperparameters are acptured using JMP software
@@ -1264,13 +1264,13 @@ logger, handler = log_trial_parameters(
 )
 
 
-# validate_hyperparameters(
-#     designs_dir, trial_dir,
-#     datasets_json_path, EPOCHS,
-#     N_FOLDS, EAGER_MODE,
-#     COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-#     SELECTED_META_RUNS
-# )
+validate_hyperparameters(
+    designs_dir, trial_dir,
+    datasets_json_path, EPOCHS,
+    N_FOLDS, EAGER_MODE,
+    COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+    SELECTED_META_RUNS
+)
 
 
 optimize_hyperparameters(
@@ -1279,4 +1279,3 @@ optimize_hyperparameters(
     REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
     EPOCHS, SOLVER,
 )
-
