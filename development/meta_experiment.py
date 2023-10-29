@@ -842,16 +842,15 @@ def optimize_hyperparameters(
             epochs_num, dict_of_hyp,
         )
 
-
     # Plot the optimization results
-    # for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
-    #     merge_metaruns(
-    #         path_to_trials_and_results / Path("hyp_opt") / opt_dir,
-    #         designs_dir_path
-    #     )
-    #     plot_interactions(
-    #         path_to_trials_and_results / Path("hyp_opt") / opt_dir
-    #     )
+    for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
+        merge_metaruns(
+            path_to_trials_and_results / Path("hyp_opt") / opt_dir,
+            designs_dir_path
+        )
+        plot_interactions(
+            path_to_trials_and_results / Path("hyp_opt") / opt_dir
+        )
 
 
 def merge_metaruns(
@@ -1210,8 +1209,8 @@ def inverse_column_transformation(
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
-SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
-# SELECTED_META_RUNS = "all"
+# SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
+SELECTED_META_RUNS = "all"
 TRIAL_NAME = Path("trial_1")
 CLASSIFICATION_RESPONSE = "accuracy"
 REGRESSION_RESPONSE = "mse"
