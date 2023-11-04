@@ -827,20 +827,27 @@ def optimize_hyperparameters(
         # Method 3 manual optimization
         # The optimal hyperparameters are acptured using JMP software
         # The rsults are saved in results/hyp_opt/manual/opt_hyp.csv
-        if osp.isfile(
+        if os.path.isfile(
             osp.join(
-                path_to_trials_and_results,
-                "hyp_opt", "manual",
-                "metarun_%s.csv" % meta_run_num
-            )
+                    path_to_trials_and_results,
+                    "hyp_opt", "manual",
+                    "opt_hyp.csv"
+                )
         ):
-            continue
+            if osp.isfile(
+                osp.join(
+                    path_to_trials_and_results,
+                    "hyp_opt", "manual",
+                    "metarun_%s.csv" % meta_run_num
+                )
+            ):
+                continue
 
-        manual_hyp_opt(
-            meta_run_num, path_to_trials_and_results,
-            case_study, refreshing_sampling,
-            epochs_num, dict_of_hyp,
-        )
+            manual_hyp_opt(
+                meta_run_num, path_to_trials_and_results,
+                case_study, refreshing_sampling,
+                epochs_num, dict_of_hyp,
+            )
 
     # Plot the optimization results
     for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
@@ -902,52 +909,59 @@ def merge_metaruns(
             ):
                 cls_frames.append(merged_metarun_df)
 
-    regr_merged_df = pd.concat(regr_frames, ignore_index=True)
-    regr_merged_df.to_csv(
-        osp.join(path_to_metaruns_dir, "regression_datasets.csv"),
-        index=False
-    )
+    if len(regr_frames) != 0:
+        regr_merged_df = pd.concat(regr_frames, ignore_index=True)
+        regr_merged_df.to_csv(
+            osp.join(path_to_metaruns_dir, "regression_datasets.csv"),
+            index=False
+        )
 
-    cls_merged_df = pd.concat(cls_frames, ignore_index=True)
-    cls_merged_df.to_csv(
-        osp.join(path_to_metaruns_dir, "classification_datasets.csv"),
-        index=False
-    )
-
-    regr_merged_df["is_regression"] = True
-    regr_merged_df.rename(
-        columns={
-            "mae": "loss", "mse": "metric",
-            "val_maes": "val_losses", "val_mses": "val_metrics"
-        }, inplace=True
-    )
-
-    if "opt_mae" in regr_merged_df.columns:
+        regr_merged_df["is_regression"] = True
         regr_merged_df.rename(
             columns={
-                "opt_mae": "opt_loss", "opt_mse": "opt_metric",
+                "mae": "loss", "mse": "metric",
+                "val_maes": "val_losses", "val_mses": "val_metrics"
             }, inplace=True
         )
+        if "opt_mae" in regr_merged_df.columns:
+            regr_merged_df.rename(
+                columns={
+                    "opt_mae": "opt_loss", "opt_mse": "opt_metric",
+                }, inplace=True
+            )
 
-    cls_merged_df["is_regression"] = False
-    cls_merged_df.rename(
-        columns={
-            "accuracy": "metric", "val_accuracies": "val_metrics",
-        }, inplace=True
-    )
+    if len(cls_frames) != 0:
+        cls_merged_df = pd.concat(cls_frames, ignore_index=True)
+        cls_merged_df.to_csv(
+            osp.join(path_to_metaruns_dir, "classification_datasets.csv"),
+            index=False
+        )  
 
-    if "opt_accuracy" in cls_merged_df.columns:
+        cls_merged_df["is_regression"] = False
         cls_merged_df.rename(
             columns={
-                "opt_accuracy": "opt_metric"
+                "accuracy": "metric", "val_accuracies": "val_metrics",
             }, inplace=True
         )
 
-    metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
-    metaexperiment_df.to_csv(
-        osp.join(path_to_metaruns_dir, "meta_experiment.csv"),
-        index=False
-    )
+        if "opt_accuracy" in cls_merged_df.columns:
+            cls_merged_df.rename(
+                columns={
+                    "opt_accuracy": "opt_metric"
+                }, inplace=True
+            )
+
+    # Combine the regression and classification problems
+    try:
+        metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
+        metaexperiment_df.to_csv(
+            osp.join(path_to_metaruns_dir, "meta_experiment.csv"),
+            index=False
+        )
+    except NameError as ve:
+        logger.warning(
+            "There is either no regression or classification problem: %s", ve
+        )
 
 
 def get_markers(n_markers: int) -> list:
@@ -1005,71 +1019,80 @@ def plot_interactions(
 ):
     """Plots interaction plots for the meta-experiments (9 plots)"""
 
-    optimized_meta_exp = pd.read_csv(
+    if os.path.isfile(
         osp.join(path_to_optimization_folder, "meta_experiment.csv")
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_meta_exp["experimental_design"],
-        optimized_meta_exp["case_study"],
-        optimized_meta_exp["opt_loss"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_meta_exp["refreshing_sampling"],
-        optimized_meta_exp["case_study"],
-        optimized_meta_exp["opt_loss"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_meta_exp["refreshing_sampling"],
-        optimized_meta_exp["experimental_design"],
-        optimized_meta_exp["opt_loss"],
-    )
+    ):
+        optimized_meta_exp = pd.read_csv(
+            osp.join(path_to_optimization_folder, "meta_experiment.csv")
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_meta_exp["experimental_design"],
+            optimized_meta_exp["case_study"],
+            optimized_meta_exp["opt_loss"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_meta_exp["refreshing_sampling"],
+            optimized_meta_exp["case_study"],
+            optimized_meta_exp["opt_loss"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_meta_exp["refreshing_sampling"],
+            optimized_meta_exp["experimental_design"],
+            optimized_meta_exp["opt_loss"],
+        )
 
-    optimized_cls_exp = pd.read_csv(
+    if os.path.isfile(
         osp.join(path_to_optimization_folder, "classification_datasets.csv")
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_cls_exp["experimental_design"],
-        optimized_cls_exp["case_study"],
-        optimized_cls_exp["opt_accuracy"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_cls_exp["refreshing_sampling"],
-        optimized_cls_exp["case_study"],
-        optimized_cls_exp["opt_accuracy"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_cls_exp["refreshing_sampling"],
-        optimized_cls_exp["experimental_design"],
-        optimized_cls_exp["opt_accuracy"],
-    )
+    ):
+        optimized_cls_exp = pd.read_csv(
+            osp.join(path_to_optimization_folder, "classification_datasets.csv")
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_cls_exp["experimental_design"],
+            optimized_cls_exp["case_study"],
+            optimized_cls_exp["opt_accuracy"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_cls_exp["refreshing_sampling"],
+            optimized_cls_exp["case_study"],
+            optimized_cls_exp["opt_accuracy"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_cls_exp["refreshing_sampling"],
+            optimized_cls_exp["experimental_design"],
+            optimized_cls_exp["opt_accuracy"],
+        )
 
-    optimized_regr_exp = pd.read_csv(
+    if os.path.isfile(
         osp.join(path_to_optimization_folder, "regression_datasets.csv")
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_regr_exp["experimental_design"],
-        optimized_regr_exp["case_study"],
-        optimized_regr_exp["opt_mse"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_regr_exp["refreshing_sampling"],
-        optimized_regr_exp["case_study"],
-        optimized_regr_exp["opt_mse"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_regr_exp["refreshing_sampling"],
-        optimized_regr_exp["experimental_design"],
-        optimized_regr_exp["opt_mse"],
-    )
+    ):
+        optimized_regr_exp = pd.read_csv(
+            osp.join(path_to_optimization_folder, "regression_datasets.csv")
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_regr_exp["experimental_design"],
+            optimized_regr_exp["case_study"],
+            optimized_regr_exp["opt_mse"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_regr_exp["refreshing_sampling"],
+            optimized_regr_exp["case_study"],
+            optimized_regr_exp["opt_mse"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_regr_exp["refreshing_sampling"],
+            optimized_regr_exp["experimental_design"],
+            optimized_regr_exp["opt_mse"],
+        )
 
 
 def get_column_types(dataf: pd.DataFrame):
@@ -1142,7 +1165,7 @@ def linear_regression_optimizer(
 
     regression_model = LinearRegression()
     regression_model.fit(transformed_vars, depenedent_var)
-    logger.debug(" dependent variable:%s", depenedent_var)
+    logger.info(" dependent variable:%s", depenedent_var)
 
     def prediction_error_estimator(features):
         """Mapping function used for scipy.mimimize"""
@@ -1209,9 +1232,9 @@ def inverse_column_transformation(
 # Select meta runs to validate and optimize.
 # If it is set to "all", it will validate and optimzes all of them.
 # If set to a list of integers, it will go thorough all the meta-runs.
-# SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
-SELECTED_META_RUNS = "all"
-TRIAL_NAME = Path("trial_1")
+# SELECTED_META_RUNS = "all"
+SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
+TRIAL_NAME = Path("trial_2")
 CLASSIFICATION_RESPONSE = "accuracy"
 REGRESSION_RESPONSE = "mse"
 TRAIN_SIZE = 0.7
