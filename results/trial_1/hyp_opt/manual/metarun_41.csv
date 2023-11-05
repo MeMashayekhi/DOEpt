@@ -1,0 +1,2 @@
+,activation_first,activation,optimizer,hidden_layers,batch_size,learning_rate,dropout_rate,neurons,opt_loss,opt_accuracy,opt_precision,opt_recall
+41,tanh,tanh,Adam,2,32,0.0001,0.0,200,0.5589032173156738,0.7827661037445068,0.7827661037445068,0.7827661037445068
