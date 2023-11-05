@@ -18,7 +18,7 @@ from keras.utils import to_categorical
 from keras.models import Sequential
 from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
-from keras.callbacks import EarlyStopping
+from keras.callbacks import EarlyStopping, TensorBoard
 from scipy.optimize import minimize
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LinearRegression
@@ -351,7 +351,8 @@ def eval_regressor(
         pred: np.array, targ: np.array,
         sequential_model: Sequential, num_epochs: int,
         refereshing_val: bool, early_stop_cb: bool,
-        rand_state_val: int = None
+        rand_state_val: int = None,
+        tfboards_callback: TensorBoard = TensorBoard(log_dir="logs"),
         
 ):
     """Evaluates the performance of hyperparamaeters"""
@@ -365,9 +366,12 @@ def eval_regressor(
     for train_ix, test_ix in cv_reg_split:
         # Add early stopping to save time
         if early_stop_cb:
-            c_backs = [EarlyStopping(monitor='val_loss', patience=5)]
+            c_backs = [
+                EarlyStopping(monitor='val_loss', patience=5),
+                tfboards_callback
+            ]
         else:
-            c_backs = None
+            c_backs = [tfboards_callback]
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
@@ -393,7 +397,8 @@ def eval_classifier(
         pred: np.array, targ: np.array,
         sequential_model: Sequential, num_epochs: int,
         refereshing_val: bool, early_stop: bool,
-        rand_state_val: int = None
+        rand_state_val: int = None,
+        tf_boards_callback: TensorBoard = TensorBoard(log_dir="logs"),
         
 ):
     """Evaluates the performance of hyperparamaeters"""
@@ -408,9 +413,12 @@ def eval_classifier(
     for train_ix, test_ix in cv_reg_split:
         # Add early stopping to save time
         if early_stop:
-            call_back = [EarlyStopping(monitor='val_loss', patience=5)]
+            call_back = [
+                EarlyStopping(monitor='val_loss', patience=5),
+                tf_boards_callback,
+            ]
         else:
-            call_back = None
+            call_back = [tf_boards_callback]
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
@@ -448,20 +456,20 @@ def eval_model(
         do_eagerly, opt_compiler
     )
     if data_prob_info["is_regression"]:
-        validation_los, validation_met_1,\
+        validation_los, validation_met_1, \
             validation_met_2, validation_met_3 = eval_regressor(
                 num_folds, feat, target,
                 d_l_model, n_epochs,
                 refresh, early_stopping_cb,
-                random_state_val
+                random_state_val,
             )
     else:
-        validation_los, validation_met_1,\
+        validation_los, validation_met_1, \
             validation_met_2, validation_met_3 = eval_classifier(
                 num_folds, feat, target,
                 d_l_model, n_epochs,
                 refresh, early_stopping_cb,
-                random_state_val
+                random_state_val,
             )
     return validation_los, validation_met_1, validation_met_2, validation_met_3
 
@@ -508,7 +516,7 @@ def run_micro_exp(
             micro_exp_row_list.append(np.average(val_met_2))
             micro_exp_row_list.append(np.average(val_met_3))
             micro_exp_row_list.append(time.time() - micro_run_start_time)
-    
+
         micro_exp_results.append(micro_exp_row_list)
 
     meta_run_computational_time = time.time() - meta_run_start_time
@@ -674,7 +682,6 @@ def test_opt_hyp(
         opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_mae"] = opt_mae
         opt_hyp_df["opt_mse"] = opt_mse
-        # logger.debug(f"opt_mse: {opt_mse}, opt_mae: {opt_mae}")
         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
     else:
@@ -684,7 +691,6 @@ def test_opt_hyp(
         opt_hyp_df["opt_accuracy"] = opt_accuracy
         opt_hyp_df["opt_precision"] = opt_precision
         opt_hyp_df["opt_recall"] = opt_recall
-        # logger.debug(f"opt_loss: {opt_loss}, opt_accuracy: {opt_accuracy}, opt_precision: {opt_precision}, opt_recall: {opt_recall}" )
         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
 
@@ -1229,76 +1235,76 @@ def inverse_column_transformation(
     return pd.DataFrame(inverse_var, columns=column_names)
 
 
-# Select meta runs to validate and optimize.
-# If it is set to "all", it will validate and optimzes all of them.
-# If set to a list of integers, it will go thorough all the meta-runs.
-# SELECTED_META_RUNS = "all"
-SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
-TRIAL_NAME = Path("trial_2")
-CLASSIFICATION_RESPONSE = "accuracy"
-REGRESSION_RESPONSE = "mse"
-TRAIN_SIZE = 0.7
-EPOCHS = 2
-N_FOLDS = 3
-EAGER_MODE = False
-COMPILE_OPTIMIZER = False
-DO_EARLY_STOPPING = True
-SOLVER = 'Nelder-Mead'
-HYPERPARAMETER_DIC = {
-        "hidden_layers": [2, 10], "batch_size": [32, 256],
-        "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
-        "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
-        "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
+if __name__ == "__main__":
+    # Select meta runs to validate and optimize.
+    # If it is set to "all", it will validate and optimzes all of them.
+    # If set to a list of integers, it will go thorough all the meta-runs.
+    # SELECTED_META_RUNS = "all"
+    # SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
+    SELECTED_META_RUNS = [7]
+    TRIAL_NAME = Path("trial_3")
+    CLASSIFICATION_RESPONSE = "accuracy"
+    REGRESSION_RESPONSE = "mse"
+    TRAIN_SIZE = 0.7
+    EPOCHS = 2
+    N_FOLDS = 3
+    EAGER_MODE = False
+    COMPILE_OPTIMIZER = False
+    DO_EARLY_STOPPING = True
+    SOLVER = 'Nelder-Mead'
+    HYPERPARAMETER_DIC = {
+            "hidden_layers": [2, 10], "batch_size": [32, 256],
+            "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
+            "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
+            "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
+        }
+
+    META_FACTOR_DIC = {
+        "case_study": [
+            'balance_scale', 'banknote_authentication', 'blood_transformation',
+            'climate', 'contraceptive_method_choice',
+            'electricity_grid_stability_regression',
+            'letter_recognition', 'magic_gamma_telescope',
+            'parkinsons_telemonitoring',
+            'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+            'white_wine_quality', 'wholesale_customers'
+        ],
+        "experimental_design": [
+            "plackett_burman", "definitive_screening",
+            "fractional_factorial_v",
+            "random", "full_factorial"
+        ],
+        "refreshing_sampling": [True, False]
     }
 
-META_FACTOR_DIC = {
-    "case_study": [
-        'balance_scale', 'banknote_authentication', 'blood_transformation',
-        'climate', 'contraceptive_method_choice',
-        'electricity_grid_stability_regression',
-        'letter_recognition', 'magic_gamma_telescope',
-        'parkinsons_telemonitoring',
-        'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
-        'white_wine_quality', 'wholesale_customers'
-    ],
-    "experimental_design": [
-        "plackett_burman", "definitive_screening",
-        "fractional_factorial_v",
-        "random", "full_factorial"
-    ],
-    "refreshing_sampling": [True, False]
-}
+    # Get paths to read datasets and save the results
+    results_dir, datasets_json_path, \
+        trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
 
-# Get paths to read datasets and save the results
-results_dir, datasets_json_path, \
-    trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
+    # Copy the designs in the trial folder for tracking
+    record_trial_exp_designs(trial_dir, designs_dir)
 
-# Copy the designs in the trial folder for tracking
-record_trial_exp_designs(trial_dir, designs_dir)
+    logger, handler = log_trial_parameters(
+            trial_dir, TRIAL_NAME,
+            TRAIN_SIZE, EPOCHS,
+            N_FOLDS, EAGER_MODE,
+            COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+            HYPERPARAMETER_DIC, META_FACTOR_DIC,
+            logging.DEBUG,
+            SELECTED_META_RUNS
+    )
 
-logger, handler = log_trial_parameters(
-        trial_dir, TRIAL_NAME,
-        TRAIN_SIZE, EPOCHS,
+    validate_hyperparameters(
+        designs_dir, trial_dir,
+        datasets_json_path, EPOCHS,
         N_FOLDS, EAGER_MODE,
         COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-        HYPERPARAMETER_DIC, META_FACTOR_DIC,
-        logging.DEBUG,
         SELECTED_META_RUNS
-)
+    )
 
-
-validate_hyperparameters(
-    designs_dir, trial_dir,
-    datasets_json_path, EPOCHS,
-    N_FOLDS, EAGER_MODE,
-    COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-    SELECTED_META_RUNS
-)
-
-
-optimize_hyperparameters(
-    designs_dir, SELECTED_META_RUNS,
-    trial_dir, CLASSIFICATION_RESPONSE,
-    REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
-    EPOCHS, SOLVER,
-)
+    optimize_hyperparameters(
+        designs_dir, SELECTED_META_RUNS,
+        trial_dir, CLASSIFICATION_RESPONSE,
+        REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
+        EPOCHS, SOLVER,
+    )
