@@ -377,7 +377,7 @@ def generate_fractional_factorial_design(
 
 
 def generate_random_design(
-        search_space: dict, num_runs: int, csv_name: str = "random.csv",
+        search_space: dict, num_runs: int, csv_name: str = "random_design.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design

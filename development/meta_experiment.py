@@ -1244,8 +1244,8 @@ if __name__ == "__main__":
     # If it is set to "all", it will validate and optimzes all of them.
     # If set to a list of integers, it will go thorough all the meta-runs.
     # SELECTED_META_RUNS = "all"
-    # SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
-    SELECTED_META_RUNS = [7]
+    SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
+    # SELECTED_META_RUNS = [0, 7]
     TRIAL_NAME = Path("trial_2")
     CLASSIFICATION_RESPONSE = "accuracy"
     REGRESSION_RESPONSE = "mse"
