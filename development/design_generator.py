@@ -512,9 +512,9 @@ if __name__ == "__main__":
         "experimental_design": [
             "plackett_burman", "definitive_screening",
             "fractional_factorial_v",
-            "random", "full_factorial"
+            "random_design", "full_factorial"
         ],
-        "refreshing_sampling": [True, False]
+        "random_sampling": [True, False]
     }
 
     # Generate the designs

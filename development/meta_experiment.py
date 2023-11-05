@@ -584,7 +584,7 @@ def validate_hyperparameters(
         assign_heyperparameters(meta_exp_row)
         micro_exp_res_df, updated_info = run_micro_exp(
             experimental_design, case_study,
-            refreshing_sampling, designs_fol_path,
+            random_sampling, designs_fol_path,
             path_to_dataets, num_of_epochs,
             num_of_folds, eagerly_mode,
             optimizer_compiling, use_early_stopping,
@@ -738,7 +738,7 @@ def opt_hyp_heuristic(
     logger.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
     opt_heuristic_df = test_opt_hyp(
         trial_folder_loc, case_study,
-        refreshing_sampling, optimal_hyp,
+        random_sampling, optimal_hyp,
         num_of_epoch, hyp_bounds_dic
     )
     save_opt_results(
@@ -811,7 +811,7 @@ def optimize_hyperparameters(
             cls_response_name,
             regr_response_name,
             path_to_trials_and_results, meta_run_num,
-            case_study, refreshing_sampling,
+            case_study, random_sampling,
             dict_of_hyp, epochs_num
         )
 
@@ -851,7 +851,7 @@ def optimize_hyperparameters(
 
             manual_hyp_opt(
                 meta_run_num, path_to_trials_and_results,
-                case_study, refreshing_sampling,
+                case_study, random_sampling,
                 epochs_num, dict_of_hyp,
             )
 
@@ -902,7 +902,7 @@ def merge_metaruns(
 
             merged_metarun_df["case_study"] = case_study
             merged_metarun_df["experimental_design"] = experimental_design
-            merged_metarun_df["refreshing_sampling"] = refreshing_sampling
+            merged_metarun_df["random_sampling"] = random_sampling
             merged_metarun_df["meta_run"] = meta_run_numb
 
             if any(
@@ -991,13 +991,17 @@ def interaction_plotter(
     """Creates an interaction plot and saves it"""
     plt.set_loglevel(level='warning')
 
-    if x_data.name == "refreshing_sampling":
+    if x_data.name == "random_sampling":
         x_data.replace(
-            {True: "refreshing_sampling", False: "constant_sampling"}, inplace=True
+            {
+                True: "random_sampling", False: "time_series_ordered_sampling"
+            }, inplace=True
         )
-    elif trace_data.name == "refreshing_sampling":
+    elif trace_data.name == "random_sampling":
         trace_data.replace(
-            {True: "refreshing_sampling", False: "constant_sampling"}, inplace=True
+            {
+                True: "random_sampling", False: "time_series_ordered_sampling"
+            }, inplace=True
         )
 
     plot_markers = get_markers(trace_data.nunique())
@@ -1039,13 +1043,13 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_meta_exp["refreshing_sampling"],
+            optimized_meta_exp["random_sampling"],
             optimized_meta_exp["case_study"],
             optimized_meta_exp["opt_loss"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_meta_exp["refreshing_sampling"],
+            optimized_meta_exp["random_sampling"],
             optimized_meta_exp["experimental_design"],
             optimized_meta_exp["opt_loss"],
         )
@@ -1064,13 +1068,13 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["refreshing_sampling"],
+            optimized_cls_exp["random_sampling"],
             optimized_cls_exp["case_study"],
             optimized_cls_exp["opt_accuracy"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["refreshing_sampling"],
+            optimized_cls_exp["random_sampling"],
             optimized_cls_exp["experimental_design"],
             optimized_cls_exp["opt_accuracy"],
         )
@@ -1089,13 +1093,13 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_regr_exp["refreshing_sampling"],
+            optimized_regr_exp["random_sampling"],
             optimized_regr_exp["case_study"],
             optimized_regr_exp["opt_mse"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_regr_exp["refreshing_sampling"],
+            optimized_regr_exp["random_sampling"],
             optimized_regr_exp["experimental_design"],
             optimized_regr_exp["opt_mse"],
         )
@@ -1242,7 +1246,7 @@ if __name__ == "__main__":
     # SELECTED_META_RUNS = "all"
     # SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
     SELECTED_META_RUNS = [7]
-    TRIAL_NAME = Path("trial_3")
+    TRIAL_NAME = Path("trial_2")
     CLASSIFICATION_RESPONSE = "accuracy"
     REGRESSION_RESPONSE = "mse"
     TRAIN_SIZE = 0.7
@@ -1272,9 +1276,9 @@ if __name__ == "__main__":
         "experimental_design": [
             "plackett_burman", "definitive_screening",
             "fractional_factorial_v",
-            "random", "full_factorial"
+            "random_design", "full_factorial"
         ],
-        "refreshing_sampling": [True, False]
+        "random_sampling": [True, False]
     }
 
     # Get paths to read datasets and save the results
