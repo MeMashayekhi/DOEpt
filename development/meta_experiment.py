@@ -18,7 +18,7 @@ from keras.utils import to_categorical
 from keras.models import Sequential
 from keras.layers import Dense, Dropout
 from keras.optimizers import SGD, Adam
-from keras.callbacks import EarlyStopping
+from keras.callbacks import EarlyStopping, TensorBoard
 from scipy.optimize import minimize
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LinearRegression
@@ -351,7 +351,9 @@ def eval_regressor(
         pred: np.array, targ: np.array,
         sequential_model: Sequential, num_epochs: int,
         refereshing_val: bool, early_stop_cb: bool,
-        rand_state_val: int = None
+        rand_state_val: int = None,
+#         tfboards_callback: TensorBoard = TensorBoard(log_dir="logs"),
+        tfboards_callback: TensorBoard = None,
         
 ):
     """Evaluates the performance of hyperparamaeters"""
@@ -365,7 +367,10 @@ def eval_regressor(
     for train_ix, test_ix in cv_reg_split:
         # Add early stopping to save time
         if early_stop_cb:
-            c_backs = [EarlyStopping(monitor='val_loss', patience=5)]
+            c_backs = [
+                EarlyStopping(monitor='val_loss', patience=5),
+#                 tfboards_callback
+            ]
         else:
             c_backs = None
         # select rows for train and test
@@ -393,8 +398,9 @@ def eval_classifier(
         pred: np.array, targ: np.array,
         sequential_model: Sequential, num_epochs: int,
         refereshing_val: bool, early_stop: bool,
-        rand_state_val: int = None
-        
+        rand_state_val: int = None,
+#         tf_boards_callback: TensorBoard = TensorBoard(log_dir="logs"),
+        tfboards_callback: TensorBoard = None,       
 ):
     """Evaluates the performance of hyperparamaeters"""
     val_loss, val_acc, \
@@ -408,7 +414,10 @@ def eval_classifier(
     for train_ix, test_ix in cv_reg_split:
         # Add early stopping to save time
         if early_stop:
-            call_back = [EarlyStopping(monitor='val_loss', patience=5)]
+            call_back = [
+                EarlyStopping(monitor='val_loss', patience=5),
+#                 tf_boards_callback,
+            ]
         else:
             call_back = None
         # select rows for train and test
@@ -448,20 +457,20 @@ def eval_model(
         do_eagerly, opt_compiler
     )
     if data_prob_info["is_regression"]:
-        validation_los, validation_met_1,\
+        validation_los, validation_met_1, \
             validation_met_2, validation_met_3 = eval_regressor(
                 num_folds, feat, target,
                 d_l_model, n_epochs,
                 refresh, early_stopping_cb,
-                random_state_val
+                random_state_val,
             )
     else:
-        validation_los, validation_met_1,\
+        validation_los, validation_met_1, \
             validation_met_2, validation_met_3 = eval_classifier(
                 num_folds, feat, target,
                 d_l_model, n_epochs,
                 refresh, early_stopping_cb,
-                random_state_val
+                random_state_val,
             )
     return validation_los, validation_met_1, validation_met_2, validation_met_3
 
@@ -508,7 +517,7 @@ def run_micro_exp(
             micro_exp_row_list.append(np.average(val_met_2))
             micro_exp_row_list.append(np.average(val_met_3))
             micro_exp_row_list.append(time.time() - micro_run_start_time)
-    
+
         micro_exp_results.append(micro_exp_row_list)
 
     meta_run_computational_time = time.time() - meta_run_start_time
@@ -576,7 +585,7 @@ def validate_hyperparameters(
         assign_heyperparameters(meta_exp_row)
         micro_exp_res_df, updated_info = run_micro_exp(
             experimental_design, case_study,
-            refreshing_sampling, designs_fol_path,
+            random_sampling, designs_fol_path,
             path_to_dataets, num_of_epochs,
             num_of_folds, eagerly_mode,
             optimizer_compiling, use_early_stopping,
@@ -599,6 +608,22 @@ def load_validated_meta_run(
     validated_meta_run_fname = Path("metarun_%s.csv" % meta_run_num)
     validated_meta_run_path = meta_runs_results_dir / validated_meta_run_fname
     return pd.read_csv(validated_meta_run_path)
+
+
+def load_manual_opt_hyp(
+        metarun_numbe: int, path_to_trial_folder: Path,
+        hyp_opt_folder_name: str = "hyp_opt",
+        opt_method_name: str = "manual",
+        opt_hyp_fname: str = "opt_hyp.csv",
+        meta_runs_col_name: str = "meta_run",
+) -> pd.DataFrame:
+    """loads optimal hyperparamters for the meta_run.
+    These hyperparameters are captured using JMP software (method 3)"""
+    opt_hyp_fold = path_to_trial_folder / Path(hyp_opt_folder_name) / Path(opt_method_name)
+    opt_hyp_fpath = opt_hyp_fold / opt_hyp_fname
+    opt_hyp_df = pd.read_csv(opt_hyp_fpath)
+    metaraun_opt_hyp = opt_hyp_df[opt_hyp_df[meta_runs_col_name] == metarun_numbe]
+    return metaraun_opt_hyp.drop(meta_runs_col_name, axis=1)
 
 
 def load__splitted_data_info(
@@ -658,14 +683,16 @@ def test_opt_hyp(
         opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_mae"] = opt_mae
         opt_hyp_df["opt_mse"] = opt_mse
+#         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
     else:
         opt_loss, opt_accuracy, \
-              opt_precision, opt_recall = opt_model.evaluate(testx, testy, batch_size=16)
+              opt_precision, opt_recall = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_loss"] = opt_loss
         opt_hyp_df["opt_accuracy"] = opt_accuracy
         opt_hyp_df["opt_precision"] = opt_precision
         opt_hyp_df["opt_recall"] = opt_recall
+#         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
 
 
@@ -706,18 +733,40 @@ def opt_hyp_heuristic(
     """Optimizes hypermarameters using heuristic
         methods and saves the results"""
     vars_for_opt_df = select_var_for_opt(val_results_df, hyp_bounds_dic)
-    optimal_hyp, _ = linear_regression_optimizer(
+    optimal_hyp, opt_score = linear_regression_optimizer(
         vars_for_opt_df, solver_name,
     )
+#     logger.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
     opt_heuristic_df = test_opt_hyp(
         trial_folder_loc, case_study,
-        refreshing_sampling, optimal_hyp,
+        random_sampling, optimal_hyp,
         num_of_epoch, hyp_bounds_dic
     )
     save_opt_results(
         opt_heuristic_df, trial_folder_loc,
         meta_run_numb,"heuristic",
     )
+
+
+def manual_hyp_opt(
+    num_of_metaran: int, path_for_trial_dir: Path,
+    dataset_prob_name: str, referesh_option: bool,
+    epoch_s_num: int, dict_for_hyper: dict,
+):
+    """Tests the manually optimized hyperparameters,
+    and saves the prediction scores"""
+    opt_hyp_values = load_manual_opt_hyp(num_of_metaran, path_for_trial_dir)
+
+    opt_heuristic_df = test_opt_hyp(
+            path_for_trial_dir, dataset_prob_name,
+            referesh_option, opt_hyp_values,
+            epoch_s_num, dict_for_hyper,
+        )
+
+    save_opt_results(
+            opt_heuristic_df, path_for_trial_dir,
+            num_of_metaran, "manual",
+        )
 
 
 def optimize_hyperparameters(
@@ -741,9 +790,9 @@ def optimize_hyperparameters(
         if not osp.isfile(
             osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
         ):
-            logger.debug(
-                "meta-run %s must be validated first.", meta_run_num
-            )
+#             logger.error(
+#                 "meta-run %s must be validated first.", meta_run_num
+#             )
             continue
         validated_run = load_validated_meta_run(
             meta_run_num, path_to_trials_and_results
@@ -763,7 +812,7 @@ def optimize_hyperparameters(
             cls_response_name,
             regr_response_name,
             path_to_trials_and_results, meta_run_num,
-            case_study, refreshing_sampling,
+            case_study, random_sampling,
             dict_of_hyp, epochs_num
         )
 
@@ -781,6 +830,31 @@ def optimize_hyperparameters(
             path_to_trials_and_results, dict_of_hyp,
             solver_for_minimization, epochs_num,
         )
+
+        # Method 3 manual optimization
+        # The optimal hyperparameters are acptured using JMP software
+        # The rsults are saved in results/hyp_opt/manual/opt_hyp.csv
+        if os.path.isfile(
+            osp.join(
+                    path_to_trials_and_results,
+                    "hyp_opt", "manual",
+                    "opt_hyp.csv"
+                )
+        ):
+            if osp.isfile(
+                osp.join(
+                    path_to_trials_and_results,
+                    "hyp_opt", "manual",
+                    "metarun_%s.csv" % meta_run_num
+                )
+            ):
+                continue
+
+            manual_hyp_opt(
+                meta_run_num, path_to_trials_and_results,
+                case_study, random_sampling,
+                epochs_num, dict_of_hyp,
+            )
 
     # Plot the optimization results
     for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
@@ -829,7 +903,7 @@ def merge_metaruns(
 
             merged_metarun_df["case_study"] = case_study
             merged_metarun_df["experimental_design"] = experimental_design
-            merged_metarun_df["refreshing_sampling"] = refreshing_sampling
+            merged_metarun_df["random_sampling"] = random_sampling
             merged_metarun_df["meta_run"] = meta_run_numb
 
             if any(
@@ -842,52 +916,60 @@ def merge_metaruns(
             ):
                 cls_frames.append(merged_metarun_df)
 
-    regr_merged_df = pd.concat(regr_frames, ignore_index=True)
-    regr_merged_df.to_csv(
-        osp.join(path_to_metaruns_dir, "regression_datasets.csv"),
-        index=False
-    )
+    if len(regr_frames) != 0:
+        regr_merged_df = pd.concat(regr_frames, ignore_index=True)
+        regr_merged_df.to_csv(
+            osp.join(path_to_metaruns_dir, "regression_datasets.csv"),
+            index=False
+        )
 
-    cls_merged_df = pd.concat(cls_frames, ignore_index=True)
-    cls_merged_df.to_csv(
-        osp.join(path_to_metaruns_dir, "classification_datasets.csv"),
-        index=False
-    )
-
-    regr_merged_df["is_regression"] = True
-    regr_merged_df.rename(
-        columns={
-            "mae": "loss", "mse": "metric",
-            "val_maes": "val_losses", "val_mses": "val_metrics"
-        }, inplace=True
-    )
-
-    if "opt_mae" in regr_merged_df.columns:
+        regr_merged_df["is_regression"] = True
         regr_merged_df.rename(
             columns={
-                "opt_mae": "opt_loss", "opt_mse": "opt_metric",
+                "mae": "loss", "mse": "metric",
+                "val_maes": "val_losses", "val_mses": "val_metrics"
             }, inplace=True
         )
+        if "opt_mae" in regr_merged_df.columns:
+            regr_merged_df.rename(
+                columns={
+                    "opt_mae": "opt_loss", "opt_mse": "opt_metric",
+                }, inplace=True
+            )
 
-    cls_merged_df["is_regression"] = False
-    cls_merged_df.rename(
-        columns={
-            "accuracy": "metric", "val_accuracies": "val_metrics",
-        }, inplace=True
-    )
+    if len(cls_frames) != 0:
+        cls_merged_df = pd.concat(cls_frames, ignore_index=True)
+        cls_merged_df.to_csv(
+            osp.join(path_to_metaruns_dir, "classification_datasets.csv"),
+            index=False
+        )  
 
-    if "opt_accuracy" in cls_merged_df.columns:
+        cls_merged_df["is_regression"] = False
         cls_merged_df.rename(
             columns={
-                "opt_accuracy": "opt_metric"
+                "accuracy": "metric", "val_accuracies": "val_metrics",
             }, inplace=True
         )
 
-    metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
-    metaexperiment_df.to_csv(
-        osp.join(path_to_metaruns_dir, "meta_experiment.csv"),
-        index=False
-    )
+        if "opt_accuracy" in cls_merged_df.columns:
+            cls_merged_df.rename(
+                columns={
+                    "opt_accuracy": "opt_metric"
+                }, inplace=True
+            )
+
+    # Combine the regression and classification problems
+    try:
+        metaexperiment_df = pd.concat([cls_merged_df, regr_merged_df], axis=0, join='inner')
+        metaexperiment_df.to_csv(
+            osp.join(path_to_metaruns_dir, "meta_experiment.csv"),
+            index=False
+        )
+    except NameError as ve:
+        print(ve)
+#         logger.warning(
+#             "There is either no regression or classification problem: %s", ve
+#         )
 
 
 def get_markers(n_markers: int) -> list:
@@ -911,13 +993,17 @@ def interaction_plotter(
     """Creates an interaction plot and saves it"""
     plt.set_loglevel(level='warning')
 
-    if x_data.name == "refreshing_sampling":
+    if x_data.name == "random_sampling":
         x_data.replace(
-            {True: "refreshing_sampling", False: "constant_sampling"}, inplace=True
+            {
+                True: "random_sampling", False: "time_series_ordered_sampling"
+            }, inplace=True
         )
-    elif trace_data.name == "refreshing_sampling":
+    elif trace_data.name == "random_sampling":
         trace_data.replace(
-            {True: "refreshing_sampling", False: "constant_sampling"}, inplace=True
+            {
+                True: "random_sampling", False: "time_series_ordered_sampling"
+            }, inplace=True
         )
 
     plot_markers = get_markers(trace_data.nunique())
@@ -945,71 +1031,80 @@ def plot_interactions(
 ):
     """Plots interaction plots for the meta-experiments (9 plots)"""
 
-    optimized_meta_exp = pd.read_csv(
+    if os.path.isfile(
         osp.join(path_to_optimization_folder, "meta_experiment.csv")
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_meta_exp["experimental_design"],
-        optimized_meta_exp["case_study"],
-        optimized_meta_exp["opt_loss"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_meta_exp["refreshing_sampling"],
-        optimized_meta_exp["case_study"],
-        optimized_meta_exp["opt_loss"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_meta_exp["refreshing_sampling"],
-        optimized_meta_exp["experimental_design"],
-        optimized_meta_exp["opt_loss"],
-    )
+    ):
+        optimized_meta_exp = pd.read_csv(
+            osp.join(path_to_optimization_folder, "meta_experiment.csv")
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_meta_exp["experimental_design"],
+            optimized_meta_exp["case_study"],
+            optimized_meta_exp["opt_loss"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_meta_exp["random_sampling"],
+            optimized_meta_exp["case_study"],
+            optimized_meta_exp["opt_loss"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_meta_exp["random_sampling"],
+            optimized_meta_exp["experimental_design"],
+            optimized_meta_exp["opt_loss"],
+        )
 
-    optimized_cls_exp = pd.read_csv(
+    if os.path.isfile(
         osp.join(path_to_optimization_folder, "classification_datasets.csv")
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_cls_exp["experimental_design"],
-        optimized_cls_exp["case_study"],
-        optimized_cls_exp["opt_accuracy"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_cls_exp["refreshing_sampling"],
-        optimized_cls_exp["case_study"],
-        optimized_cls_exp["opt_accuracy"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_cls_exp["refreshing_sampling"],
-        optimized_cls_exp["experimental_design"],
-        optimized_cls_exp["opt_accuracy"],
-    )
+    ):
+        optimized_cls_exp = pd.read_csv(
+            osp.join(path_to_optimization_folder, "classification_datasets.csv")
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_cls_exp["experimental_design"],
+            optimized_cls_exp["case_study"],
+            optimized_cls_exp["opt_accuracy"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_cls_exp["random_sampling"],
+            optimized_cls_exp["case_study"],
+            optimized_cls_exp["opt_accuracy"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_cls_exp["random_sampling"],
+            optimized_cls_exp["experimental_design"],
+            optimized_cls_exp["opt_accuracy"],
+        )
 
-    optimized_regr_exp = pd.read_csv(
+    if os.path.isfile(
         osp.join(path_to_optimization_folder, "regression_datasets.csv")
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_regr_exp["experimental_design"],
-        optimized_regr_exp["case_study"],
-        optimized_regr_exp["opt_mse"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_regr_exp["refreshing_sampling"],
-        optimized_regr_exp["case_study"],
-        optimized_regr_exp["opt_mse"],
-    )
-    interaction_plotter(
-        path_to_optimization_folder,
-        optimized_regr_exp["refreshing_sampling"],
-        optimized_regr_exp["experimental_design"],
-        optimized_regr_exp["opt_mse"],
-    )
+    ):
+        optimized_regr_exp = pd.read_csv(
+            osp.join(path_to_optimization_folder, "regression_datasets.csv")
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_regr_exp["experimental_design"],
+            optimized_regr_exp["case_study"],
+            optimized_regr_exp["opt_mse"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_regr_exp["random_sampling"],
+            optimized_regr_exp["case_study"],
+            optimized_regr_exp["opt_mse"],
+        )
+        interaction_plotter(
+            path_to_optimization_folder,
+            optimized_regr_exp["random_sampling"],
+            optimized_regr_exp["experimental_design"],
+            optimized_regr_exp["opt_mse"],
+        )
 
 
 def get_column_types(dataf: pd.DataFrame):
@@ -1082,6 +1177,7 @@ def linear_regression_optimizer(
 
     regression_model = LinearRegression()
     regression_model.fit(transformed_vars, depenedent_var)
+#     logger.info(" dependent variable:%s", depenedent_var)
 
     def prediction_error_estimator(features):
         """Mapping function used for scipy.mimimize"""
@@ -1089,7 +1185,7 @@ def linear_regression_optimizer(
         if "mse" in depenedent_var.columns:
             return regression_model.predict(features)
         elif "accuracy" in depenedent_var.columns:
-            return - regression_model.predict(features)
+            return regression_model.predict(features)
 
     vars_bounds = create_bounds_for_vars(len(transformed_vars[0]))
     lr_opt_result = minimize(
@@ -1145,76 +1241,76 @@ def inverse_column_transformation(
     return pd.DataFrame(inverse_var, columns=column_names)
 
 
-# Select meta runs to validate and optimize.
-# If it is set to "all", it will validate and optimzes all of them.
-# If set to a list of integers, it will go thorough all the meta-runs.
-# SELECTED_META_RUNS = [5, 19, 46, 56, 91, 98, 130, 141]
-SELECTED_META_RUNS = "all"
-TRIAL_NAME = Path("trial_1")
-CLASSIFICATION_RESPONSE = "accuracy"
-REGRESSION_RESPONSE = "mse"
-TRAIN_SIZE = 0.7
-EPOCHS = 2
-N_FOLDS = 3
-EAGER_MODE = False
-COMPILE_OPTIMIZER = False
-DO_EARLY_STOPPING = True
-SOLVER = 'Nelder-Mead'
-HYPERPARAMETER_DIC = {
-        "hidden_layers": [2, 10], "batch_size": [32, 256],
-        "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
-        "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
-        "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
+if __name__ == "__main__":
+    # Select meta runs to validate and optimize.
+    # If it is set to "all", it will validate and optimzes all of them.
+    # If set to a list of integers, it will go thorough all the meta-runs.
+    # SELECTED_META_RUNS = "all"
+    SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
+    # SELECTED_META_RUNS = [0, 7]
+    TRIAL_NAME = Path("trial_2")
+    CLASSIFICATION_RESPONSE = "accuracy"
+    REGRESSION_RESPONSE = "mse"
+    TRAIN_SIZE = 0.7
+    EPOCHS = 2
+    N_FOLDS = 3
+    EAGER_MODE = False
+    COMPILE_OPTIMIZER = False
+    DO_EARLY_STOPPING = True
+    SOLVER = 'Nelder-Mead'
+    HYPERPARAMETER_DIC = {
+            "hidden_layers": [2, 10], "batch_size": [32, 256],
+            "learning_rate": [0.0001, 0.6], "dropout_rate": [0, 0.5],
+            "neurons": [50, 200], "activation_first": ['relu', 'tanh'],
+            "activation": ['relu', 'tanh'], "optimizer": ["Adam", 'SGD']
+        }
+
+    META_FACTOR_DIC = {
+        "case_study": [
+            'balance_scale', 'banknote_authentication', 'blood_transformation',
+            'climate', 'contraceptive_method_choice',
+            'electricity_grid_stability_regression',
+            'letter_recognition', 'magic_gamma_telescope',
+            'parkinsons_telemonitoring',
+            'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
+            'white_wine_quality', 'wholesale_customers'
+        ],
+        "experimental_design": [
+            "plackett_burman", "definitive_screening",
+            "fractional_factorial_v",
+            "random_design", "full_factorial"
+        ],
+        "random_sampling": [True, False]
     }
 
-META_FACTOR_DIC = {
-    "case_study": [
-        'balance_scale', 'banknote_authentication', 'blood_transformation',
-        'climate', 'contraceptive_method_choice',
-        'electricity_grid_stability_regression',
-        'letter_recognition', 'magic_gamma_telescope',
-        'parkinsons_telemonitoring',
-        'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot',
-        'white_wine_quality', 'wholesale_customers'
-    ],
-    "experimental_design": [
-        "plackett_burman", "definitive_screening",
-        "fractional_factorial_v",
-        "random", "full_factorial"
-    ],
-    "refreshing_sampling": [True, False]
-}
+    # Get paths to read datasets and save the results
+    results_dir, datasets_json_path, \
+        trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
 
-# Get paths to read datasets and save the results
-results_dir, datasets_json_path, \
-    trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
+    # Copy the designs in the trial folder for tracking
+    record_trial_exp_designs(trial_dir, designs_dir)
 
-# Copy the designs in the trial folder for tracking
-record_trial_exp_designs(trial_dir, designs_dir)
+    logger, handler = log_trial_parameters(
+            trial_dir, TRIAL_NAME,
+            TRAIN_SIZE, EPOCHS,
+            N_FOLDS, EAGER_MODE,
+            COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+            HYPERPARAMETER_DIC, META_FACTOR_DIC,
+            logging.DEBUG,
+            SELECTED_META_RUNS
+    )
 
-logger, handler = log_trial_parameters(
-        trial_dir, TRIAL_NAME,
-        TRAIN_SIZE, EPOCHS,
+    validate_hyperparameters(
+        designs_dir, trial_dir,
+        datasets_json_path, EPOCHS,
         N_FOLDS, EAGER_MODE,
         COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-        HYPERPARAMETER_DIC, META_FACTOR_DIC,
-        logging.DEBUG,
         SELECTED_META_RUNS
-)
+    )
 
-
-validate_hyperparameters(
-    designs_dir, trial_dir,
-    datasets_json_path, EPOCHS,
-    N_FOLDS, EAGER_MODE,
-    COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-    SELECTED_META_RUNS
-)
-
-
-optimize_hyperparameters(
-    designs_dir, SELECTED_META_RUNS,
-    trial_dir, CLASSIFICATION_RESPONSE,
-    REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
-    EPOCHS, SOLVER,
-)
+    optimize_hyperparameters(
+        designs_dir, SELECTED_META_RUNS,
+        trial_dir, CLASSIFICATION_RESPONSE,
+        REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
+        EPOCHS, SOLVER,
+    )

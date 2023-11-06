@@ -377,7 +377,7 @@ def generate_fractional_factorial_design(
 
 
 def generate_random_design(
-        search_space: dict, num_runs: int, csv_name: str = "random.csv",
+        search_space: dict, num_runs: int, csv_name: str = "random_design.csv",
         shuffle: bool = False, rewrite: bool = True
 ) -> pd.DataFrame:
     """Generates Plackett-Burman design
@@ -512,9 +512,9 @@ if __name__ == "__main__":
         "experimental_design": [
             "plackett_burman", "definitive_screening",
             "fractional_factorial_v",
-            "random", "full_factorial"
+            "random_design", "full_factorial"
         ],
-        "refreshing_sampling": [True, False]
+        "random_sampling": [True, False]
     }
 
     # Generate the designs
