@@ -352,7 +352,8 @@ def eval_regressor(
         sequential_model: Sequential, num_epochs: int,
         refereshing_val: bool, early_stop_cb: bool,
         rand_state_val: int = None,
-        tfboards_callback: TensorBoard = TensorBoard(log_dir="logs"),
+#         tfboards_callback: TensorBoard = TensorBoard(log_dir="logs"),
+        tfboards_callback: TensorBoard = None,
         
 ):
     """Evaluates the performance of hyperparamaeters"""
@@ -368,10 +369,10 @@ def eval_regressor(
         if early_stop_cb:
             c_backs = [
                 EarlyStopping(monitor='val_loss', patience=5),
-                tfboards_callback
+#                 tfboards_callback
             ]
         else:
-            c_backs = [tfboards_callback]
+            c_backs = None
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
@@ -398,8 +399,8 @@ def eval_classifier(
         sequential_model: Sequential, num_epochs: int,
         refereshing_val: bool, early_stop: bool,
         rand_state_val: int = None,
-        tf_boards_callback: TensorBoard = TensorBoard(log_dir="logs"),
-        
+#         tf_boards_callback: TensorBoard = TensorBoard(log_dir="logs"),
+        tfboards_callback: TensorBoard = None,       
 ):
     """Evaluates the performance of hyperparamaeters"""
     val_loss, val_acc, \
@@ -415,10 +416,10 @@ def eval_classifier(
         if early_stop:
             call_back = [
                 EarlyStopping(monitor='val_loss', patience=5),
-                tf_boards_callback,
+#                 tf_boards_callback,
             ]
         else:
-            call_back = [tf_boards_callback]
+            call_back = None
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
@@ -682,7 +683,7 @@ def test_opt_hyp(
         opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_mae"] = opt_mae
         opt_hyp_df["opt_mse"] = opt_mse
-        logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
+#         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
     else:
         opt_loss, opt_accuracy, \
@@ -691,7 +692,7 @@ def test_opt_hyp(
         opt_hyp_df["opt_accuracy"] = opt_accuracy
         opt_hyp_df["opt_precision"] = opt_precision
         opt_hyp_df["opt_recall"] = opt_recall
-        logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
+#         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
 
 
@@ -735,7 +736,7 @@ def opt_hyp_heuristic(
     optimal_hyp, opt_score = linear_regression_optimizer(
         vars_for_opt_df, solver_name,
     )
-    logger.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
+#     logger.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
     opt_heuristic_df = test_opt_hyp(
         trial_folder_loc, case_study,
         random_sampling, optimal_hyp,
@@ -789,9 +790,9 @@ def optimize_hyperparameters(
         if not osp.isfile(
             osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
         ):
-            logger.error(
-                "meta-run %s must be validated first.", meta_run_num
-            )
+#             logger.error(
+#                 "meta-run %s must be validated first.", meta_run_num
+#             )
             continue
         validated_run = load_validated_meta_run(
             meta_run_num, path_to_trials_and_results
@@ -965,9 +966,10 @@ def merge_metaruns(
             index=False
         )
     except NameError as ve:
-        logger.warning(
-            "There is either no regression or classification problem: %s", ve
-        )
+        print(ve)
+#         logger.warning(
+#             "There is either no regression or classification problem: %s", ve
+#         )
 
 
 def get_markers(n_markers: int) -> list:
@@ -1175,7 +1177,7 @@ def linear_regression_optimizer(
 
     regression_model = LinearRegression()
     regression_model.fit(transformed_vars, depenedent_var)
-    logger.info(" dependent variable:%s", depenedent_var)
+#     logger.info(" dependent variable:%s", depenedent_var)
 
     def prediction_error_estimator(features):
         """Mapping function used for scipy.mimimize"""
