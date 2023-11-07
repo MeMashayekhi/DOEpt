@@ -1,0 +1,2 @@
+,activation_first,activation,optimizer,hidden_layers,batch_size,learning_rate,dropout_rate,neurons,opt_loss,opt_accuracy,opt_precision,opt_recall
+0,tanh,relu,SGD,6.8125,214.21813985279823,0.2815815851331819,0.24040946073941083,164.03404533896594,0.3555859327316284,0.856291651725769,0.856291651725769,0.856291651725769
