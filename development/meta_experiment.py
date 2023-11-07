@@ -774,6 +774,30 @@ def manual_hyp_opt(
         )
 
 
+def opt_hyp_linear_regression_pick_extreme_points(
+    val_results_df: pd.DataFrame, meta_run_numb: int,
+    trial_folder_loc: Path, hyp_bounds_dic: dict,
+    solver_name: str, num_of_epoch: int,
+    logger_,
+):
+    """Optimizes hypermarameters using heuristic
+        methods and saves the results"""
+    vars_for_opt_df = select_var_for_opt(val_results_df, hyp_bounds_dic)
+    optimal_hyp, opt_score = linear_regression_pick_extreme_points(
+        logger_, vars_for_opt_df, solver_name,
+    )
+    logger_.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
+    opt_heuristic_df = test_opt_hyp(
+        trial_folder_loc, case_study,
+        random_sampling, optimal_hyp,
+        num_of_epoch, hyp_bounds_dic,
+        logger_
+    )
+    save_opt_results(
+        opt_heuristic_df, trial_folder_loc,
+        meta_run_numb,"lr_extreme_points",
+    )
+
 def optimize_hyperparameters(
         designs_dir_path: Path,
         list_of_selected_metaruns: list,
@@ -823,7 +847,7 @@ def optimize_hyperparameters(
             logger_object
         )
 
-        # Method 2: Optimization by picking the best run
+        # Method 2: Optimization by optimizing linear regression
         if osp.isfile(
             osp.join(
                 path_to_trials_and_results,
@@ -864,6 +888,22 @@ def optimize_hyperparameters(
                 epochs_num, dict_of_hyp,
                 logger_object,
             )
+        # TODO
+        # Method 4: Optimization by picking highs and lows in regression
+        # if osp.isfile(
+        #     osp.join(
+        #         path_to_trials_and_results,
+        #         "hyp_opt", "lr_extreme_points",
+        #         "metarun_%s.csv" % meta_run_num
+        #     )
+        # ):
+        #     continue
+        # opt_hyp_linear_regression_pick_extreme_points(
+        #     validated_run, meta_run_num,
+        #     path_to_trials_and_results, dict_of_hyp,
+        #     solver_for_minimization, epochs_num,
+        #     logger_object,
+        # )
 
     # Plot the optimization results
     for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
@@ -913,7 +953,7 @@ def merge_metaruns(
 
             merged_metarun_df["case_study"] = case_study
             merged_metarun_df["experimental_design"] = experimental_design
-            merged_metarun_df["random_sampling"] = random_sampling
+            merged_metarun_df["sampling_starategy"] = random_sampling
             merged_metarun_df["meta_run"] = meta_run_numb
 
             if any(
@@ -1209,6 +1249,51 @@ def linear_regression_balck_box_optimizer(
     return orig_opt_x, optimal_metric_value
 
 
+def linear_regression_pick_extreme_points(
+        obj_logger: logging,
+        validated_exp_dataframe: pd.DataFrame,
+) -> Tuple[List, float]:
+    """Optimizes hyperparameters using a linear regression estimator"""
+    depenedent_var = validated_exp_dataframe.iloc[:, -1:]
+    independent_vars = validated_exp_dataframe[
+        validated_exp_dataframe.columns[:-1]
+    ]
+    categotical_cols, numerical_cols = get_column_types(independent_vars)
+
+    transformed_columns = ColumnTransformer(
+        [
+            ('ohe', OneHotEncoder(), categotical_cols),
+            ('scaler', StandardScaler(), numerical_cols),
+        ]
+    )
+
+    transformed_vars = transformed_columns.fit_transform(independent_vars)
+
+    regression_model = LinearRegression()
+    regression_model.fit(transformed_vars, depenedent_var)
+    obj_logger.info(" dependent variable:%s", depenedent_var)
+    coef_est = regression_model.coef_
+    # TODO
+    # Develop a code to pick highs and lows
+    optimal_x = lr_opt_result.x
+    optimal_metric_value = lr_opt_result.fun
+    orig_opt_x = inverse_column_transformation(optimal_x, transformed_columns)
+    return orig_opt_x, optimal_metric_value
+
+
+def get_optimal_extreme_points(
+        res_var: pd.DataFrame, regr_coef: np.ndarray
+):
+    "returns"
+    regr_coef_copy = regr_coef.copy()
+    if "mse" in res_var.columns:
+        regr_coef_copy[regr_coef_copy < 0] = 1
+        regr_coef_copy[regr_coef_copy > 0] = 0
+    elif "accuracy" in regr_coef.columns:
+        regr_coef_copy[regr_coef_copy < 0] = 0
+        regr_coef_copy[regr_coef_copy > 0] = 1
+    return regr_coef_copy
+
 def get_original_col_names(transformed_col_names: np.ndarray) -> list:
     """ Returns the original column names"""
     unique_strings = []
@@ -1257,8 +1342,7 @@ if __name__ == "__main__":
     # If it is set to "all", it will validate and optimzes all of them.
     # If set to a list of integers, it will go thorough all the meta-runs.
     # SELECTED_META_RUNS = "all"
-    SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
-    # SELECTED_META_RUNS = [0, 7]
+    SELECTED_META_RUNS = [0, 7]
     TRIAL_NAME = Path("trial_2")
     CLASSIFICATION_RESPONSE = "accuracy"
     REGRESSION_RESPONSE = "mse"
