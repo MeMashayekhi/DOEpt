@@ -669,7 +669,7 @@ def get_opt_hyp_as_iterator(
 def test_opt_hyp(
         trial_dir_path: Path, dataset_prob_name: str,
         whether_refresh: bool, opt_hyp_df: pd.DataFrame,
-        epoch_num: int, dic_of_hyp: dict
+        epoch_num: int, dic_of_hyp: dict, log_logger: logging,
 ) -> float:
     """Tests the trained model with optimal hyperparameters on the test set."""
     path_to_splitted_dataset = trial_dir_path / Path("datasets.json")
@@ -683,7 +683,7 @@ def test_opt_hyp(
         opt_mae, opt_mse = opt_model.evaluate(testx, testy, batch_size=int(batch_size))
         opt_hyp_df["opt_mae"] = opt_mae
         opt_hyp_df["opt_mse"] = opt_mse
-#         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
+        log_logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
     else:
         opt_loss, opt_accuracy, \
@@ -692,7 +692,7 @@ def test_opt_hyp(
         opt_hyp_df["opt_accuracy"] = opt_accuracy
         opt_hyp_df["opt_precision"] = opt_precision
         opt_hyp_df["opt_recall"] = opt_recall
-#         logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
+        log_logger.info('dataframe head - {}'.format(opt_hyp_df.head(2)))
         return opt_hyp_df
 
 
@@ -702,7 +702,8 @@ def opt_hyp_best_sample_method(
         regression_response_variable: str,
         trial_fol_pat: Path, meta_run_numb: int,
         name_of_dataset: str, shall_refresh_samples: bool,
-        hyp_dic: dict, num_of_epoch: int
+        hyp_dic: dict, num_of_epoch: int,
+        logger_inf: logging,
 ) -> pd.DataFrame:
     """Finds the best sample in a validated meta-run"""
     val_res_df["cumulative_micro_run_time_s"] = val_res_df["micro_run_time_s"].cumsum()
@@ -717,7 +718,8 @@ def opt_hyp_best_sample_method(
     opt_output = test_opt_hyp(
         trial_fol_pat, name_of_dataset,
         shall_refresh_samples, best_row,
-        num_of_epoch, hyp_dic
+        num_of_epoch, hyp_dic,
+        logger_inf
     )
     save_opt_results(
         opt_output, trial_fol_pat, meta_run_numb,
@@ -725,22 +727,24 @@ def opt_hyp_best_sample_method(
     )
 
 
-def opt_hyp_heuristic(
+def opt_hyp_black_box(
     val_results_df: pd.DataFrame, meta_run_numb: int,
     trial_folder_loc: Path, hyp_bounds_dic: dict,
-    solver_name: str, num_of_epoch:int,
+    solver_name: str, num_of_epoch: int,
+    logger_,
 ):
     """Optimizes hypermarameters using heuristic
         methods and saves the results"""
     vars_for_opt_df = select_var_for_opt(val_results_df, hyp_bounds_dic)
-    optimal_hyp, opt_score = linear_regression_optimizer(
-        vars_for_opt_df, solver_name,
+    optimal_hyp, opt_score = linear_regression_balck_box_optimizer(
+        logger_, vars_for_opt_df, solver_name,
     )
-#     logger.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
+    logger_.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
     opt_heuristic_df = test_opt_hyp(
         trial_folder_loc, case_study,
         random_sampling, optimal_hyp,
-        num_of_epoch, hyp_bounds_dic
+        num_of_epoch, hyp_bounds_dic,
+        logger_
     )
     save_opt_results(
         opt_heuristic_df, trial_folder_loc,
@@ -752,6 +756,7 @@ def manual_hyp_opt(
     num_of_metaran: int, path_for_trial_dir: Path,
     dataset_prob_name: str, referesh_option: bool,
     epoch_s_num: int, dict_for_hyper: dict,
+    log_: logging,
 ):
     """Tests the manually optimized hyperparameters,
     and saves the prediction scores"""
@@ -760,7 +765,7 @@ def manual_hyp_opt(
     opt_heuristic_df = test_opt_hyp(
             path_for_trial_dir, dataset_prob_name,
             referesh_option, opt_hyp_values,
-            epoch_s_num, dict_for_hyper,
+            epoch_s_num, dict_for_hyper, log_
         )
 
     save_opt_results(
@@ -768,6 +773,30 @@ def manual_hyp_opt(
             num_of_metaran, "manual",
         )
 
+
+def opt_hyp_linear_regression_pick_extreme_points(
+    val_results_df: pd.DataFrame, meta_run_numb: int,
+    trial_folder_loc: Path, hyp_bounds_dic: dict,
+    solver_name: str, num_of_epoch: int,
+    logger_,
+):
+    """Optimizes hypermarameters using heuristic
+        methods and saves the results"""
+    vars_for_opt_df = select_var_for_opt(val_results_df, hyp_bounds_dic)
+    optimal_hyp, opt_score = linear_regression_pick_extreme_points(
+        logger_, vars_for_opt_df, solver_name,
+    )
+    logger_.debug(f"Optimal score: {opt_score}, Meta run number: {meta_run_numb}")
+    opt_heuristic_df = test_opt_hyp(
+        trial_folder_loc, case_study,
+        random_sampling, optimal_hyp,
+        num_of_epoch, hyp_bounds_dic,
+        logger_
+    )
+    save_opt_results(
+        opt_heuristic_df, trial_folder_loc,
+        meta_run_numb,"lr_extreme_points",
+    )
 
 def optimize_hyperparameters(
         designs_dir_path: Path,
@@ -777,6 +806,7 @@ def optimize_hyperparameters(
         regr_response_name: str,
         dict_of_hyp: dict, epochs_num: int,
         solver_for_minimization: str,
+        logger_object: logging,
 ):
     """Optimize the validated hyperparameters"""
     meta_exp_design = load_design("meta_experiment", designs_dir_path)
@@ -790,9 +820,9 @@ def optimize_hyperparameters(
         if not osp.isfile(
             osp.join(path_to_trials_and_results, "validation", "metarun_%s.csv" % meta_run_num)
         ):
-#             logger.error(
-#                 "meta-run %s must be validated first.", meta_run_num
-#             )
+            logger_object.error(
+                "meta-run %s must be validated first.", meta_run_num
+            )
             continue
         validated_run = load_validated_meta_run(
             meta_run_num, path_to_trials_and_results
@@ -813,10 +843,11 @@ def optimize_hyperparameters(
             regr_response_name,
             path_to_trials_and_results, meta_run_num,
             case_study, random_sampling,
-            dict_of_hyp, epochs_num
+            dict_of_hyp, epochs_num,
+            logger_object
         )
 
-        # Method 2: Optimization by picking the best run
+        # Method 2: Optimization by optimizing linear regression
         if osp.isfile(
             osp.join(
                 path_to_trials_and_results,
@@ -825,10 +856,11 @@ def optimize_hyperparameters(
             )
         ):
             continue
-        opt_hyp_heuristic(
+        opt_hyp_black_box(
             validated_run, meta_run_num,
             path_to_trials_and_results, dict_of_hyp,
             solver_for_minimization, epochs_num,
+            logger_object,
         )
 
         # Method 3 manual optimization
@@ -854,13 +886,30 @@ def optimize_hyperparameters(
                 meta_run_num, path_to_trials_and_results,
                 case_study, random_sampling,
                 epochs_num, dict_of_hyp,
+                logger_object,
             )
+        # TODO
+        # Method 4: Optimization by picking highs and lows in regression
+        # if osp.isfile(
+        #     osp.join(
+        #         path_to_trials_and_results,
+        #         "hyp_opt", "lr_extreme_points",
+        #         "metarun_%s.csv" % meta_run_num
+        #     )
+        # ):
+        #     continue
+        # opt_hyp_linear_regression_pick_extreme_points(
+        #     validated_run, meta_run_num,
+        #     path_to_trials_and_results, dict_of_hyp,
+        #     solver_for_minimization, epochs_num,
+        #     logger_object,
+        # )
 
     # Plot the optimization results
     for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
         merge_metaruns(
             path_to_trials_and_results / Path("hyp_opt") / opt_dir,
-            designs_dir_path
+            designs_dir_path, logger_object,
         )
         plot_interactions(
             path_to_trials_and_results / Path("hyp_opt") / opt_dir
@@ -869,7 +918,8 @@ def optimize_hyperparameters(
 
 def merge_metaruns(
         path_to_metaruns_dir: Path,
-        path_to_design_folder: Path
+        path_to_design_folder: Path,
+        logging_logger,
 ):
     """Goes through all the optimization methods merges 
     all the csv files to one file"""
@@ -903,7 +953,7 @@ def merge_metaruns(
 
             merged_metarun_df["case_study"] = case_study
             merged_metarun_df["experimental_design"] = experimental_design
-            merged_metarun_df["random_sampling"] = random_sampling
+            merged_metarun_df["sampling_starategy"] = random_sampling
             merged_metarun_df["meta_run"] = meta_run_numb
 
             if any(
@@ -967,9 +1017,9 @@ def merge_metaruns(
         )
     except NameError as ve:
         print(ve)
-#         logger.warning(
-#             "There is either no regression or classification problem: %s", ve
-#         )
+        logging_logger.warning(
+            "There is either no regression or classification problem: %s", ve
+        )
 
 
 def get_markers(n_markers: int) -> list:
@@ -1155,7 +1205,8 @@ def create_bounds_for_vars(n_vars: int) -> List[Tuple[int, int]]:
     return scipy_bounds
 
 
-def linear_regression_optimizer(
+def linear_regression_balck_box_optimizer(
+        obj_logger: logging,
         validated_exp_dataframe: pd.DataFrame,
         min_solver: str = "BFGS"
 ) -> Tuple[List, float]:
@@ -1177,7 +1228,7 @@ def linear_regression_optimizer(
 
     regression_model = LinearRegression()
     regression_model.fit(transformed_vars, depenedent_var)
-#     logger.info(" dependent variable:%s", depenedent_var)
+    obj_logger.info(" dependent variable:%s", depenedent_var)
 
     def prediction_error_estimator(features):
         """Mapping function used for scipy.mimimize"""
@@ -1197,6 +1248,51 @@ def linear_regression_optimizer(
     orig_opt_x = inverse_column_transformation(optimal_x, transformed_columns)
     return orig_opt_x, optimal_metric_value
 
+
+def linear_regression_pick_extreme_points(
+        obj_logger: logging,
+        validated_exp_dataframe: pd.DataFrame,
+) -> Tuple[List, float]:
+    """Optimizes hyperparameters using a linear regression estimator"""
+    depenedent_var = validated_exp_dataframe.iloc[:, -1:]
+    independent_vars = validated_exp_dataframe[
+        validated_exp_dataframe.columns[:-1]
+    ]
+    categotical_cols, numerical_cols = get_column_types(independent_vars)
+
+    transformed_columns = ColumnTransformer(
+        [
+            ('ohe', OneHotEncoder(), categotical_cols),
+            ('scaler', StandardScaler(), numerical_cols),
+        ]
+    )
+
+    transformed_vars = transformed_columns.fit_transform(independent_vars)
+
+    regression_model = LinearRegression()
+    regression_model.fit(transformed_vars, depenedent_var)
+    obj_logger.info(" dependent variable:%s", depenedent_var)
+    coef_est = regression_model.coef_
+    # TODO
+    # Develop a code to pick highs and lows
+    optimal_x = lr_opt_result.x
+    optimal_metric_value = lr_opt_result.fun
+    orig_opt_x = inverse_column_transformation(optimal_x, transformed_columns)
+    return orig_opt_x, optimal_metric_value
+
+
+def get_optimal_extreme_points(
+        res_var: pd.DataFrame, regr_coef: np.ndarray
+):
+    "returns"
+    regr_coef_copy = regr_coef.copy()
+    if "mse" in res_var.columns:
+        regr_coef_copy[regr_coef_copy < 0] = 1
+        regr_coef_copy[regr_coef_copy > 0] = 0
+    elif "accuracy" in regr_coef.columns:
+        regr_coef_copy[regr_coef_copy < 0] = 0
+        regr_coef_copy[regr_coef_copy > 0] = 1
+    return regr_coef_copy
 
 def get_original_col_names(transformed_col_names: np.ndarray) -> list:
     """ Returns the original column names"""
@@ -1246,8 +1342,7 @@ if __name__ == "__main__":
     # If it is set to "all", it will validate and optimzes all of them.
     # If set to a list of integers, it will go thorough all the meta-runs.
     # SELECTED_META_RUNS = "all"
-    SELECTED_META_RUNS = [0, 6, 7, 22, 45, 66, 104, 108, 131, 141]
-    # SELECTED_META_RUNS = [0, 7]
+    SELECTED_META_RUNS = [0, 7]
     TRIAL_NAME = Path("trial_2")
     CLASSIFICATION_RESPONSE = "accuracy"
     REGRESSION_RESPONSE = "mse"
@@ -1313,4 +1408,5 @@ if __name__ == "__main__":
         trial_dir, CLASSIFICATION_RESPONSE,
         REGRESSION_RESPONSE, HYPERPARAMETER_DIC,
         EPOCHS, SOLVER,
+        logger,
     )
