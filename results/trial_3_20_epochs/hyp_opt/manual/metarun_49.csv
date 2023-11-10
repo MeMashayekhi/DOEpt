@@ -1,0 +1,2 @@
+,design,is_regression,optimizer,activation_first,activation,dropout_rate,learning_rate,hidden_layers,batch_size,neurons,exp_total_time_sec,opt_loss,opt_accuracy,opt_precision,opt_recall
+49,plackett_burman,False,Adam,tanh,tanh,0.0,0.6,2,32,50,72.08309436,3.600290060043335,0.3936651647090912,0.39716312289237976,0.38009050488471985

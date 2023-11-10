@@ -1,0 +1,2 @@
+,design,is_regression,optimizer,activation_first,activation,dropout_rate,learning_rate,hidden_layers,batch_size,neurons,exp_total_time_sec,opt_loss,opt_accuracy,opt_precision,opt_recall
+34,full_factorial,False,Adam,relu,relu,0.5,0.0001,10,32,200,1495.83548,1.0963846445083618,0.5248869061470032,0.5423280596733093,0.46380090713500977

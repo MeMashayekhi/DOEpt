@@ -3,7 +3,7 @@ EPOCHS: 20
 number of folds for cross-validation: 3
 Run in eager mode: False
 optimize compiler: False
-Is early stopping used: False
+Is early stopping used: True
 Only these meta-runs are validated and optimized: all
 -----hyperparameter levels-----
 hidden_layers: [2, 10]
@@ -18,3 +18,4 @@ optimizer: ['Adam', 'SGD']
 case_study: ['balance_scale', 'banknote_authentication', 'blood_transformation', 'climate', 'contraceptive_method_choice', 'electricity_grid_stability_regression', 'letter_recognition', 'magic_gamma_telescope', 'parkinsons_telemonitoring', 'red_wine_quality', 'seeds', 'spambase', 'wall_following_robot', 'white_wine_quality', 'wholesale_customers']
 experimental_design: ['plackett_burman', 'definitive_screening', 'fractional_factorial_v', 'random_design', 'full_factorial']
 random_sampling: [True, False]
+There is either no regression or classification problem: local variable 'cls_merged_df' referenced before assignment

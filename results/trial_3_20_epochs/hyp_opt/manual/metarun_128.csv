@@ -1,0 +1,2 @@
+,design,is_regression,optimizer,activation_first,activation,dropout_rate,learning_rate,hidden_layers,batch_size,neurons,exp_total_time_sec,opt_mae,opt_mse
+128,plackett_burman,True,Adam,relu,relu,0.25,0.30005,6,144,125,136.1557527,24.48880386352539,704.5518188476562

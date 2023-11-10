@@ -829,39 +829,37 @@ def optimize_hyperparameters(
         )
 
         # Method 1: Optimization by picking the best run
-        if osp.isfile(
+        if not osp.isfile(
             osp.join(
                 path_to_trials_and_results,
                 "hyp_opt", "pick_best_sample",
                 "metarun_%s.csv" % meta_run_num
             )
         ):
-            continue
-        opt_hyp_best_sample_method(
-            validated_run, 
-            cls_response_name,
-            regr_response_name,
-            path_to_trials_and_results, meta_run_num,
-            case_study, random_sampling,
-            dict_of_hyp, epochs_num,
-            logger_object
-        )
+            opt_hyp_best_sample_method(
+                validated_run, 
+                cls_response_name,
+                regr_response_name,
+                path_to_trials_and_results, meta_run_num,
+                case_study, random_sampling,
+                dict_of_hyp, epochs_num,
+                logger_object
+            )
 
         # Method 2: Optimization by optimizing linear regression
-        if osp.isfile(
+        if not osp.isfile(
             osp.join(
                 path_to_trials_and_results,
                 "hyp_opt", "heuristic",
                 "metarun_%s.csv" % meta_run_num
             )
         ):
-            continue
-        opt_hyp_black_box(
-            validated_run, meta_run_num,
-            path_to_trials_and_results, dict_of_hyp,
-            solver_for_minimization, epochs_num,
-            logger_object,
-        )
+            opt_hyp_black_box(
+                validated_run, meta_run_num,
+                path_to_trials_and_results, dict_of_hyp,
+                solver_for_minimization, epochs_num,
+                logger_object,
+            )
 
         # Method 3 manual optimization
         # The optimal hyperparameters are acptured using JMP software
@@ -873,37 +871,35 @@ def optimize_hyperparameters(
                     "opt_hyp.csv"
                 )
         ):
-            if osp.isfile(
+            if not osp.isfile(
                 osp.join(
                     path_to_trials_and_results,
                     "hyp_opt", "manual",
                     "metarun_%s.csv" % meta_run_num
                 )
             ):
-                continue
+                manual_hyp_opt(
+                    meta_run_num, path_to_trials_and_results,
+                    case_study, random_sampling,
+                    epochs_num, dict_of_hyp,
+                    logger_object,
+                )
 
-            manual_hyp_opt(
-                meta_run_num, path_to_trials_and_results,
-                case_study, random_sampling,
-                epochs_num, dict_of_hyp,
-                logger_object,
-            )
         # TODO
         # Method 4: Optimization by picking highs and lows in regression
-        # if osp.isfile(
+        # if not osp.isfile(
         #     osp.join(
         #         path_to_trials_and_results,
         #         "hyp_opt", "lr_extreme_points",
         #         "metarun_%s.csv" % meta_run_num
         #     )
         # ):
-        #     continue
-        # opt_hyp_linear_regression_pick_extreme_points(
-        #     validated_run, meta_run_num,
-        #     path_to_trials_and_results, dict_of_hyp,
-        #     solver_for_minimization, epochs_num,
-        #     logger_object,
-        # )
+        #     opt_hyp_linear_regression_pick_extreme_points(
+        #         validated_run, meta_run_num,
+        #         path_to_trials_and_results, dict_of_hyp,
+        #         solver_for_minimization, epochs_num,
+        #         logger_object,
+        #     )
 
     # Plot the optimization results
     for opt_dir in os.listdir(path_to_trials_and_results / Path("hyp_opt")):
@@ -953,7 +949,7 @@ def merge_metaruns(
 
             merged_metarun_df["case_study"] = case_study
             merged_metarun_df["experimental_design"] = experimental_design
-            merged_metarun_df["sampling_starategy"] = random_sampling
+            merged_metarun_df["sampling_strategy"] = random_sampling
             merged_metarun_df["meta_run"] = meta_run_numb
 
             if any(
@@ -1095,13 +1091,13 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_meta_exp["random_sampling"],
+            optimized_meta_exp["sampling_strategy"],
             optimized_meta_exp["case_study"],
             optimized_meta_exp["opt_loss"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_meta_exp["random_sampling"],
+            optimized_meta_exp["sampling_strategy"],
             optimized_meta_exp["experimental_design"],
             optimized_meta_exp["opt_loss"],
         )
@@ -1120,13 +1116,13 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["random_sampling"],
+            optimized_cls_exp["sampling_strategy"],
             optimized_cls_exp["case_study"],
             optimized_cls_exp["opt_accuracy"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["random_sampling"],
+            optimized_cls_exp["sampling_strategy"],
             optimized_cls_exp["experimental_design"],
             optimized_cls_exp["opt_accuracy"],
         )
@@ -1145,13 +1141,13 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_regr_exp["random_sampling"],
+            optimized_regr_exp["sampling_strategy"],
             optimized_regr_exp["case_study"],
             optimized_regr_exp["opt_mse"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_regr_exp["random_sampling"],
+            optimized_regr_exp["sampling_strategy"],
             optimized_regr_exp["experimental_design"],
             optimized_regr_exp["opt_mse"],
         )
@@ -1294,6 +1290,7 @@ def get_optimal_extreme_points(
         regr_coef_copy[regr_coef_copy > 0] = 1
     return regr_coef_copy
 
+
 def get_original_col_names(transformed_col_names: np.ndarray) -> list:
     """ Returns the original column names"""
     unique_strings = []
@@ -1341,13 +1338,12 @@ if __name__ == "__main__":
     # Select meta runs to validate and optimize.
     # If it is set to "all", it will validate and optimzes all of them.
     # If set to a list of integers, it will go thorough all the meta-runs.
-    # SELECTED_META_RUNS = "all"
-    SELECTED_META_RUNS = [0, 7]
-    TRIAL_NAME = Path("trial_2")
+    SELECTED_META_RUNS = "all"
+    TRIAL_NAME = Path("trial_3_20_epochs")
     CLASSIFICATION_RESPONSE = "accuracy"
     REGRESSION_RESPONSE = "mse"
     TRAIN_SIZE = 0.7
-    EPOCHS = 2
+    EPOCHS = 20
     N_FOLDS = 3
     EAGER_MODE = False
     COMPILE_OPTIMIZER = False
@@ -1395,13 +1391,13 @@ if __name__ == "__main__":
             SELECTED_META_RUNS
     )
 
-    validate_hyperparameters(
-        designs_dir, trial_dir,
-        datasets_json_path, EPOCHS,
-        N_FOLDS, EAGER_MODE,
-        COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-        SELECTED_META_RUNS
-    )
+    # validate_hyperparameters(
+    #     designs_dir, trial_dir,
+    #     datasets_json_path, EPOCHS,
+    #     N_FOLDS, EAGER_MODE,
+    #     COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+    #     SELECTED_META_RUNS
+    # )
 
     optimize_hyperparameters(
         designs_dir, SELECTED_META_RUNS,
