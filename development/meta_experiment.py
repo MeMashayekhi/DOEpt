@@ -1110,22 +1110,42 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["experimental_design"],
             optimized_cls_exp["case_study"],
+            optimized_cls_exp["experimental_design"],
             optimized_cls_exp["opt_accuracy"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["sampling_strategy"],
             optimized_cls_exp["case_study"],
+            optimized_cls_exp["sampling_strategy"],
             optimized_cls_exp["opt_accuracy"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["sampling_strategy"],
             optimized_cls_exp["experimental_design"],
+            optimized_cls_exp["sampling_strategy"],
             optimized_cls_exp["opt_accuracy"],
         )
+
+        if "opt_method" in optimized_cls_exp.columns:
+            interaction_plotter(
+                path_to_optimization_folder,
+                optimized_cls_exp["experimental_design"],
+                optimized_cls_exp["opt_method"],
+                optimized_cls_exp["opt_accuracy"],
+            )
+            interaction_plotter(
+                path_to_optimization_folder,
+                optimized_cls_exp["case_study"],
+                optimized_cls_exp["opt_method"],
+                optimized_cls_exp["opt_accuracy"],
+            )
+            interaction_plotter(
+                path_to_optimization_folder,
+                optimized_cls_exp["opt_method"],
+                optimized_cls_exp["sampling_strategy"],
+                optimized_cls_exp["opt_accuracy"],
+            )
 
     if os.path.isfile(
         osp.join(path_to_optimization_folder, "regression_datasets.csv")
@@ -1339,7 +1359,7 @@ if __name__ == "__main__":
     # If it is set to "all", it will validate and optimzes all of them.
     # If set to a list of integers, it will go thorough all the meta-runs.
     SELECTED_META_RUNS = "all"
-    TRIAL_NAME = Path("trial_3_20_epochs")
+    TRIAL_NAME = Path("trial_4_20_epochs")
     CLASSIFICATION_RESPONSE = "accuracy"
     REGRESSION_RESPONSE = "mse"
     TRAIN_SIZE = 0.7
