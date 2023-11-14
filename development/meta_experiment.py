@@ -1110,34 +1110,34 @@ def plot_interactions(
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["case_study"],
             optimized_cls_exp["experimental_design"],
+            optimized_cls_exp["case_study"],
             optimized_cls_exp["opt_accuracy"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["case_study"],
             optimized_cls_exp["sampling_strategy"],
+            optimized_cls_exp["case_study"],
             optimized_cls_exp["opt_accuracy"],
         )
         interaction_plotter(
             path_to_optimization_folder,
-            optimized_cls_exp["experimental_design"],
             optimized_cls_exp["sampling_strategy"],
+            optimized_cls_exp["experimental_design"],
             optimized_cls_exp["opt_accuracy"],
         )
 
         if "opt_method" in optimized_cls_exp.columns:
             interaction_plotter(
                 path_to_optimization_folder,
-                optimized_cls_exp["experimental_design"],
                 optimized_cls_exp["opt_method"],
+                optimized_cls_exp["experimental_design"],
                 optimized_cls_exp["opt_accuracy"],
             )
             interaction_plotter(
                 path_to_optimization_folder,
-                optimized_cls_exp["case_study"],
                 optimized_cls_exp["opt_method"],
+                optimized_cls_exp["case_study"],
                 optimized_cls_exp["opt_accuracy"],
             )
             interaction_plotter(
@@ -1411,13 +1411,13 @@ if __name__ == "__main__":
             SELECTED_META_RUNS
     )
 
-    # validate_hyperparameters(
-    #     designs_dir, trial_dir,
-    #     datasets_json_path, EPOCHS,
-    #     N_FOLDS, EAGER_MODE,
-    #     COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
-    #     SELECTED_META_RUNS
-    # )
+    validate_hyperparameters(
+        designs_dir, trial_dir,
+        datasets_json_path, EPOCHS,
+        N_FOLDS, EAGER_MODE,
+        COMPILE_OPTIMIZER, DO_EARLY_STOPPING,
+        SELECTED_META_RUNS
+    )
 
     optimize_hyperparameters(
         designs_dir, SELECTED_META_RUNS,
