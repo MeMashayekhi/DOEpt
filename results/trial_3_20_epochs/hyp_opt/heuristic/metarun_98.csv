@@ -1,2 +1,0 @@
-,activation_first,activation,optimizer,hidden_layers,batch_size,learning_rate,dropout_rate,neurons,opt_mae,opt_mse
-0,relu,relu,Adam,6.5,269.1215550647128,0.3375618878028114,0.28125,190.0367556236916,24.488805770874023,704.7245483398438

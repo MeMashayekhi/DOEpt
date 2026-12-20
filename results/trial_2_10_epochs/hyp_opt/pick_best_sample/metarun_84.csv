@@ -1,2 +1,0 @@
-best_sample_exp_order,run,optimizer,activation_first,activation,dropout_rate,learning_rate,hidden_layers,batch_size,neurons,val_maes,val_mses,mae,mse,micro_run_time_s,exp_total_time_sec,cumulative_micro_run_time_s,opt_mae,opt_mse
-13,7,SGD,relu,tanh,0.5,0.5999999999999996,10,144,50,"[4.605897903442383, 4.5844502449035645, 4.646112442016602]","[21.806970596313477, 21.683645248413086, 22.243967056274414]",4.61215353012085,21.911527633666992,2.6492340564727783,61.91294264793396,47.49886870384216,4.637499809265137,22.15833282470703

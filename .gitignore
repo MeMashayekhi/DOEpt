@@ -1,0 +1,29 @@
+# Private manuscript - never commit
+/manuscript/
+
+# Python environments and caches
+.venv/
+smac3_output/
+output/
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.egg-info/
+
+
+# Private Claude Code instructions
+CLAUDE.md
+
+# OneDrive sync duplicates (e.g. "search 2.py", "uv 2.lock", ".gitignore 2")
+* 2
+* 2.*
+
+# macOS Finder metadata
+.DS_Store
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Data and results stay local
+*.csv

@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "DOEpt: design-of-experiments hyperparameter optimization"
+type: software
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/MeMashayekhi/DOEpt"
+authors:
+  - family-names: Mashayekhi
+    given-names: Mehdi
+# Add the software DOI and, after the arXiv paper is posted, a preferred-citation block.

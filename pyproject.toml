@@ -1,0 +1,60 @@
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "doept"
+version = "0.1.0"
+description = "Design-of-experiments hyperparameter optimization for neural networks, with a meta-experiment comparing experimental designs."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mehdi Mashayekhi" }]
+keywords = ["hyperparameter-optimization", "design-of-experiments", "machine-learning", "neural-networks"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "definitive-screening-design",
+    "numpy>=1.26",
+    "pandas>=2.2,<3",
+    "pyDOE3",
+]
+
+[project.urls]
+Homepage = "https://github.com/MeMashayekhi/DOEpt"
+Repository = "https://github.com/MeMashayekhi/DOEpt"
+Issues = "https://github.com/MeMashayekhi/DOEpt/issues"
+
+[project.optional-dependencies]
+train = [
+    "matplotlib>=3.8",
+    "scikit-learn>=1.4",
+    "scipy>=1.11",
+    "statsmodels>=0.14",
+    "tensorflow>=2.16",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv.build-backend]
+module-name = "doept"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]

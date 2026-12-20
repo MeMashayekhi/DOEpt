@@ -1,2 +1,0 @@
-,activation_first,activation,optimizer,hidden_layers,batch_size,learning_rate,dropout_rate,neurons,opt_mae,opt_mse
-125,tanh,tanh,Adam,2,32,0.6,0.0,50,0.9844967722892761,0.9706100821495056
