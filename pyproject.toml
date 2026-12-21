@@ -4,46 +4,53 @@ build-backend = "uv_build"
 
 [project]
 name = "doept"
-version = "0.1.0"
-description = "Design-of-experiments hyperparameter optimization for neural networks, with a meta-experiment comparing experimental designs."
+version = "0.2.0"
+description = "Black-box optimization that starts from an experimental design: definitive screening, Plackett-Burman and fractional factorial designs, followed by Bayesian optimization or sequential zooming."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Mehdi Mashayekhi" }]
-keywords = ["hyperparameter-optimization", "design-of-experiments", "machine-learning", "neural-networks"]
+keywords = [
+    "black-box-optimization",
+    "hyperparameter-optimization",
+    "design-of-experiments",
+    "definitive-screening-design",
+    "bayesian-optimization",
+]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
 ]
 dependencies = [
-    "definitive-screening-design",
     "numpy>=1.26",
-    "pandas>=2.2,<3",
-    "pyDOE3",
+    "scipy>=1.11",
+    "scikit-learn>=1.4",
 ]
+
+[project.optional-dependencies]
+pandas = ["pandas>=2.2"]
 
 [project.urls]
 Homepage = "https://github.com/MeMashayekhi/DOEpt"
 Repository = "https://github.com/MeMashayekhi/DOEpt"
 Issues = "https://github.com/MeMashayekhi/DOEpt/issues"
-
-[project.optional-dependencies]
-train = [
-    "matplotlib>=3.8",
-    "scikit-learn>=1.4",
-    "scipy>=1.11",
-    "statsmodels>=0.14",
-    "tensorflow>=2.16",
-]
+Changelog = "https://github.com/MeMashayekhi/DOEpt/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "pandas>=2.2"]
+# Benchmarks of the paper (benchmarks/*.py)
+bench = ["pandas>=2.2", "matplotlib>=3.8", "optuna>=4"]
+# The ARCH neural-network meta-experiment (benchmarks/arch)
+arch = ["pandas>=2.2,<3", "matplotlib>=3.8", "statsmodels>=0.14", "tensorflow>=2.16"]
 
 [tool.uv.build-backend]
 module-name = "doept"
@@ -53,7 +60,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["legacy"]
+extend-exclude = ["legacy", "benchmarks/arch/experiment.py", "benchmarks/arch/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

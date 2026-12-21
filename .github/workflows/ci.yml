@@ -9,6 +9,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra train --python ${{ matrix.python }}
-      - run: uv run ruff check src tests
+      - run: uv sync --group bench --python ${{ matrix.python }}
+      - run: uv run ruff check src tests benchmarks
       - run: uv run pytest
+      - name: Benchmark smoke test
+        run: |
+          cd benchmarks
+          uv run python run_oneshot.py --quick --out ../output/oneshot --workers 2
+          uv run python run_sequential.py --quick --out ../output/sequential --workers 2 --methods random tpe dsd-s+bo dsd-s+zoom
+          uv run python run_hpo.py --quick --out ../output/hpo --workers 2 --methods random dsd-s+bo
+          uv run python analyze.py --out ../output --suffix _quick
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - name: Install the wheel alone and run an example
+        run: |
+          uv run --isolated --no-project --with dist/*.whl python -c "
+          import doept
+          r = doept.minimize(lambda c: (c['x'] - 1) ** 2, {'x': (-5.0, 5.0)}, budget=12, seed=0)
+          assert r.n_evals == 12, r
+          print(doept.__version__, r.x, r.fun)"
+
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --group arch
+      - run: uv run pytest tests/test_arch_experiment.py

@@ -1,4 +1,11 @@
-"""Runs the meta-experiment: validates each design and optimizes the hyperparameters."""
+"""Runs the ARCH meta-experiment: validates each design and optimizes the hyperparameters.
+
+Moved here from the ``doept`` package in version 0.2.0. Fixes over the code used for the
+2024 paper: the learning rate is passed as ``learning_rate`` (Keras 2.11+ ignored ``lr``),
+the scaler is fitted on the training split only, every cross-validation fold trains a new
+model, regression models have a linear output, and the regression-based optimizer
+maximizes accuracy within the levels of the design.
+"""
 import json
 import logging
 import os
@@ -229,7 +236,8 @@ def prep_dataset(
 
     # Get the features and target variable
     dataset_df, pred_col, target_col = load_dataset(data_specs)
-    standardized_feat = standardize_features(dataset_df, pred_col)
+    dataset_df = dataset_df.reset_index(drop=True)
+    standardized_feat = dataset_df[pred_col]
 
     # Split the dataset
     if data_specs["training_idx"] is None:
@@ -242,8 +250,9 @@ def prep_dataset(
     else:
         train_idx, test_idx = data_specs["training_idx"], data_specs["test_idx"]
     # Split the data
-    xtrain, xtest = standardized_feat.iloc[train_idx].values, \
-        standardized_feat.iloc[test_idx].values
+    scaler = StandardScaler().fit(standardized_feat.iloc[train_idx].values)
+    xtrain = scaler.transform(standardized_feat.iloc[train_idx].values)
+    xtest = scaler.transform(standardized_feat.iloc[test_idx].values)
     ytrain, ytest = dataset_df[target_col].iloc[train_idx].values, \
         dataset_df[target_col].iloc[test_idx].values
 
@@ -306,7 +315,7 @@ def compile_model(
     seq_model.add(
         Dense(
             problem_specs["output_dimension"],
-            activation='softmax'
+            activation="linear" if problem_specs["is_regression"] else "softmax"
         )
     )
     seq_model.compile(
@@ -348,7 +357,7 @@ def get_cv_splits(
 def eval_regressor(
         num_of_folds: int,
         pred: np.array, targ: np.array,
-        sequential_model: Sequential, num_epochs: int,
+        build_model, num_epochs: int,
         batch_size: int,
         refereshing_val: bool, early_stop_cb: bool,
         rand_state_val: int = None,
@@ -376,7 +385,8 @@ def eval_regressor(
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
-        # fit model
+        # a new model for every fold, so no fold is trained on another fold's test rows
+        sequential_model = build_model()
         _ = sequential_model.fit(
             cv_train_x, cv_train_y,
             epochs=num_epochs,
@@ -396,7 +406,7 @@ def eval_regressor(
 def eval_classifier(
         num_of_folds: int,
         pred: np.array, targ: np.array,
-        sequential_model: Sequential, num_epochs: int,
+        build_model, num_epochs: int,
         batch_size: int,
         refereshing_val: bool, early_stop: bool,
         rand_state_val: int = None,
@@ -424,7 +434,8 @@ def eval_classifier(
         # select rows for train and test
         cv_train_x, cv_train_y, cv_test_x, cv_test_y = pred[train_ix], \
             targ[train_ix], pred[test_ix], targ[test_ix]
-        # fit model
+        # a new model for every fold, so no fold is trained on another fold's test rows
+        sequential_model = build_model()
         _ = sequential_model.fit(
             cv_train_x, cv_train_y,
             epochs=num_epochs,
@@ -453,10 +464,8 @@ def eval_model(
         random_state_val: int = None
 ):
     """Evaluates the model"""
-    d_l_model = compile_model(
-        hyp_levels, data_prob_info,
-        do_eagerly, opt_compiler
-    )
+    def d_l_model():
+        return compile_model(hyp_levels, data_prob_info, do_eagerly, opt_compiler)
     if data_prob_info["is_regression"]:
         validation_los, validation_met_1, \
             validation_met_2, validation_met_3 = eval_regressor(
@@ -1201,9 +1210,10 @@ def linear_regression_balck_box_optimizer(
         if "mse" in depenedent_var.columns:
             return regression_model.predict(features)
         elif "accuracy" in depenedent_var.columns:
-            return regression_model.predict(features)
+            return -regression_model.predict(features)  # maximize accuracy
 
-    vars_bounds = create_bounds_for_vars(len(transformed_vars[0]))
+    # search within the levels the design used, in transformed units
+    vars_bounds = list(zip(transformed_vars.min(axis=0), transformed_vars.max(axis=0)))
     lr_opt_result = minimize(
         prediction_error_estimator, x0=transformed_vars[0],
         method=min_solver, bounds=vars_bounds,

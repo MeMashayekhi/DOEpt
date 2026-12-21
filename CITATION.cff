@@ -1,11 +1,32 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
-title: "DOEpt: design-of-experiments hyperparameter optimization"
+title: "DOEpt: black-box optimization that starts from an experimental design"
 type: software
-version: 0.1.0
+version: 0.2.0
 license: MIT
 repository-code: "https://github.com/MeMashayekhi/DOEpt"
+keywords:
+  - black-box optimization
+  - hyperparameter optimization
+  - design of experiments
+  - definitive screening design
 authors:
   - family-names: Mashayekhi
     given-names: Mehdi
-# Add the software DOI and, after the arXiv paper is posted, a preferred-citation block.
+    orcid: "https://orcid.org/0000-0002-0222-9605"
+references:
+  - type: article
+    title: "Automated, rapid, and convergent hyperparameter optimizer (ARCH) for neural network classifiers"
+    authors:
+      - family-names: Mashayekhi
+        given-names: Mehdi
+      - family-names: Allen
+        given-names: Theodore T.
+    journal: "Quality Engineering"
+    volume: 37
+    issue: 2
+    start: 231
+    end: 246
+    year: 2025
+    doi: "10.1080/08982112.2024.2374888"
+# After the arXiv paper is posted, add a preferred-citation block and the software DOI.

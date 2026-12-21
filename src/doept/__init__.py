@@ -1,24 +1,38 @@
-"""DOEpt: design-of-experiments hyperparameter optimization for neural networks.
+"""DOEpt: black-box optimization that starts from an experimental design.
 
-Importing ``doept`` gives the design generators. The training and optimization code is in
-``doept.experiment`` and needs the ``train`` extra: ``pip install "doept[train]"``.
+Quick start::
+
+    from doept import minimize
+
+    space = {"lr": (1e-4, 0.5, "log"), "layers": (1, 4), "act": ["relu", "tanh"]}
+    result = minimize(objective, space, budget=40, seed=0)
+    result.x, result.fun
+
+See :func:`minimize`, :class:`Optimizer` (ask and tell), :class:`Space` and the design
+generators in :mod:`doept.designs`.
 """
 
-from .designs import (
-    generate_definitive_screening_design,
-    generate_fractional_factorial_design,
-    generate_full_factorial_design,
-    generate_plackett_burman_design,
-    generate_random_design,
-)
+from . import designs
+from .designs import DESIGNS, coded_design, design_table
+from .optimizer import DEFAULT_SHRINK, STRATEGIES, Optimizer, OptimizeResult, maximize, minimize
+from .space import Categorical, Integer, Real, Space
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
+    "DEFAULT_SHRINK",
+    "DESIGNS",
+    "STRATEGIES",
+    "Categorical",
+    "Integer",
+    "OptimizeResult",
+    "Optimizer",
+    "Real",
+    "Space",
     "__version__",
-    "generate_definitive_screening_design",
-    "generate_fractional_factorial_design",
-    "generate_full_factorial_design",
-    "generate_plackett_burman_design",
-    "generate_random_design",
+    "coded_design",
+    "design_table",
+    "designs",
+    "maximize",
+    "minimize",
 ]

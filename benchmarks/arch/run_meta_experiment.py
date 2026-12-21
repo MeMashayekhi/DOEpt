@@ -1,8 +1,13 @@
-"""Runs the meta-experiment. Run from the repository root."""
+"""Runs the ARCH meta-experiment. Run from the repository root:
+
+    uv run --group arch python benchmarks/arch/run_meta_experiment.py
+
+Results go to output/<trial name>/.
+"""
 import logging
 from pathlib import Path
 
-from doept.experiment import (
+from experiment import (
     get_repo_folders,
     log_trial_parameters,
     optimize_hyperparameters,
@@ -54,7 +59,7 @@ def main():
 
     # Get paths to read datasets and save the results
     results_dir, datasets_json_path, \
-        trial_dir, designs_dir = get_repo_folders(TRIAL_NAME)
+        trial_dir, designs_dir = get_repo_folders(TRIAL_NAME, output_dir=Path("output"), designs_dir=Path("benchmarks/designs"))
 
     # Copy the designs in the trial folder for tracking
     record_trial_exp_designs(trial_dir, designs_dir)

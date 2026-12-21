@@ -1,12 +1,18 @@
+"""Tests of the ARCH meta-experiment in benchmarks/arch (needs the ``arch`` dependency group)."""
 import logging
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 pytest.importorskip("tensorflow")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks" / "arch"))
 
-from doept import experiment, generate_plackett_burman_design  # noqa: E402
-from doept.experiment import get_dataset_json, get_repo_folders, optimize_hyperparameters, validate_hyperparameters  # noqa: E402
+import experiment  # noqa: E402
+from experiment import get_dataset_json, get_repo_folders, optimize_hyperparameters, validate_hyperparameters  # noqa: E402
+
+from doept import design_table  # noqa: E402
 
 SPACE = {
     "hidden_layers": [2, 3], "batch_size": [16, 32],
@@ -46,7 +52,8 @@ def test_validate_and_optimize(tmp_path, monkeypatch, is_regression):
     datasets.write_text(json.dumps({"toy": spec}))
 
     designs = tmp_path / "designs"
-    generate_plackett_burman_design(dict(SPACE), design_dir=designs)
+    designs.mkdir()
+    design_table(SPACE, "pb", seed=0).to_csv(designs / "plackett_burman.csv", index=False)
     pd.DataFrame(
         [{"run": 0, "case_study": "toy", "experimental_design": "plackett_burman", "random_sampling": True}]
     ).to_csv(designs / "meta_experiment.csv", index=False)
