@@ -85,7 +85,7 @@ def tex_escape(s) -> str:
 
 
 def latex_table(frame: pd.DataFrame, path: Path, caption: str, tag: str, fmt="{:.2f}", bold_min_cols=(), note="",
-                groups=None, headers=None, bold_row_min=False):
+                groups=None, headers=None, bold_row_min=False, size="small"):
     """A booktabs table; the minimum of each column in ``bold_min_cols`` is set in bold.
 
     ``groups`` is a list of (label, number of columns) for a header row above the column names
@@ -96,7 +96,7 @@ def latex_table(frame: pd.DataFrame, path: Path, caption: str, tag: str, fmt="{:
     lines = [
         r"\begin{table}[tbp]",
         r"\centering",
-        r"\small",
+        "\\" + size,
         rf"\caption{{{caption}}}",
         rf"\label{{tab:{tag}}}",
         r"\begin{tabular}{l" + "r" * len(cols) + "}",
@@ -374,7 +374,7 @@ def analyze_sequential(path: Path, out: Path, num: Numbers):
     table = table.sort_values("all")
     best = table.index[0]
     p_adj = wilcoxon_vs(df, block, "method", "final", best)
-    table["Holm $p$ vs best"] = ["--" if m == best else fmt_p(p_adj[m]) for m in table.index]
+    table["Holm $p$"] = ["--" if m == best else fmt_p(p_adj[m]) for m in table.index]
     table.to_csv(out / "sequential_ranks.csv")
     t = table.copy()
     t.index = [label(i) for i in t.index]
@@ -388,9 +388,9 @@ def analyze_sequential(path: Path, out: Path, num: Numbers):
             f"(1 is best; {df.method.nunique()} methods; ties share ranks) over "
             f"{df.groupby(block).ngroups} problem instances. The last column tests each method against the "
             f"best-ranked one (Wilcoxon signed-rank, Holm-adjusted). Friedman test: "
-            f"$\\chi^2={fr.statistic:.1f}$, $p={fr.pvalue:.1g}$."
+            f"$\\chi^2={fr.statistic:.1f}$, $p {rel_p(fr.pvalue)}$."
         ),
-        tag="sequential", bold_min_cols=[c for c in t.columns if c != "Holm $p$ vs best"],
+        tag="sequential", bold_min_cols=[c for c in t.columns if c != "Holm $p$"],
     )
     num.add("Best", label(best))
     num.add("BestRank", table.loc[best, "all"])
@@ -459,11 +459,17 @@ def analyze_sequential(path: Path, out: Path, num: Numbers):
                 caption=(f"Synthetic problems: mean rank by problem over dimensions, regimes and instances (all "
                          f"{df.method.nunique()} methods ranked, a subset shown; 1 is best). The best method shown for "
                          "each problem is in bold."),
-                tag="sequential-problem", bold_row_min=True)
+                tag="sequential-problem", bold_row_min=True, size="footnotesize")
     secs = df.groupby("method")["seconds"].mean()
     secs.to_csv(out / "sequential_seconds.csv")
     num.add("SecondsBO", secs.get("dsd-s+bo", np.nan), "{:.1f}")
     num.add("SecondsTPE", secs.get("tpe", np.nan), "{:.2f}")
+    per_eval = (df.seconds / df.budget).groupby(df.method).mean()
+    bo = [m for m in per_eval.index if m.endswith("+bo")]
+    num.add("MsPerEvalBO", 1000 * per_eval[bo].mean(), "{:.0f}")
+    num.add("MsPerEvalBOMax", 1000 * (df[df.method.isin(bo)].seconds / df[df.method.isin(bo)].budget).groupby(
+        df.dim).mean().max(), "{:.0f}")
+    num.add("MsPerEvalTPE", 1000 * per_eval.get("tpe", np.nan), "{:.1f}")
     return table
 
 
@@ -588,6 +594,9 @@ def analyze_hpo(path: Path, out: Path, num: Numbers):
     save(fig, out, "fig_hpo_anytime")
     secs = df.groupby("method")["seconds"].mean()
     secs.to_csv(out / "hpo_seconds.csv")
+    num.add("HpoSecondsRandom", secs.get("random", np.nan), "{:.0f}")
+    num.add("HpoSecondsMin", secs.min(), "{:.0f}")
+    num.add("HpoSecondsMax", secs.max(), "{:.0f}")
     return t
 
 
