@@ -15,6 +15,7 @@ import argparse
 import math
 import shutil
 import sys
+from functools import partial
 from pathlib import Path
 
 import matplotlib
@@ -26,6 +27,7 @@ import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from analyze_vllm import analyze_screening, analyze_vllm, analyze_vllm_emulated  # noqa: E402
 from runner import load_rows  # noqa: E402
 
 from doept import DEFAULT_SHRINK  # noqa: E402
@@ -85,12 +87,13 @@ def tex_escape(s) -> str:
 
 
 def latex_table(frame: pd.DataFrame, path: Path, caption: str, tag: str, fmt="{:.2f}", bold_min_cols=(), note="",
-                groups=None, headers=None, bold_row_min=False, size="small"):
+                groups=None, headers=None, bold_row_min=False, bold_max=False, size="small"):
     """A booktabs table; the minimum of each column in ``bold_min_cols`` is set in bold.
 
     ``groups`` is a list of (label, number of columns) for a header row above the column names
     (an empty label leaves the columns ungrouped); ``headers`` replaces the column names shown.
-    With ``bold_row_min`` the minimum of each row is set in bold instead.
+    With ``bold_row_min`` the minimum of each row is set in bold instead, with ``bold_max`` the
+    maximum of each column.
     """
     cols = list(frame.columns)
     lines = [
@@ -116,7 +119,7 @@ def latex_table(frame: pd.DataFrame, path: Path, caption: str, tag: str, fmt="{:
         " & ".join([tex_escape(frame.index.name or "")] + list(names)) + r" \\",
         r"\midrule",
     ]
-    mins = {c: frame[c].min() for c in bold_min_cols if c in frame}
+    mins = {c: frame[c].max() for c in cols} if bold_max else {c: frame[c].min() for c in bold_min_cols if c in frame}
     for idx, row in frame.iterrows():
         cells = [tex_escape(idx)]
         if bold_row_min:
@@ -609,7 +612,13 @@ def main():
     p.add_argument("--suffix", default="")
     p.add_argument("--manuscript", type=Path, default=None, help="also copy tables and figures to DIR/generated")
     a = p.parse_args()
-    studies = {"oneshot": (analyze_oneshot, "One"), "sequential": (analyze_sequential, "Seq"), "hpo": (analyze_hpo, "")}
+    studies = {
+        "oneshot": (analyze_oneshot, "One"), "sequential": (analyze_sequential, "Seq"), "hpo": (analyze_hpo, ""),
+        "screening": (partial(analyze_screening, latex_table=latex_table), "Scr"),
+        "vllm": (partial(analyze_vllm, latex_table=latex_table, save=save, rel_p=rel_p), "Vllm"),
+        "vllm_emulated": (
+            partial(analyze_vllm_emulated, latex_table=latex_table, save=save, rel_p=rel_p, holm=holm), "Vllm"),
+    }
     all_numbers = []
     for study, (fn, prefix) in studies.items():
         res = a.out / f"{study}{a.suffix}" / "results.jsonl"
