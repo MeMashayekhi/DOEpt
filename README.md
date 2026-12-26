@@ -4,8 +4,8 @@ Black-box optimization that starts from an experimental design.
 
 DOEpt evaluates a classical design first: a definitive screening design (DSD) by default,
 or a Plackett-Burman, resolution V fractional factorial, full factorial, Latin hypercube,
-Sobol' or random design. It then continues with Bayesian optimization (expected
-improvement averaged over Gaussian processes), with a sequence of shrinking designs ("zoom"), or stops and
+Sobol' or random design. It then continues with Bayesian optimization (a Gaussian process
+with log expected improvement), with a sequence of shrinking designs ("zoom"), or stops and
 returns the best run.
 
 It works on mixed spaces (continuous, integer, log-scale and categorical parameters),

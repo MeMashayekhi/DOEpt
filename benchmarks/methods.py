@@ -20,7 +20,7 @@ METHODS = {
     "tpe": (None, None),
     "dsd+bo": ("dsd", "bo"),
     "lhs+bo": ("lhs", "bo"),
-    "lhs+bo1": ("lhs", "bo", 0),  # the best fit only
+    "lhs+bo16": ("lhs", "bo", 16),  # averaged over 16 Gaussian processes
     "sobol+bo": ("sobol", "bo"),
     "random+bo": ("random", "bo"),
     "dsd+zoom": ("dsd", "zoom"),

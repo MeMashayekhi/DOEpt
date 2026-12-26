@@ -25,7 +25,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
-from ._surrogate import N_MODELS, propose
+from ._surrogate import propose
 from .designs import _STRUCTURED, _canonical, coded_design, design_size
 from .space import Space, as_space
 
@@ -85,8 +85,9 @@ class Optimizer:
         strategy: ``"bo"`` (default), ``"zoom"`` or ``"none"``.
         n_init: runs of a space-filling initial design (default: the size of a DSD).
         zoom: factor by which the box shrinks at each stage of the ``"zoom"`` strategy.
-        n_models: Gaussian processes the ``"bo"`` strategy averages over, drawn from the
-            posterior of the kernel parameters; 0 uses only the best fit, which is faster.
+        n_models: by default (0), the ``"bo"`` strategy uses the best-fitting Gaussian process;
+            a positive number averages over that many, drawn from the posterior of the kernel
+            parameters. Averaging is slower and was not better in our benchmarks.
         maximize: maximize instead of minimize.
         seed: seed or ``numpy.random.Generator``; the design is randomized with it.
     """
@@ -100,7 +101,7 @@ class Optimizer:
         strategy: str = "bo",
         n_init: Optional[int] = None,
         zoom: float = 0.5,
-        n_models: int = N_MODELS,
+        n_models: int = 0,
         maximize: bool = False,
         seed=None,
     ):

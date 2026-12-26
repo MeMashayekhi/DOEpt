@@ -12,7 +12,7 @@ import time  # noqa: E402
 import numpy as np  # noqa: E402
 
 from doept import Space  # noqa: E402
-from doept._surrogate import N_MODELS, propose  # noqa: E402
+from doept._surrogate import propose  # noqa: E402
 
 REPEATS = 5
 
@@ -31,10 +31,10 @@ def seconds(d: int, n: int, n_models: int) -> float:
 
 
 def main():
-    print(f"parameters  runs  one fit (s)  {N_MODELS} averaged (s)")
+    print("parameters  runs  one fit (s)  16 averaged (s)")
     for d in (4, 8, 12):
         for n in (10, 30, 100, 200):
-            print(f"{d:10d}  {n:4d}  {seconds(d, n, 0):11.3f}  {seconds(d, n, N_MODELS):15.3f}")
+            print(f"{d:10d}  {n:4d}  {seconds(d, n, 0):11.3f}  {seconds(d, n, 16):15.3f}")
 
 
 if __name__ == "__main__":

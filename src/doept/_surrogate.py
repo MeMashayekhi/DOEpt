@@ -1,9 +1,9 @@
 """Gaussian-process surrogate and acquisition function for the ``"bo"`` strategy.
 
-The kernel is Matern-5/2 with one length scale per input. Its parameters are not fixed at
-their best fit: expected improvement is averaged over draws from their posterior (Snoek,
-Larochelle and Adams, 2012), and its logarithm is maximized with gradients (LogEI; Ament et
-al., 2023).
+The kernel is Matern-5/2 with one length scale per input, at its most probable parameters.
+The logarithm of expected improvement is maximized with gradients (LogEI; Ament et al., 2023).
+Optionally, expected improvement is averaged over draws from the posterior of the kernel
+parameters (Snoek, Larochelle and Adams, 2012).
 
 A parameter vector ``theta`` holds the log length scales, the log signal variance and the log
 noise variance. Arrays of several vectors have shape ``(models, inputs + 2)``.
@@ -17,8 +17,6 @@ from scipy.optimize import minimize
 from scipy.special import erfcx, log_ndtr, logsumexp
 from scipy.stats import norm, yeojohnson
 
-#: GPs averaged by default
-N_MODELS = 16
 _STEPS = 60  # Metropolis steps of each chain
 _LOG_NOISE_MIN = np.log(1e-6)  # keeps the covariance matrices well conditioned
 
@@ -161,7 +159,7 @@ class LogEI:
         return total - np.log(len(sd)), np.exp(log_ei - total) @ each
 
 
-def propose(X: np.ndarray, y: np.ndarray, space, seen: set, rng: np.random.Generator, n_models: int = N_MODELS):
+def propose(X: np.ndarray, y: np.ndarray, space, seen: set, rng: np.random.Generator, n_models: int = 0):
     """Next point (unit cube) to evaluate.
 
     ``X`` and ``y`` are the evaluated points and their values, smaller is better; points in

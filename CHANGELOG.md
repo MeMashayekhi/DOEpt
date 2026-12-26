@@ -4,10 +4,9 @@
 
 ### Changed
 
-- The `"bo"` strategy: expected improvement is averaged over Gaussian processes drawn from
-  the posterior of the kernel parameters (`n_models`, default 16; 0 uses the best fit only),
-  its logarithm is maximized with gradients (LogEI), and values are modelled after a power
-  transform instead of as ranks.
+- The `"bo"` strategy maximizes the logarithm of expected improvement with gradients (LogEI)
+  and models values after a power transform instead of as ranks. `n_models` optionally
+  averages over Gaussian processes drawn from the posterior of the kernel parameters.
 - scikit-learn is no longer a dependency.
 
 ### Removed
