@@ -4,7 +4,7 @@ Three sets of configurations are measured in one random order, one server at a t
 
 * ``reference``: scrambled Sobol' points over the whole space, used to fit an emulator and to
   decide which settings matter;
-* ``dsd``: independent randomizations of the unshrunk definitive screening design, analysed
+* ``dsd``: independent randomizations of the definitive screening design, analysed
   only on their own measurements;
 * ``centre``: the centre configuration, repeated through the study to measure noise and drift.
 

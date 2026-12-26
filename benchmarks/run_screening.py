@@ -1,7 +1,6 @@
 """Study 4, simulation: which few of 8 parameters matter, from 17 runs?
 
-Compares designs (DSD at full range and shrunk, Latin hypercube at full range and shrunk,
-random) and ways of ranking the parameters (main effects, Optuna's fANOVA and PED-ANOVA) on
+Compares designs (DSD, Latin hypercube, random) and ways of ranking the parameters (main effects, Optuna's fANOVA and PED-ANOVA) on
 problems where 3 of the 8 parameters matter.
 
     uv run --group bench python benchmarks/run_screening.py            # full study
@@ -21,10 +20,9 @@ import numpy as np  # noqa: E402
 from runner import default_workers, run_tasks, write_config  # noqa: E402
 from screening import RANKERS, screening_problem, top_k  # noqa: E402
 
-from doept.designs import coded_design, design_size, shrink_coded  # noqa: E402
+from doept.designs import coded_design, design_size  # noqa: E402
 
-DESIGNS = {"dsd": ("dsd", 1.0), "dsd-s": ("dsd", 0.6), "lhs": ("lhs", 1.0), "lhs-s": ("lhs", 0.6),
-           "random": ("random", 1.0)}
+DESIGNS = ("dsd", "lhs", "random")
 DIM, ACTIVE = 8, 3
 
 
@@ -32,16 +30,16 @@ def worker(task):
     rows = []
     n, cat = design_size("dsd", DIM), np.zeros(DIM, bool)
     for i in range(*task["instances"]):
-        for name, (design, shrink) in DESIGNS.items():
+        for design in DESIGNS:
             # the same problem and noise stream for every design
             rng = np.random.default_rng([5, i, int(1000 * task["noise"]), len(task["kind"])])
             f, active = screening_problem(task["kind"], DIM, ACTIVE, rng, task["noise"])
             X = coded_design(design, DIM, n_runs=n, seed=np.random.default_rng([6, i]))
-            U = (shrink_coded(X, shrink) + 1.0) / 2.0
+            U = (X + 1.0) / 2.0
             y = f(U)
             for rank, fn in RANKERS.items():
                 hit = len(top_k(fn(U, y, cat), ACTIVE, np.random.default_rng([7, i])) & active)
-                rows.append(dict(kind=task["kind"], noise=task["noise"], instance=i, design=name, ranking=rank,
+                rows.append(dict(kind=task["kind"], noise=task["noise"], instance=i, design=design, ranking=rank,
                                  n=n, found=hit / ACTIVE))
     return rows
 

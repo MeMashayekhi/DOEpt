@@ -26,16 +26,13 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from ._surrogate import propose
-from .designs import _STRUCTURED, _canonical, coded_design, design_size, shrink_coded
+from .designs import _STRUCTURED, _canonical, coded_design, design_size
 from .space import Space, as_space
 
-__all__ = ["DEFAULT_SHRINK", "STRATEGIES", "OptimizeResult", "Optimizer", "maximize", "minimize"]
+__all__ = ["STRATEGIES", "OptimizeResult", "Optimizer", "maximize", "minimize"]
 
 #: Strategies after the initial design.
 STRATEGIES = ("none", "bo", "zoom")
-
-#: Default shrinkage of structured designs toward the centre of the space (see the paper).
-DEFAULT_SHRINK = 0.6
 
 
 @dataclass
@@ -86,9 +83,6 @@ class Optimizer:
             (Plackett-Burman), ``"ff5"`` (fractional factorial, resolution V), ``"full"``
             (two-level full factorial), ``"lhs"``, ``"sobol"`` or ``"random"``.
         strategy: ``"bo"`` (default), ``"zoom"`` or ``"none"``.
-        shrink: factor in ``(0, 1]`` that pulls the numeric levels of the design toward the
-            centre of the space. Defaults to :data:`DEFAULT_SHRINK` for structured designs and
-            to 1 for space-filling ones.
         n_init: runs of a space-filling initial design (default: the size of a DSD).
         zoom: factor by which the box shrinks at each stage of the ``"zoom"`` strategy.
         maximize: maximize instead of minimize.
@@ -102,7 +96,6 @@ class Optimizer:
         *,
         design: str = "dsd",
         strategy: str = "bo",
-        shrink: Optional[float] = None,
         n_init: Optional[int] = None,
         zoom: float = 0.5,
         maximize: bool = False,
@@ -113,12 +106,8 @@ class Optimizer:
         if strategy not in STRATEGIES:
             raise ValueError(f"unknown strategy {strategy!r}; choose one of {STRATEGIES}")
         self.strategy = strategy
-        structured = self.design in _STRUCTURED
-        if structured and n_init is not None:
+        if self.design in _STRUCTURED and n_init is not None:
             raise ValueError(f"n_init does not apply to the structured design {self.design!r}")
-        self.shrink = float((DEFAULT_SHRINK if structured else 1.0) if shrink is None else shrink)
-        if not 0.0 < self.shrink <= 1.0:
-            raise ValueError("shrink must be in (0, 1]")
         if not 0.0 < zoom < 1.0:
             raise ValueError("zoom must be in (0, 1)")
         self.zoom = float(zoom)
@@ -141,7 +130,7 @@ class Optimizer:
         self._queue = [u for u in init]
         self._seen = {_key(u) for u in init}
         self._pending: dict = {}
-        self._radius = self.shrink
+        self._radius = 1.0
         self._U: list = []
         self._y: list = []  # internal values: smaller is better, nan for failures
         self._configs: list = []
@@ -153,7 +142,7 @@ class Optimizer:
         X = coded_design(
             self.design, self.space.dim, n_runs=n_init, categorical=self._cat, seed=self._rng, randomize=True
         )
-        U = self.space.snap(self.space.coded_to_unit(shrink_coded(X, self.shrink, self._cat)))
+        U = self.space.snap(self.space.coded_to_unit(X))
         _, first = np.unique(np.round(U, 9), axis=0, return_index=True)
         return U[np.sort(first)]
 
@@ -308,7 +297,6 @@ def minimize(
     *,
     design: str = "dsd",
     strategy: str = "bo",
-    shrink: Optional[float] = None,
     n_init: Optional[int] = None,
     zoom: float = 0.5,
     seed=None,
@@ -335,7 +323,6 @@ def minimize(
         budget,
         design=design,
         strategy=strategy,
-        shrink=shrink,
         n_init=n_init,
         zoom=zoom,
         maximize=maximize,

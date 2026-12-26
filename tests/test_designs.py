@@ -105,11 +105,9 @@ def test_design_levels_cover_the_range(bounds, expected):
     assert sorted(table["x"].unique()) == expected
 
 
-def test_design_table_log_scale_and_shrink():
+def test_design_table_log_scale():
     table = design_table({"lr": (1e-4, 1.0, "log"), "y": (0.0, 1.0), "z": (0.0, 1.0)}, "dsd")
     np.testing.assert_allclose(sorted(table["lr"].unique()), [1e-4, 1e-2, 1.0])
-    small = design_table({"x": (0.0, 1.0), "y": (0.0, 1.0), "z": (0.0, 1.0)}, "dsd", shrink=0.5)
-    np.testing.assert_allclose(sorted(small["x"].unique()), [0.25, 0.5, 0.75])
 
 
 def test_design_table_reaches_every_categorical_choice():

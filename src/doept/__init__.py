@@ -14,13 +14,12 @@ generators in :mod:`doept.designs`.
 
 from . import designs
 from .designs import DESIGNS, coded_design, design_table
-from .optimizer import DEFAULT_SHRINK, STRATEGIES, Optimizer, OptimizeResult, maximize, minimize
+from .optimizer import STRATEGIES, Optimizer, OptimizeResult, maximize, minimize
 from .space import Categorical, Integer, Real, Space
 
 __version__ = "0.2.0"
 
 __all__ = [
-    "DEFAULT_SHRINK",
     "DESIGNS",
     "STRATEGIES",
     "Categorical",

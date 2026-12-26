@@ -16,8 +16,8 @@ jobs:
         run: |
           cd benchmarks
           uv run python run_oneshot.py --quick --out ../output/oneshot --workers 2
-          uv run python run_sequential.py --quick --out ../output/sequential --workers 2 --methods random tpe dsd-s+bo dsd-s+zoom
-          uv run python run_hpo.py --quick --out ../output/hpo --workers 2 --methods random dsd-s+bo
+          uv run python run_sequential.py --quick --out ../output/sequential --workers 2 --methods random tpe dsd+bo dsd+zoom
+          uv run python run_hpo.py --quick --out ../output/hpo --workers 2 --methods random dsd+bo
           uv run python analyze.py --out ../output --suffix _quick
 
   package:

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- The `shrink` argument, `DEFAULT_SHRINK` and `designs.shrink_coded`. Structured designs now
+  run at the full range of each parameter; they were shrunk to 0.6 by default in 0.2.0, so
+  `minimize` with default settings starts from different points than before.
+
 ## 0.2.0
 
 A rewrite: DOEpt is now a general black-box optimizer. The 0.1 functions

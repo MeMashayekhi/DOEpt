@@ -23,11 +23,10 @@ from scipy import stats  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from runner import load_rows  # noqa: E402
 
-LABELS = {"random": "Random", "tpe": "TPE", "lhs+bo": "LHS+BO", "lhs-s+bo": "LHS(0.6)+BO", "tpe+def": "default, TPE",
-          "lhs+def+bo": "default, LHS+BO", "lhs-d+bo": "default, LHS(0.6 to default)+BO"}
+LABELS = {"tpe": "TPE", "lhs+bo": "LHS+BO", "lhs+prod": "LHS+BO, lr x scale", "sym+bo": "Symmetry-aware"}
 #: chosen before the study was run: (what is tested, method, compared with)
-CONTRASTS = [("shrink to the middle", "lhs-s+bo", "lhs+bo"), ("shrink to the default", "lhs-d+bo", "lhs+def+bo"),
-             ("against TPE", "lhs-s+bo", "tpe"), ("against TPE with the default", "lhs-d+bo", "tpe+def")]
+CONTRASTS = [("against LHS+BO", "sym+bo", "lhs+bo"), ("against TPE", "sym+bo", "tpe"),
+             ("against the simple product", "sym+bo", "lhs+prod"), ("simple product", "lhs+prod", "lhs+bo")]
 
 
 def holm(p):
@@ -91,12 +90,10 @@ def main():
         rows += part
     pd.DataFrame(rows).round(4).to_csv(out / "contrasts.csv", index=False)
 
-    colors = {"random": "#7f7f7f", "tpe": "#3a9d5d", "lhs+bo": "#1b6ca8", "lhs-s+bo": "#c44e52",
-              "tpe+def": "#3a9d5d", "lhs+def+bo": "#1b6ca8", "lhs-d+bo": "#c44e52"}
+    colors = {"tpe": "#3a9d5d", "lhs+bo": "#1b6ca8", "lhs+prod": "#e07b39", "sym+bo": "#c44e52"}
     fig, ax = plt.subplots(figsize=(6.4, 3.4))
     for m in methods:
-        ax.plot(ranks.columns, ranks.loc[m], color=colors[m], lw=1.6, label=LABELS[m],
-                ls="--" if m in ("tpe+def", "lhs+def+bo", "lhs-d+bo") else "-")
+        ax.plot(ranks.columns, ranks.loc[m], color=colors[m], lw=1.6, label=LABELS[m])
     ax.axvline(n0, color="k", ls=":", lw=0.8)
     ax.set(xlabel="training runs", ylabel="mean rank (1 is best)")
     ax.legend(frameon=False, fontsize=7, loc="center left", bbox_to_anchor=(1.0, 0.5))

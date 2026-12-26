@@ -33,10 +33,6 @@ SPACE = Space(
     ]
 )
 
-#: Common choices for LoRA, fixed before any configuration was evaluated.
-DEFAULT = dict(learning_rate=2e-4, rank=16, scale=2.0, dropout=0.05, batch_size=8, weight_decay=0.01,
-               num_layers=28, warmup=0.05)
-
 #: name -> (Hugging Face dataset, revision, label column)
 TASKS = {
     "banking77": ("PolyAI/banking77", "1846984189f2bc0ac51c6fc3a600fa9e1714e0c6", "label"),

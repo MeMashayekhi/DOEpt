@@ -10,24 +10,20 @@ from __future__ import annotations
 import math
 from typing import Callable
 
-from doept import DEFAULT_SHRINK, Optimizer
+from doept import Optimizer
 from doept.designs import design_size
 
-#: name -> (initial design, strategy, shrink); "random", "sobol" and "tpe" are special
+#: name -> (initial design, strategy); "random", "sobol" and "tpe" are special
 METHODS = {
-    "random": ("random", "none", 1.0),
-    "sobol": ("sobol", "none", 1.0),
-    "tpe": (None, None, None),
-    "dsd+bo": ("dsd", "bo", 1.0),
-    "dsd-s+bo": ("dsd", "bo", None),  # default shrink
-    "lhs+bo": ("lhs", "bo", 1.0),
-    "sobol+bo": ("sobol", "bo", 1.0),
-    "random+bo": ("random", "bo", 1.0),
-    "pb-s+bo": ("pb", "bo", None),
-    "dsd+zoom": ("dsd", "zoom", 1.0),
-    "dsd-s+zoom": ("dsd", "zoom", None),
-    "lhs+zoom": ("lhs", "zoom", 1.0),
-    "lhs-s+bo": ("lhs", "bo", DEFAULT_SHRINK),  # LHS shrunk like the DSD, to separate design and shrinkage
+    "random": ("random", "none"),
+    "sobol": ("sobol", "none"),
+    "tpe": (None, None),
+    "dsd+bo": ("dsd", "bo"),
+    "lhs+bo": ("lhs", "bo"),
+    "sobol+bo": ("sobol", "bo"),
+    "random+bo": ("random", "bo"),
+    "dsd+zoom": ("dsd", "zoom"),
+    "lhs+zoom": ("lhs", "zoom"),
 }
 
 
@@ -36,11 +32,11 @@ def n_init(space) -> int:
 
 
 def _run_doept(name, space, evaluate: Callable, budget: int, seed: int):
-    design, strategy, shrink = METHODS[name]
+    design, strategy = METHODS[name]
     kwargs = {}
     if design in ("random", "sobol", "lhs"):
         kwargs["n_init"] = budget if strategy == "none" else n_init(space)
-    opt = Optimizer(space, budget, design=design, strategy=strategy, shrink=shrink, seed=seed, **kwargs)
+    opt = Optimizer(space, budget, design=design, strategy=strategy, seed=seed, **kwargs)
     configs, values = [], []
     while not opt.done:
         c = opt.ask()

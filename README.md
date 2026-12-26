@@ -6,8 +6,7 @@ DOEpt evaluates a classical design first: a definitive screening design (DSD) by
 or a Plackett-Burman, resolution V fractional factorial, full factorial, Latin hypercube,
 Sobol' or random design. It then continues with Bayesian optimization (a Gaussian process
 with expected improvement), with a sequence of shrinking designs ("zoom"), or stops and
-returns the best run. Every design can be pulled toward the centre of the space, which
-the accompanying paper finds matters more than which design is used.
+returns the best run.
 
 It works on mixed spaces (continuous, integer, log-scale and categorical parameters),
 handles failed evaluations, and offers both a one-call `minimize` and an ask-and-tell
@@ -47,15 +46,11 @@ choices. You can also build the space from `Real`, `Integer` and `Categorical` o
 ### Choosing the design and strategy
 
 ```python
-minimize(f, space, budget=40)                                  # DSD shrunk to 0.6, then BO
+minimize(f, space, budget=40)                                  # DSD, then BO
 minimize(f, space, budget=40, design="lhs", strategy="bo")    # Latin hypercube, then BO
 minimize(f, space, budget=40, strategy="zoom")                 # DSD, then shrinking DSDs
 minimize(f, space, design="dsd", strategy="none")              # the design only (ARCH)
-minimize(f, space, budget=40, shrink=1.0)                      # design levels at the bounds
 ```
-
-`shrink` (0 to 1) scales the numeric levels of the design toward the centre of each range;
-`DEFAULT_SHRINK` is 0.6 for structured designs and 1 for space-filling ones.
 
 ### Ask and tell
 

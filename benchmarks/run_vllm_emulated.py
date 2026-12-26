@@ -27,11 +27,11 @@ from screening import RANKERS, top_k  # noqa: E402
 from serving import SPACE  # noqa: E402
 
 from doept import Optimizer, Space  # noqa: E402
-from doept.designs import coded_design, design_size, shrink_coded  # noqa: E402
+from doept.designs import coded_design, design_size  # noqa: E402
 
 CAT = SPACE.categorical_mask
 N0 = design_size("dsd", SPACE.dim, CAT)
-TUNERS = ("random", "tpe", "lhs-s+bo", "dsd-s+bo", "screen+bo", "guess+bo")
+TUNERS = ("random", "tpe", "lhs+bo", "dsd+bo", "screen+bo", "guess+bo")
 
 
 def measurements(path):
@@ -57,9 +57,8 @@ def setup(path, response, kind):
 
 
 def design_points(name, seed):
-    design, shrink = DESIGNS[name]
-    X = coded_design(design, SPACE.dim, n_runs=N0, categorical=CAT, seed=np.random.default_rng(seed))
-    return SPACE.snap(SPACE.coded_to_unit(shrink_coded(X, shrink, CAT)))
+    X = coded_design(name, SPACE.dim, n_runs=N0, categorical=CAT, seed=np.random.default_rng(seed))
+    return SPACE.snap(SPACE.coded_to_unit(X))
 
 
 def screen(task, em, total, sd):
@@ -92,7 +91,7 @@ def tune(task, em, total, sd, best):
                 keep = sorted(top_k(scores, K, rng))
                 fixed = configs[int(np.argmin(values))]  # the other settings stay at the best design run
                 sub = Optimizer(Space([SPACE.params[j] for j in keep]), task["budget"] - len(configs),
-                                design="lhs", n_init=2 * K + 1, shrink=0.6, seed=i)
+                                design="lhs", n_init=2 * K + 1, seed=i)
                 while not sub.done:
                     s = sub.ask()
                     c = fixed | s

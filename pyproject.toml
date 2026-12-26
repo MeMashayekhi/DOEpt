@@ -60,7 +60,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["legacy", "benchmarks/arch/experiment.py", "benchmarks/arch/*.ipynb"]
+extend-exclude = ["benchmarks/arch/experiment.py", "benchmarks/arch/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

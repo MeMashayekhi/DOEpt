@@ -5,7 +5,7 @@ from the repository root after `uv sync --group bench`.
 
 | Script | Study | Results |
 |---|---|---|
-| `run_oneshot.py` | 1. One-shot designs at equal run counts, with shrinkage (synthetic problems) | `output/oneshot/` |
+| `run_oneshot.py` | 1. One-shot designs at equal run counts (synthetic problems) | `output/oneshot/` |
 | `run_sequential.py` | 2. Initial design x continuation strategy vs random, Sobol' and TPE (synthetic) | `output/sequential/` |
 | `run_hpo.py` | 3. Tuning an MLP with 8 hyperparameters on four scikit-learn datasets | `output/hpo/` |
 | `run_screening.py` | 4. Which few of 8 parameters matter, from 17 runs (simulation) | `output/screening/` |
@@ -45,15 +45,17 @@ uv pip install -p .venv-vllm/bin/python --no-deps --prerelease allow \
 .venv-vllm/bin/hf download Qwen/Qwen3-0.6B
 ```
 
-## Paper 2: first runs of LoRA fine-tuning
+## Paper 2: tuning LoRA with combined settings
 
-`run_lora.py` tunes eight LoRA settings of Qwen3-0.6B with 30 training runs and compares where the
-first 10 are placed. It uses the vLLM environment above; `finetune.py` is one training run.
+`run_lora.py` tunes eight LoRA settings of Qwen3-0.6B with 30 training runs on two text
+classification tasks. It compares TPE and LHS+BO with BO that is told which settings multiply
+each other (see its docstring). It uses the vLLM environment above; `finetune.py` is one
+training run.
 
 ```bash
-bash benchmarks/run_paper2.sh start --pilot   # one task, 3 repeats
-bash benchmarks/run_paper2.sh start           # three tasks, 5 repeats; reuses the pilot's runs
-bash benchmarks/run_paper2.sh status          # also: log, stop
+bash benchmarks/run_paper2.sh start --instances 3   # two tasks, 3 repeats
+bash benchmarks/run_paper2.sh start                 # 5 repeats; reuses finished runs
+bash benchmarks/run_paper2.sh status                # also: log, stop
 ```
 
 Results are in `output/lora/analysis/`.

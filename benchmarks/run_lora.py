@@ -1,22 +1,24 @@
-"""Paper 2: where should the first fine-tuning runs of a language model go?
+"""Paper 2: does knowing how LoRA settings combine help to tune them?
 
-Tunes eight LoRA settings of a small language model with 30 training runs, 10 of them in the
-initial design. The methods differ in where those first runs are and in whether they know the
-usual default settings:
+The learning rate, the adapter scale and the rank all multiply the size of the weight update,
+so a change in one can be made up by another. A Gaussian process on the raw settings has to
+find this out from a few dozen training runs. Here it is told: the learning rate coordinate is
+replaced by a combined one, and the first runs are spread evenly along it.
 
-=============  ==========================================================  ==============
-method         first 10 runs                                               knows defaults
-=============  ==========================================================  ==============
-random         uniform (and all later runs)                                no
-tpe            Optuna's default start                                      no
-lhs+bo         Latin hypercube over the full ranges                        no
-lhs-s+bo       Latin hypercube shrunk to 0.6 toward the middle             no
-tpe+def        the default, then as tpe                                    yes
-lhs+def+bo     the default, then a Latin hypercube over the full ranges    yes
-lhs-d+bo       the default, then a Latin hypercube shrunk toward it        yes
-=============  ==========================================================  ==============
+=============  =========================================  ======================================
+method         first 10 runs                              surrogate's learning rate coordinate
+=============  =========================================  ======================================
+tpe            Optuna's default start                     (no Gaussian process)
+lhs+bo         Latin hypercube                            learning rate
+lhs+prod       the same Latin hypercube                   learning rate x scale (simple control)
+sym+bo         Latin hypercube, even along the            learning rate x scale x rank
+               combined coordinate
+=============  =========================================  ======================================
 
-    PYTHONPATH=src .venv-vllm/bin/python benchmarks/run_lora.py [--pilot | --quick]
+The combinations were chosen on banking77 (24 random configurations), which is therefore not
+among the default tasks.
+
+    PYTHONPATH=src .venv-vllm/bin/python benchmarks/run_lora.py [--quick]
 
 Results: output/lora/results.jsonl (one row per method, task and instance), and
 evaluations.jsonl with every training run, which is reused if the study is restarted or if
@@ -34,14 +36,39 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from finetune import DEFAULT, N_TEST, N_TRAIN, N_VAL, SPACE, TASKS, evaluate, load_task  # noqa: E402
+from finetune import N_TEST, N_TRAIN, N_VAL, SPACE, TASKS, evaluate, load_task  # noqa: E402
 from runner import clean, run_tasks, write_config  # noqa: E402
 
-from doept import Optimizer  # noqa: E402
+from doept import Optimizer, Space  # noqa: E402
 from doept.designs import coded_design  # noqa: E402
 
-METHODS = ("random", "tpe", "lhs+bo", "lhs-s+bo", "tpe+def", "lhs+def+bo", "lhs-d+bo")
-SHRINK = 0.6
+METHODS = ("tpe", "lhs+bo", "lhs+prod", "sym+bo")
+#: settings whose logarithm is added to that of the learning rate, for the surrogate
+COMBINED = {"lhs+bo": (), "lhs+prod": ("scale",), "sym+bo": ("scale", "rank")}
+TEST_TASKS = ("emotion", "ag_news")
+N_CANDIDATES = 1000  # Latin hypercubes that sym+bo chooses from
+
+
+class CombinedSpace(Space):
+    """``SPACE`` whose model inputs have log(learning rate x ``others``) for the learning rate.
+
+    The coordinate keeps the units of the learning rate's own one: a factor on any of the
+    settings moves it as far as the same factor on the learning rate.
+    """
+
+    def __init__(self, others):
+        super().__init__(SPACE)
+        self.others = others
+
+    def combined(self, u):
+        width = {p.name: np.log(p.high / p.low) for p in self.params if p.log}
+        lr = self.names.index("learning_rate")
+        return u[..., lr] + sum(u[..., self.names.index(n)] * width[n] / width["learning_rate"] for n in self.others)
+
+    def features(self, u):
+        X = super().features(u)  # one column per setting: none is categorical
+        X[:, self.names.index("learning_rate")] = self.combined(np.atleast_2d(u))
+        return X
 
 
 class Cache:
@@ -67,33 +94,35 @@ class Cache:
         return self.rows[key]
 
 
-def initial_design(method: str, n: int, seed: int) -> np.ndarray:
-    """First runs in unit-cube coordinates. The Latin hypercube methods of an instance share
-    their base design, so differences come from where it is put."""
-    default = SPACE.encode(DEFAULT)
-    if method in ("lhs+bo", "lhs-s+bo"):
-        U = (coded_design("lhs", SPACE.dim, n_runs=n, seed=np.random.default_rng([22, seed])) + 1) / 2
-        return SPACE.snap(0.5 + SHRINK * (U - 0.5) if method == "lhs-s+bo" else U)
-    U = (coded_design("lhs", SPACE.dim, n_runs=n - 1, seed=np.random.default_rng([23, seed])) + 1) / 2
-    if method == "lhs-d+bo":
-        U = default + SHRINK * (U - default)
-    return SPACE.snap(np.vstack([default, U]))
+def initial_design(space: CombinedSpace, method: str, n: int, seed: int) -> np.ndarray:
+    """First runs in unit-cube coordinates. ``sym+bo`` takes, out of many Latin hypercubes, the
+    one that comes closest to being one along the combined coordinate too: its runs are placed
+    nearest to the middles of ``n`` equally likely intervals."""
+    rng = np.random.default_rng([22, seed])
+    if method != "sym+bo":
+        return space.snap((coded_design("lhs", space.dim, n_runs=n, seed=rng) + 1) / 2)
+    reference = np.sort(space.combined(np.random.default_rng(0).random((100_000, space.dim))))
+    designs = [space.snap((coded_design("lhs", space.dim, n_runs=n, seed=rng) + 1) / 2) for _ in range(N_CANDIDATES)]
+    middles = (np.arange(n) + 0.5) / n
+
+    def unevenness(U):
+        return np.sum((np.searchsorted(reference, np.sort(space.combined(U))) / len(reference) - middles) ** 2)
+
+    return min(designs, key=unevenness)
 
 
 def run_bo(method, objective, budget, n_init, seed):
     # an Optimizer whose initial design is replaced by ours
-    opt = Optimizer(SPACE, budget, design="random", n_init=n_init, strategy="bo", seed=seed)
-    if method != "random":
-        U = initial_design(method, n_init, seed)
-        opt._queue, opt._seen = list(U), {tuple(np.round(u, 9)) for u in U}
-    else:
-        opt = Optimizer(SPACE, budget, design="random", n_init=budget, strategy="none", seed=seed)
+    space = CombinedSpace(COMBINED[method])
+    opt = Optimizer(space, budget, design="random", n_init=n_init, strategy="bo", seed=seed)
+    U = initial_design(space, method, n_init, seed)
+    opt._queue, opt._seen = list(U), {tuple(np.round(u, 9)) for u in U}
     while not opt.done:
         c = opt.ask()
         opt.tell(c, objective(c))
 
 
-def run_tpe(method, objective, budget, n_init, seed):
+def run_tpe(objective, budget, n_init, seed):
     import optuna
     from optuna.distributions import FloatDistribution, IntDistribution
 
@@ -103,8 +132,6 @@ def run_tpe(method, objective, budget, n_init, seed):
     dists = {p.name: (IntDistribution if isinstance(p, Integer) else FloatDistribution)(p.low, p.high, log=p.log)
              for p in SPACE.params}
     study = optuna.create_study(sampler=optuna.samplers.TPESampler(seed=seed, n_startup_trials=n_init))
-    if method == "tpe+def":
-        study.enqueue_trial(DEFAULT)
     for _ in range(budget):
         trial = study.ask(dists)
         v = objective(dict(trial.params))
@@ -129,8 +156,8 @@ def worker(task) -> list:
               f"error {r['val_error']:.3f}, {r['seconds']:.0f}s", flush=True)
         return float("nan") if v is None else v
 
-    fn = run_tpe if task["method"].startswith("tpe") else run_bo
-    fn(task["method"], objective, task["budget"], task["n_init"], seed=4000 + task["instance"])
+    args = (objective, task["budget"], task["n_init"], 4000 + task["instance"])
+    run_tpe(*args) if task["method"] == "tpe" else run_bo(task["method"], *args)
     keys = ("val_nll", "val_error", "test_nll", "test_error", "seconds")
     return [dict(task=task["task"], instance=task["instance"], method=task["method"], budget=task["budget"],
                  n_init=task["n_init"], chance_error=trace[0]["chance_error"], configs=[r["config"] for r in trace],
@@ -140,17 +167,14 @@ def worker(task) -> list:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=Path("output/lora"))
-    p.add_argument("--tasks", nargs="+", default=list(TASKS), choices=list(TASKS))
+    p.add_argument("--tasks", nargs="+", default=list(TEST_TASKS), choices=list(TASKS))
     p.add_argument("--instances", type=int, default=5)
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--budget", type=int, default=30)
     p.add_argument("--n-init", type=int, default=10)
-    p.add_argument("--pilot", action="store_true", help="first task, 3 instances; the full study reuses its runs")
     p.add_argument("--quick", action="store_true", help="smoke test: 1 instance, 4 tiny runs per method")
     p.add_argument("--download", action="store_true", help="only download the datasets and the model")
     a = p.parse_args()
-    if a.pilot:
-        a.tasks, a.instances = a.tasks[:1], 3
     sizes = (N_TRAIN, N_VAL, N_TEST)
     if a.quick:
         sizes = (64, 50, 50)
@@ -160,7 +184,7 @@ def main():
         load_task(t, 0)
     if a.download:
         return
-    write_config(a.out, vars(a) | {"default": DEFAULT, "shrink": SHRINK, "sizes": sizes})
+    write_config(a.out, vars(a) | {"combined": COMBINED, "sizes": sizes})
     tasks = [dict(task_id=f"{t}|{i}|{m}", task=t, instance=i, method=m, budget=a.budget, n_init=a.n_init,
                   cache=str(a.out / "evaluations.jsonl"), sizes=sizes)
              for i in range(a.instances) for t in a.tasks for m in a.methods]

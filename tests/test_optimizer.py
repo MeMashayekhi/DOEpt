@@ -99,7 +99,7 @@ def test_to_dataframe():
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{"strategy": "grid"}, {"design": "nope"}, {"shrink": 0.0}, {"shrink": 1.5}, {"zoom": 1.0}, {"n_init": 5}],
+    [{"strategy": "grid"}, {"design": "nope"}, {"zoom": 1.0}, {"n_init": 5}],
 )
 def test_invalid_arguments(kwargs):
     with pytest.raises(ValueError):

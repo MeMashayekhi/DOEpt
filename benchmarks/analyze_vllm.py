@@ -17,14 +17,14 @@ from runner import load_rows  # noqa: E402
 from screening import RANKERS, main_effects, top_k  # noqa: E402
 from serving import SPACE  # noqa: E402
 
-DESIGN_LABELS = {"dsd": "DSD", "dsd-s": "DSD(0.6)", "lhs": "LHS", "lhs-s": "LHS(0.6)", "random": "Random"}
+DESIGN_LABELS = {"dsd": "DSD", "lhs": "LHS", "random": "Random"}
 RANK_LABELS = {"main": "main effects", "fanova": "fANOVA", "ped": "PED-ANOVA"}
-DESIGN_KEYS = {"dsd": "Dsd", "dsd-s": "DsdS", "lhs": "Lhs", "lhs-s": "LhsS", "random": "Random"}
+DESIGN_KEYS = {"dsd": "Dsd", "lhs": "Lhs", "random": "Random"}
 RANK_KEYS = {"main": "Main", "fanova": "Fanova", "ped": "Ped"}
 RESPONSE_KEYS = {"e2e_mean": "Lat", "ttft_mean": "Ttft", "tpot_mean": "Tpot"}
-TUNER_LABELS = {"random": "Random", "tpe": "TPE", "lhs-s+bo": "LHS(0.6)+BO", "dsd-s+bo": "DSD(0.6)+BO",
+TUNER_LABELS = {"random": "Random", "tpe": "TPE", "lhs+bo": "LHS+BO", "dsd+bo": "DSD+BO",
                 "screen+bo": "Screen, then BO", "guess+bo": "Random 3, then BO"}
-TUNER_KEYS = {"random": "Random", "tpe": "Tpe", "lhs-s+bo": "LhsSBo", "dsd-s+bo": "DsdSBo", "screen+bo": "Screen",
+TUNER_KEYS = {"random": "Random", "tpe": "Tpe", "lhs+bo": "LhsBo", "dsd+bo": "DsdBo", "screen+bo": "Screen",
               "guess+bo": "Guess"}
 SETTING_LABELS = {
     "max_num_seqs": "max-num-seqs", "max_num_batched_tokens": "max-num-batched-tokens",
@@ -164,7 +164,7 @@ def analyze_vllm_emulated(path: Path, out: Path, num, latex_table, save, rel_p, 
         tab, out / "tab_vllm_tuning.tex",
         caption=(f"Tuning vLLM on emulators with {budget} evaluations: median excess (\\%) of the selected configuration "
                  f"over the best response known, over {u.instance.nunique()} repeats. ``Screen, then BO'' spends "
-                 f"{N0} runs on an unshrunk DSD and tunes the {K} settings with the largest main effects; ``Random 3'' "
+                 f"{N0} runs on a DSD and tunes the {K} settings with the largest main effects; ``Random 3'' "
                  "tunes three settings drawn at random after the same DSD."),
         tag="vllm-tuning", fmt="{:.1f}", bold_min_cols=list(tab.columns),
         groups=[("Gaussian process", 3), ("extra trees", 3)], headers=list(RESPONSES.values()) * 2,
@@ -181,7 +181,7 @@ def analyze_vllm_emulated(path: Path, out: Path, num, latex_table, save, rel_p, 
                 num.add("TuneP" + ek + TUNER_KEYS[m], rel_p(p[m]))
 
     fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.0))
-    colors = {"random": "#7f7f7f", "tpe": "#3a9d5d", "lhs-s+bo": "#8c3d10", "dsd-s+bo": "#1b6ca8", "screen+bo": "#c44e52",
+    colors = {"random": "#7f7f7f", "tpe": "#3a9d5d", "lhs+bo": "#e07b39", "dsd+bo": "#1b6ca8", "screen+bo": "#c44e52",
               "guess+bo": "#c44e52"}
     for ax, (r, name) in zip(axes, RESPONSES.items()):
         for m in TUNER_LABELS:

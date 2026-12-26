@@ -42,7 +42,6 @@ __all__ = [
     "plackett_burman",
     "random_design",
     "resolution",
-    "shrink_coded",
     "sobol",
 ]
 
@@ -459,21 +458,10 @@ def definitive_screening_from_columns(C: np.ndarray, categorical: np.ndarray) ->
     return np.vstack([top, bottom, centre])
 
 
-def shrink_coded(X: np.ndarray, shrink: float, categorical: Optional[Sequence[bool]] = None) -> np.ndarray:
-    """Pull the numeric columns of a coded design toward the centre by the factor ``shrink``."""
-    if not 0.0 < shrink <= 1.0:
-        raise ValueError("shrink must be in (0, 1]")
-    X = np.array(X, dtype=float, copy=True)
-    cat = np.zeros(X.shape[1], bool) if categorical is None else np.asarray(categorical, bool)
-    X[:, ~cat] *= shrink
-    return X
-
-
 def design_table(
     space,
     design: str = "dsd",
     *,
-    shrink: float = 1.0,
     n_runs: Optional[int] = None,
     seed=None,
     randomize: bool = False,
@@ -488,9 +476,9 @@ def design_table(
         design_table({"lr": (1e-4, 0.5, "log"), "layers": (1, 4), "act": ["relu", "tanh"]})
     """
     space = as_space(space)
-    cat = space.categorical_mask
-    X = coded_design(design, space.dim, n_runs=n_runs, categorical=cat, seed=seed, randomize=randomize)
-    X = shrink_coded(X, shrink, cat)
+    X = coded_design(
+        design, space.dim, n_runs=n_runs, categorical=space.categorical_mask, seed=seed, randomize=randomize
+    )
     configs = space.decode(space.coded_to_unit(X))
     try:
         import pandas as pd
