@@ -45,6 +45,19 @@ uv pip install -p .venv-vllm/bin/python --no-deps --prerelease allow \
 .venv-vllm/bin/hf download Qwen/Qwen3-0.6B
 ```
 
+## Paper 2: first runs of LoRA fine-tuning
+
+`run_lora.py` tunes eight LoRA settings of Qwen3-0.6B with 30 training runs and compares where the
+first 10 are placed. It uses the vLLM environment above; `finetune.py` is one training run.
+
+```bash
+bash benchmarks/run_paper2.sh start --pilot   # one task, 3 repeats
+bash benchmarks/run_paper2.sh start           # three tasks, 5 repeats; reuses the pilot's runs
+bash benchmarks/run_paper2.sh status          # also: log, stop
+```
+
+Results are in `output/lora/analysis/`.
+
 ### Options
 
 Each script takes `--workers` (default: CPU count - 2), `--out` and options that narrow the
