@@ -8,6 +8,9 @@ from the repository root after `uv sync --group bench`.
 | `run_oneshot.py` | 1. One-shot designs at equal run counts, with shrinkage (synthetic problems) | `output/oneshot/` |
 | `run_sequential.py` | 2. Initial design x continuation strategy vs random, Sobol' and TPE (synthetic) | `output/sequential/` |
 | `run_hpo.py` | 3. Tuning an MLP with 8 hyperparameters on four scikit-learn datasets | `output/hpo/` |
+| `run_screening.py` | 4. Which few of 8 parameters matter, from 17 runs (simulation) | `output/screening/` |
+| `run_vllm.py` | 4. Measurements of a real vLLM server (needs `.venv-vllm`, below) | `output/vllm/` |
+| `run_vllm_emulated.py` | 4. Many repeats on emulators of those measurements | `output/vllm_emulated/` |
 | `analyze.py` | Tables, figures and LaTeX macros for the paper | `output/<study>/analysis/` |
 | `run_all.sh` | All of the above | |
 
@@ -16,6 +19,33 @@ bash benchmarks/run_all.sh --quick   # smoke test, about a minute: output/*_quic
 bash benchmarks/run_all.sh           # full studies: output/oneshot, output/sequential, output/hpo
 MANUSCRIPT=manuscript bash benchmarks/run_all.sh   # also copy tables and figures to manuscript/generated
 ```
+
+### Running on a remote Mac
+
+`run_background.sh` runs `run_all.sh` detached from the terminal, so it keeps going after the
+SSH connection drops or the laptop is shut down. The Mac must stay on.
+
+```bash
+bash benchmarks/run_background.sh start    # start, or resume an interrupted run
+bash benchmarks/run_background.sh status   # progress
+bash benchmarks/run_background.sh log      # follow output/run_all.log
+bash benchmarks/run_background.sh stop
+```
+
+### vLLM environment
+
+The vLLM study needs Apple silicon and its own environment; `run_all.sh` skips it if
+`.venv-vllm` is missing. Nothing else should use the GPU while it runs.
+
+```bash
+uv venv --python 3.12 .venv-vllm
+uv pip install -p .venv-vllm/bin/python --no-deps --prerelease allow \
+  --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/nightly/cpu \
+  -r benchmarks/vllm-requirements.txt
+.venv-vllm/bin/hf download Qwen/Qwen3-0.6B
+```
+
+### Options
 
 Each script takes `--workers` (default: CPU count - 2), `--out` and options that narrow the
 study (`--problems`, `--dims`, `--instances`, `--methods`, ...; see `--help`). Runs are

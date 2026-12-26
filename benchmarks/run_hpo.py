@@ -61,10 +61,10 @@ def main():
     p.add_argument("--max-iter", type=int, default=30, help="training epochs of each MLP")
     p.add_argument("--methods", nargs="+", default=DEFAULT_METHODS, choices=list(METHODS))
     p.add_argument("--workers", type=int, default=default_workers())
-    p.add_argument("--quick", action="store_true", help="wine only, 1 instance, budget 22, 5 epochs")
+    p.add_argument("--quick", action="store_true", help="wine only, 2 instances, budget 22, 5 epochs")
     a = p.parse_args()
     if a.quick:
-        a.datasets, a.instances, a.budget, a.max_iter = ["wine"], 1, 22, 5
+        a.datasets, a.instances, a.budget, a.max_iter = ["wine"], 2, 22, 5
         a.out = a.out.with_name(a.out.name + "_quick")
     if a.budget < n_init(MLP_SPACE):
         p.error(f"budget must be at least the DSD size, {n_init(MLP_SPACE)}")

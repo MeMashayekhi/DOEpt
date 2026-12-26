@@ -611,6 +611,7 @@ def main():
     p.add_argument("--out", type=Path, default=Path("output"))
     p.add_argument("--suffix", default="")
     p.add_argument("--manuscript", type=Path, default=None, help="also copy tables and figures to DIR/generated")
+    p.add_argument("--studies", nargs="+", default=None, help="only these studies (default: all with results)")
     a = p.parse_args()
     studies = {
         "oneshot": (analyze_oneshot, "One"), "sequential": (analyze_sequential, "Seq"), "hpo": (analyze_hpo, ""),
@@ -619,8 +620,12 @@ def main():
         "vllm_emulated": (
             partial(analyze_vllm_emulated, latex_table=latex_table, save=save, rel_p=rel_p, holm=holm), "Vllm"),
     }
+    if unknown := set(a.studies or ()) - set(studies):
+        p.error(f"unknown studies {sorted(unknown)}; choose from {list(studies)}")
     all_numbers = []
     for study, (fn, prefix) in studies.items():
+        if a.studies and study not in a.studies:
+            continue
         res = a.out / f"{study}{a.suffix}" / "results.jsonl"
         if not res.exists():
             print(f"skip {study}: no {res}")

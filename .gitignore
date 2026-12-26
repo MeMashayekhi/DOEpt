@@ -3,6 +3,7 @@
 
 # Python environments and caches
 .venv/
+.venv-vllm/
 smac3_output/
 output/
 __pycache__/
