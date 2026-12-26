@@ -33,7 +33,6 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",
-    "scikit-learn>=1.4",
 ]
 
 [project.optional-dependencies]
@@ -48,9 +47,9 @@ Changelog = "https://github.com/MeMashayekhi/DOEpt/blob/main/CHANGELOG.md"
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "pandas>=2.2"]
 # Benchmarks of the paper (benchmarks/*.py)
-bench = ["pandas>=2.2", "matplotlib>=3.8", "optuna>=4"]
+bench = ["pandas>=2.2", "matplotlib>=3.8", "optuna>=4", "scikit-learn>=1.4"]
 # The ARCH neural-network meta-experiment (benchmarks/arch)
-arch = ["pandas>=2.2,<3", "matplotlib>=3.8", "statsmodels>=0.14", "tensorflow>=2.16"]
+arch = ["pandas>=2.2,<3", "scikit-learn>=1.4", "matplotlib>=3.8", "statsmodels>=0.14", "tensorflow>=2.16"]
 
 [tool.uv.build-backend]
 module-name = "doept"

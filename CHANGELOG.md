@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- The `"bo"` strategy: expected improvement is averaged over Gaussian processes drawn from
+  the posterior of the kernel parameters (`n_models`, default 16; 0 uses the best fit only),
+  its logarithm is maximized with gradients (LogEI), and values are modelled after a power
+  transform instead of as ranks.
+- scikit-learn is no longer a dependency.
+
 ### Removed
 
 - The `shrink` argument, `DEFAULT_SHRINK` and `designs.shrink_coded`. Structured designs now

@@ -13,13 +13,14 @@ from typing import Callable
 from doept import Optimizer
 from doept.designs import design_size
 
-#: name -> (initial design, strategy); "random", "sobol" and "tpe" are special
+#: name -> (initial design, strategy[, number of GPs averaged]); "random", "sobol" and "tpe" are special
 METHODS = {
     "random": ("random", "none"),
     "sobol": ("sobol", "none"),
     "tpe": (None, None),
     "dsd+bo": ("dsd", "bo"),
     "lhs+bo": ("lhs", "bo"),
+    "lhs+bo1": ("lhs", "bo", 0),  # the best fit only
     "sobol+bo": ("sobol", "bo"),
     "random+bo": ("random", "bo"),
     "dsd+zoom": ("dsd", "zoom"),
@@ -32,8 +33,8 @@ def n_init(space) -> int:
 
 
 def _run_doept(name, space, evaluate: Callable, budget: int, seed: int):
-    design, strategy = METHODS[name]
-    kwargs = {}
+    design, strategy, *n_models = METHODS[name]
+    kwargs = {"n_models": n_models[0]} if n_models else {}
     if design in ("random", "sobol", "lhs"):
         kwargs["n_init"] = budget if strategy == "none" else n_init(space)
     opt = Optimizer(space, budget, design=design, strategy=strategy, seed=seed, **kwargs)

@@ -23,10 +23,9 @@ from scipy import stats  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from runner import load_rows  # noqa: E402
 
-LABELS = {"tpe": "TPE", "lhs+bo": "LHS+BO", "lhs+prod": "LHS+BO, lr x scale", "sym+bo": "Symmetry-aware"}
+LABELS = {"tpe": "TPE", "lhs+bo": "LHS+BO"}
 #: chosen before the study was run: (what is tested, method, compared with)
-CONTRASTS = [("against LHS+BO", "sym+bo", "lhs+bo"), ("against TPE", "sym+bo", "tpe"),
-             ("against the simple product", "sym+bo", "lhs+prod"), ("simple product", "lhs+prod", "lhs+bo")]
+CONTRASTS = [("against TPE", "lhs+bo", "tpe")]
 
 
 def holm(p):
@@ -90,7 +89,7 @@ def main():
         rows += part
     pd.DataFrame(rows).round(4).to_csv(out / "contrasts.csv", index=False)
 
-    colors = {"tpe": "#3a9d5d", "lhs+bo": "#1b6ca8", "lhs+prod": "#e07b39", "sym+bo": "#c44e52"}
+    colors = {"tpe": "#3a9d5d", "lhs+bo": "#1b6ca8"}
     fig, ax = plt.subplots(figsize=(6.4, 3.4))
     for m in methods:
         ax.plot(ranks.columns, ranks.loc[m], color=colors[m], lw=1.6, label=LABELS[m])

@@ -25,7 +25,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
-from ._surrogate import propose
+from ._surrogate import N_MODELS, propose
 from .designs import _STRUCTURED, _canonical, coded_design, design_size
 from .space import Space, as_space
 
@@ -85,6 +85,8 @@ class Optimizer:
         strategy: ``"bo"`` (default), ``"zoom"`` or ``"none"``.
         n_init: runs of a space-filling initial design (default: the size of a DSD).
         zoom: factor by which the box shrinks at each stage of the ``"zoom"`` strategy.
+        n_models: Gaussian processes the ``"bo"`` strategy averages over, drawn from the
+            posterior of the kernel parameters; 0 uses only the best fit, which is faster.
         maximize: maximize instead of minimize.
         seed: seed or ``numpy.random.Generator``; the design is randomized with it.
     """
@@ -98,6 +100,7 @@ class Optimizer:
         strategy: str = "bo",
         n_init: Optional[int] = None,
         zoom: float = 0.5,
+        n_models: int = N_MODELS,
         maximize: bool = False,
         seed=None,
     ):
@@ -111,6 +114,9 @@ class Optimizer:
         if not 0.0 < zoom < 1.0:
             raise ValueError("zoom must be in (0, 1)")
         self.zoom = float(zoom)
+        if int(n_models) < 0:
+            raise ValueError("n_models must not be negative")
+        self.n_models = int(n_models)
         self.maximize = bool(maximize)
         self._rng = np.random.default_rng(seed)
         self._cat = self.space.categorical_mask
@@ -219,7 +225,7 @@ class Optimizer:
         if len(self._y) < 2 or np.ptp(y) == 0:
             return self._random_unseen()
         try:
-            return propose(U, y, self.space.snap, self._seen, self.space.features, self._rng)
+            return propose(U, y, self.space, self._seen, self._rng, self.n_models)
         except (ValueError, np.linalg.LinAlgError):  # pragma: no cover - degenerate fits
             return self._random_unseen()
 

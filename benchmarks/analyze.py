@@ -36,6 +36,7 @@ LABELS = {
     "tpe": "TPE",
     "dsd+bo": "DSD+BO",
     "lhs+bo": "LHS+BO",
+    "lhs+bo1": "LHS+BO, one fit",
     "sobol+bo": "Sobol'+BO",
     "random+bo": "Random+BO",
     "dsd+zoom": "DSD+zoom",
@@ -50,6 +51,7 @@ PROBLEM_LABELS = {"breast_cancer": "breast cancer"}
 STYLES = {
     "random": dict(color="#7f7f7f", ls="-"), "sobol": dict(color="#c44e52", ls=":"),
     "tpe": dict(color="#3a9d5d", ls="-"), "lhs+bo": dict(color="#e07b39", ls="-"),
+    "lhs+bo1": dict(color="#8c3d10", ls="-."),
     "sobol+bo": dict(color="#c44e52", ls="-"), "random+bo": dict(color="#7f7f7f", ls="--"),
     "dsd+bo": dict(color="#1b6ca8", ls="-"), "dsd+zoom": dict(color="#9b59b6", ls="-"),
     "lhs+zoom": dict(color="#e07b39", ls="--"),
@@ -57,7 +59,7 @@ STYLES = {
 EPS = 1e-12
 #: method -> letters-only key for LaTeX macro names
 KEYS = {
-    "random": "Random", "sobol": "Sobol", "tpe": "Tpe", "dsd+bo": "DsdBo", "lhs+bo": "LhsBo",
+    "random": "Random", "sobol": "Sobol", "tpe": "Tpe", "dsd+bo": "DsdBo", "lhs+bo": "LhsBo", "lhs+bo1": "LhsBoOne",
     "sobol+bo": "SobolBo", "random+bo": "RandomBo", "dsd+zoom": "DsdZoom", "lhs+zoom": "LhsZoom",
 }
 
@@ -341,12 +343,13 @@ def analyze_sequential(path: Path, out: Path, num: Numbers):
         ("dsd+bo", "random", "DsdBOVsRandom"),
         ("dsd+zoom", "random", "DsdZoomVsRandom"),
         ("lhs+bo", "random+bo", "LhsVsRandomBO"),
+        ("lhs+bo", "lhs+bo1", "AveragedVsOneFit"),
     ]:
         num.add("Win" + name, win(a, b), "{:.0f}")
 
     # anytime mean ranks
     fracs = np.linspace(0.1, 1.0, 19)
-    show = [m for m in ("random", "tpe", "lhs+bo", "dsd+bo", "dsd+zoom") if m in df.method.unique()]
+    show = [m for m in ("random", "tpe", "lhs+bo", "lhs+bo1", "dsd+bo", "dsd+zoom") if m in df.method.unique()]
     fig, axes = plt.subplots(1, df.dim.nunique(), figsize=(3.2 * df.dim.nunique(), 3.1), sharey=True, squeeze=False)
     for ax, dim in zip(axes[0], sorted(df.dim.unique())):
         sub = df[(df.dim == dim) & df.method.isin(show)]

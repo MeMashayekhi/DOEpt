@@ -11,6 +11,7 @@ from the repository root after `uv sync --group bench`.
 | `run_screening.py` | 4. Which few of 8 parameters matter, from 17 runs (simulation) | `output/screening/` |
 | `run_vllm.py` | 4. Measurements of a real vLLM server (needs `.venv-vllm`, below) | `output/vllm/` |
 | `run_vllm_emulated.py` | 4. Many repeats on emulators of those measurements | `output/vllm_emulated/` |
+| `time_bo.py` | Seconds BO needs to propose one run (prints a table) | |
 | `analyze.py` | Tables, figures and LaTeX macros for the paper | `output/<study>/analysis/` |
 | `run_all.sh` | All of the above | |
 
@@ -45,12 +46,11 @@ uv pip install -p .venv-vllm/bin/python --no-deps --prerelease allow \
 .venv-vllm/bin/hf download Qwen/Qwen3-0.6B
 ```
 
-## Paper 2: tuning LoRA with combined settings
+## Paper 2: tuning LoRA
 
 `run_lora.py` tunes eight LoRA settings of Qwen3-0.6B with 30 training runs on two text
-classification tasks. It compares TPE and LHS+BO with BO that is told which settings multiply
-each other (see its docstring). It uses the vLLM environment above; `finetune.py` is one
-training run.
+classification tasks, with TPE and with LHS+BO. It uses the vLLM environment above;
+`finetune.py` is one training run.
 
 ```bash
 bash benchmarks/run_paper2.sh start --instances 3   # two tasks, 3 repeats

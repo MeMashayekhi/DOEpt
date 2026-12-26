@@ -1,22 +1,6 @@
-"""Paper 2: does knowing how LoRA settings combine help to tune them?
+"""Paper 2: tuning the LoRA settings of a small language model with 30 training runs.
 
-The learning rate, the adapter scale and the rank all multiply the size of the weight update,
-so a change in one can be made up by another. A Gaussian process on the raw settings has to
-find this out from a few dozen training runs. Here it is told: the learning rate coordinate is
-replaced by a combined one, and the first runs are spread evenly along it.
-
-=============  =========================================  ======================================
-method         first 10 runs                              surrogate's learning rate coordinate
-=============  =========================================  ======================================
-tpe            Optuna's default start                     (no Gaussian process)
-lhs+bo         Latin hypercube                            learning rate
-lhs+prod       the same Latin hypercube                   learning rate x scale (simple control)
-sym+bo         Latin hypercube, even along the            learning rate x scale x rank
-               combined coordinate
-=============  =========================================  ======================================
-
-The combinations were chosen on banking77 (24 random configurations), which is therefore not
-among the default tasks.
+Compares TPE with BO started from a Latin hypercube of 10 runs.
 
     PYTHONPATH=src .venv-vllm/bin/python benchmarks/run_lora.py [--quick]
 
@@ -33,42 +17,14 @@ import math
 import sys
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from finetune import N_TEST, N_TRAIN, N_VAL, SPACE, TASKS, evaluate, load_task  # noqa: E402
 from runner import clean, run_tasks, write_config  # noqa: E402
 
-from doept import Optimizer, Space  # noqa: E402
-from doept.designs import coded_design  # noqa: E402
+from doept import Optimizer  # noqa: E402
 
-METHODS = ("tpe", "lhs+bo", "lhs+prod", "sym+bo")
-#: settings whose logarithm is added to that of the learning rate, for the surrogate
-COMBINED = {"lhs+bo": (), "lhs+prod": ("scale",), "sym+bo": ("scale", "rank")}
-TEST_TASKS = ("emotion", "ag_news")
-N_CANDIDATES = 1000  # Latin hypercubes that sym+bo chooses from
-
-
-class CombinedSpace(Space):
-    """``SPACE`` whose model inputs have log(learning rate x ``others``) for the learning rate.
-
-    The coordinate keeps the units of the learning rate's own one: a factor on any of the
-    settings moves it as far as the same factor on the learning rate.
-    """
-
-    def __init__(self, others):
-        super().__init__(SPACE)
-        self.others = others
-
-    def combined(self, u):
-        width = {p.name: np.log(p.high / p.low) for p in self.params if p.log}
-        lr = self.names.index("learning_rate")
-        return u[..., lr] + sum(u[..., self.names.index(n)] * width[n] / width["learning_rate"] for n in self.others)
-
-    def features(self, u):
-        X = super().features(u)  # one column per setting: none is categorical
-        X[:, self.names.index("learning_rate")] = self.combined(np.atleast_2d(u))
-        return X
+METHODS = ("tpe", "lhs+bo")
+TEST_TASKS = ("emotion", "ag_news")  # banking77 was used to try out ideas
 
 
 class Cache:
@@ -94,29 +50,8 @@ class Cache:
         return self.rows[key]
 
 
-def initial_design(space: CombinedSpace, method: str, n: int, seed: int) -> np.ndarray:
-    """First runs in unit-cube coordinates. ``sym+bo`` takes, out of many Latin hypercubes, the
-    one that comes closest to being one along the combined coordinate too: its runs are placed
-    nearest to the middles of ``n`` equally likely intervals."""
-    rng = np.random.default_rng([22, seed])
-    if method != "sym+bo":
-        return space.snap((coded_design("lhs", space.dim, n_runs=n, seed=rng) + 1) / 2)
-    reference = np.sort(space.combined(np.random.default_rng(0).random((100_000, space.dim))))
-    designs = [space.snap((coded_design("lhs", space.dim, n_runs=n, seed=rng) + 1) / 2) for _ in range(N_CANDIDATES)]
-    middles = (np.arange(n) + 0.5) / n
-
-    def unevenness(U):
-        return np.sum((np.searchsorted(reference, np.sort(space.combined(U))) / len(reference) - middles) ** 2)
-
-    return min(designs, key=unevenness)
-
-
-def run_bo(method, objective, budget, n_init, seed):
-    # an Optimizer whose initial design is replaced by ours
-    space = CombinedSpace(COMBINED[method])
-    opt = Optimizer(space, budget, design="random", n_init=n_init, strategy="bo", seed=seed)
-    U = initial_design(space, method, n_init, seed)
-    opt._queue, opt._seen = list(U), {tuple(np.round(u, 9)) for u in U}
+def run_bo(objective, budget, n_init, seed):
+    opt = Optimizer(SPACE, budget, design="lhs", n_init=n_init, seed=seed)
     while not opt.done:
         c = opt.ask()
         opt.tell(c, objective(c))
@@ -156,8 +91,8 @@ def worker(task) -> list:
               f"error {r['val_error']:.3f}, {r['seconds']:.0f}s", flush=True)
         return float("nan") if v is None else v
 
-    args = (objective, task["budget"], task["n_init"], 4000 + task["instance"])
-    run_tpe(*args) if task["method"] == "tpe" else run_bo(task["method"], *args)
+    run = run_tpe if task["method"] == "tpe" else run_bo
+    run(objective, task["budget"], task["n_init"], seed=4000 + task["instance"])
     keys = ("val_nll", "val_error", "test_nll", "test_error", "seconds")
     return [dict(task=task["task"], instance=task["instance"], method=task["method"], budget=task["budget"],
                  n_init=task["n_init"], chance_error=trace[0]["chance_error"], configs=[r["config"] for r in trace],
@@ -184,7 +119,7 @@ def main():
         load_task(t, 0)
     if a.download:
         return
-    write_config(a.out, vars(a) | {"combined": COMBINED, "sizes": sizes})
+    write_config(a.out, vars(a) | {"sizes": sizes})
     tasks = [dict(task_id=f"{t}|{i}|{m}", task=t, instance=i, method=m, budget=a.budget, n_init=a.n_init,
                   cache=str(a.out / "evaluations.jsonl"), sizes=sizes)
              for i in range(a.instances) for t in a.tasks for m in a.methods]

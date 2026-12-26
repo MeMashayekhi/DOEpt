@@ -222,6 +222,18 @@ class Space:
     def categorical_mask(self) -> np.ndarray:
         return np.array([isinstance(p, Categorical) for p in self.params])
 
+    @property
+    def numeric_columns(self) -> list:
+        """Columns of :meth:`features` that hold the numeric parameters, in order."""
+        out, start = [], 0
+        for p in self.params:
+            if isinstance(p, Categorical):
+                start += p.k
+            else:
+                out.append(start)
+                start += 1
+        return out
+
     def decode(self, u) -> Union[dict, list]:
         """Unit-cube point(s) to configuration dict(s)."""
         u = np.asarray(u, dtype=float)

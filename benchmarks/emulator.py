@@ -12,10 +12,24 @@ import warnings
 
 import numpy as np
 
-from doept._surrogate import fit_gp
-
 K = 3
 RESPONSES = {"e2e_mean": "latency", "ttft_mean": "TTFT", "tpot_mean": "TPOT"}
+
+
+def fit_gp(X, y, seed: int, n_restarts: int = 1):
+    """A Matern-5/2 GP with one length scale per coordinate and a small noise term."""
+    from sklearn.exceptions import ConvergenceWarning
+    from sklearn.gaussian_process import GaussianProcessRegressor
+    from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
+
+    kernel = ConstantKernel(1.0, (1e-2, 1e2)) * Matern(
+        length_scale=np.full(X.shape[1], 0.5), length_scale_bounds=(1e-2, 2e1), nu=2.5
+    ) + WhiteKernel(1e-4, (1e-8, 1e-1))
+    gp = GaussianProcessRegressor(kernel, normalize_y=True, n_restarts_optimizer=n_restarts, random_state=seed)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return gp.fit(X, y)
 
 
 class Emulator:

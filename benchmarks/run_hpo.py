@@ -23,7 +23,7 @@ from methods import METHODS, n_init, run  # noqa: E402
 from problems import HPO_DATASETS, MLP_SPACE, hpo  # noqa: E402
 from runner import default_workers, run_tasks, write_config  # noqa: E402
 
-DEFAULT_METHODS = ["random", "sobol", "tpe", "lhs+bo", "dsd+bo", "dsd+zoom"]
+DEFAULT_METHODS = ["random", "sobol", "tpe", "lhs+bo", "lhs+bo1", "dsd+bo", "dsd+zoom"]
 
 
 def _best(configs, values):

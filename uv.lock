@@ -277,8 +277,6 @@ source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "scikit-learn", version = "1.9.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scikit-learn", version = "1.10.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
@@ -292,6 +290,8 @@ pandas = [
 arch = [
     { name = "matplotlib" },
     { name = "pandas" },
+    { name = "scikit-learn", version = "1.9.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scikit-learn", version = "1.10.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "statsmodels" },
     { name = "tensorflow" },
 ]
@@ -299,6 +299,8 @@ bench = [
     { name = "matplotlib" },
     { name = "optuna" },
     { name = "pandas" },
+    { name = "scikit-learn", version = "1.9.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scikit-learn", version = "1.10.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 dev = [
     { name = "pandas" },
@@ -310,7 +312,6 @@ dev = [
 requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", marker = "extra == 'pandas'", specifier = ">=2.2" },
-    { name = "scikit-learn", specifier = ">=1.4" },
     { name = "scipy", specifier = ">=1.11" },
 ]
 provides-extras = ["pandas"]
@@ -319,6 +320,7 @@ provides-extras = ["pandas"]
 arch = [
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "pandas", specifier = ">=2.2,<3" },
+    { name = "scikit-learn", specifier = ">=1.4" },
     { name = "statsmodels", specifier = ">=0.14" },
     { name = "tensorflow", specifier = ">=2.16" },
 ]
@@ -326,6 +328,7 @@ bench = [
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "optuna", specifier = ">=4" },
     { name = "pandas", specifier = ">=2.2" },
+    { name = "scikit-learn", specifier = ">=1.4" },
 ]
 dev = [
     { name = "pandas", specifier = ">=2.2" },
