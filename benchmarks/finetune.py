@@ -16,22 +16,33 @@ import numpy as np
 
 from doept import Integer, Real, Space
 
-MODEL = "Qwen/Qwen3-0.6B"
+#: name -> (Hugging Face model, revision, number of layers); all have an Apache 2.0 licence
+MODELS = {
+    "qwen3-0.6b": ("Qwen/Qwen3-0.6B", "c1899de289a04d12100db370d81485cdf75e47ca", 28),
+    "smollm2-360m": ("HuggingFaceTB/SmolLM2-360M", "f8027fd0eaeea54caa13c31d31b9fdc459c38b49", 32),
+    "olmo2-1b": ("allenai/OLMo-2-0425-1B", "a1847dff35000b4271fa70afc5db10fd29fedbdf", 16),
+}
+MODEL = "qwen3-0.6b"
 MAX_TOKENS = 256
 N_TRAIN, PASSES, N_VAL, N_TEST = 1000, 2, 500, 1000
 
-SPACE = Space(
-    [
-        Real("learning_rate", 1e-6, 1e-2, log=True),
-        Integer("rank", 2, 64, log=True),
-        Real("scale", 0.25, 16.0, log=True),  # alpha / rank
-        Real("dropout", 0.0, 0.3),
-        Integer("batch_size", 2, 32, log=True),
-        Real("weight_decay", 1e-4, 0.3, log=True),
-        Integer("num_layers", 4, 28),  # the last layers that get adapters; the model has 28
-        Real("warmup", 0.0, 0.3),  # share of the steps
-    ]
-)
+
+def make_space(model: str = MODEL) -> Space:
+    return Space(
+        [
+            Real("learning_rate", 1e-6, 1e-2, log=True),
+            Integer("rank", 2, 64, log=True),
+            Real("scale", 0.25, 16.0, log=True),  # alpha / rank
+            Real("dropout", 0.0, 0.3),
+            Integer("batch_size", 2, 32, log=True),
+            Real("weight_decay", 1e-4, 0.3, log=True),
+            Integer("num_layers", 4, MODELS[model][2]),  # the last layers that get adapters
+            Real("warmup", 0.0, 0.3),  # share of the steps
+        ]
+    )
+
+
+SPACE = make_space()
 
 #: name -> (Hugging Face dataset, revision, label column)
 TASKS = {
@@ -42,21 +53,23 @@ TASKS = {
 
 
 @lru_cache(maxsize=1)
-def _model_path():
+def _model_path(model: str = MODEL):
     from huggingface_hub import snapshot_download
 
-    return snapshot_download(MODEL)
+    name, revision, _ = MODELS[model]
+    return snapshot_download(name, revision=revision, allow_patterns=["*.json", "*.txt", "*.safetensors"])
 
 
 @lru_cache(maxsize=1)
-def _tokenizer():
+def _tokenizer(model: str = MODEL):
     from transformers import AutoTokenizer
 
-    return AutoTokenizer.from_pretrained(_model_path())
+    return AutoTokenizer.from_pretrained(_model_path(model))
 
 
 @lru_cache(maxsize=2)
-def load_task(task: str, instance: int, n_train: int = N_TRAIN, n_val: int = N_VAL, n_test: int = N_TEST):
+def load_task(task: str, instance: int, n_train: int = N_TRAIN, n_val: int = N_VAL, n_test: int = N_TEST,
+              model: str = MODEL):
     """Tokenized (train, validation, test) sets; ``instance`` draws the examples.
 
     Training and validation examples are disjoint draws from the training split, and test
@@ -67,7 +80,7 @@ def load_task(task: str, instance: int, n_train: int = N_TRAIN, n_val: int = N_V
     name, revision, column = TASKS[task]
     data = load_dataset(name, revision=revision)
     labels = [s.replace("_", " ").lower() for s in data["train"].features[column].names]
-    tok = _tokenizer()
+    tok = _tokenizer(model)
     rng = np.random.default_rng([20, list(TASKS).index(task), instance])
     pick = rng.permutation(len(data["train"]))[: n_train + n_val]
     test = rng.permutation(len(data["test"]))[:n_test]
@@ -118,7 +131,8 @@ def _score(model, rows, size=50):
     return float(np.mean(nll)), float(np.mean(wrong))
 
 
-def evaluate(config: dict, task: str, instance: int, sizes: tuple = (N_TRAIN, N_VAL, N_TEST)) -> dict:
+def evaluate(config: dict, task: str, instance: int, sizes: tuple = (N_TRAIN, N_VAL, N_TEST),
+             model_name: str = MODEL) -> dict:
     """Train with ``config``; ``val_nll`` is the objective (``nan`` if training diverged)."""
     from pathlib import Path
 
@@ -131,10 +145,11 @@ def evaluate(config: dict, task: str, instance: int, sizes: tuple = (N_TRAIN, N_
     t0 = time.time()
     mx.clear_cache()  # memory of the previous training run
     mx.reset_peak_memory()
-    train, val, test, chance = load_task(task, instance, *sizes)
+    train, val, test, chance = load_task(task, instance, *sizes, model_name)
     n_train = len(train)
     mx.random.seed(instance)
-    model, _ = load_model(Path(_model_path()))
+    model, _ = load_model(Path(_model_path(model_name)))
+    model.set_dtype(mx.bfloat16)  # some models are stored in float32
     model.freeze()
     linear_to_lora_layers(model, int(config["num_layers"]),
                           dict(rank=int(config["rank"]), scale=float(config["scale"]), dropout=float(config["dropout"])))
