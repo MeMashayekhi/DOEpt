@@ -1,7 +1,24 @@
 # Benchmarks
 
-Scripts for the studies of the paper. They are not part of the installed package. Run them
-from the repository root after `uv sync --group bench`.
+Scripts for the study of the paper and for earlier studies. They are not part of the installed
+package. Run them from the repository root after `uv sync --group bench`.
+
+## The paper: tuning LLMs
+
+`run_llm.py` tunes the LoRA settings of Qwen3-8B and Qwen3-4B with 30 training runs, on the
+emulators of the BoLT benchmark (`llm_tasks.py` downloads them, 17 MB). It compares DSD+BO with
+random search, TPE, BoTorch and BO from other first runs; 200 seeds take about three minutes.
+
+```bash
+uv run --group bench --with botorch python benchmarks/run_llm.py    # output/llm/results.jsonl
+uv run --group bench python benchmarks/analyze_llm.py --manuscript ../manuscripts/DOEpt
+```
+
+`collect_lora.py` makes real LoRA training runs of three smaller models (SmolLM2-360M, Qwen3-0.6B,
+OLMo-2-1B) that cover the whole search space, to build emulators of them. It needs the vLLM
+environment below and takes one to three hours per model.
+
+## Earlier studies
 
 | Script | Study | Results |
 |---|---|---|
