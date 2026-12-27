@@ -13,12 +13,7 @@ jobs:
       - run: uv run ruff check src tests benchmarks
       - run: uv run pytest
       - name: Benchmark smoke test
-        run: |
-          cd benchmarks
-          uv run python run_oneshot.py --quick --out ../output/oneshot --workers 2
-          uv run python run_sequential.py --quick --out ../output/sequential --workers 2 --methods random tpe dsd+bo dsd+zoom
-          uv run python run_hpo.py --quick --out ../output/hpo --workers 2 --methods random dsd+bo
-          uv run python analyze.py --out ../output --suffix _quick
+        run: uv run python benchmarks/run_llm.py --seeds 2 --workers 2 --methods dsd+bo lhs+bo shuffled+bo tpe random --out output/smoke
 
   package:
     runs-on: ubuntu-latest

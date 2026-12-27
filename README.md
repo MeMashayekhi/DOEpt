@@ -81,14 +81,13 @@ fractional_factorial(8)          # resolution V: 64 runs
 
 ## Benchmarks and the paper
 
-The `benchmarks/` folder holds the studies of the paper (one-shot designs, sequential
-optimization on synthetic problems and MLP tuning). They write their results to `output/`;
-see [benchmarks/README.md](benchmarks/README.md).
+The `benchmarks/` folder holds the study of the paper: tuning the LoRA settings of language
+models with 30 training runs, compared with random search, TPE and BoTorch. See
+[benchmarks/README.md](benchmarks/README.md).
 
 ```bash
-uv sync --group bench
-bash benchmarks/run_all.sh --quick   # smoke test
-bash benchmarks/run_all.sh           # full studies
+uv run --group bench --with botorch python benchmarks/run_llm.py   # about three minutes
+uv run --group bench python benchmarks/analyze_llm.py
 ```
 
 The neural-network meta-experiment of the earlier ARCH paper (Mashayekhi and Allen, 2025)

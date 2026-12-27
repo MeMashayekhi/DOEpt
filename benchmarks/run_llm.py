@@ -21,9 +21,9 @@ from runner import default_workers, run_tasks, single_threaded, write_config  # 
 
 single_threaded()
 
-import methods  # noqa: E402
 import numpy as np  # noqa: E402
 from llm_tasks import BOLT, get_task  # noqa: E402
+from methods import random_search, tpe  # noqa: E402
 
 from doept import Optimizer  # noqa: E402
 from doept.designs import coded_design, design_size  # noqa: E402
@@ -61,7 +61,7 @@ def run_start(name, space, evaluate, seed):
         opt.tell(c, evaluate(c))
 
 
-def run_botorch(space, evaluate, seed, n_init=10):
+def run_botorch(space, evaluate, budget, seed, n_init=10):
     """BoTorch's default Gaussian process and log expected improvement after ``n_init`` Sobol' points."""
     import warnings
 
@@ -82,7 +82,7 @@ def run_botorch(space, evaluate, seed, n_init=10):
     if onehot and space.categorical_mask.sum() != 1:
         raise NotImplementedError("one categorical parameter at most")
     bounds = torch.stack([torch.zeros(width), torch.ones(width)]).double()
-    while len(y) < BUDGET:
+    while len(y) < budget:
         X = torch.tensor(space.features(U))
         Y = -torch.tensor(y).double()[:, None]
         model = SingleTaskGP(X, Y)  # standardizes the values itself
@@ -117,10 +117,9 @@ def worker(t) -> list:
     start = time.process_time()
     if t["method"] in STARTS:
         run_start(t["method"], task.space, evaluate, t["seed"])
-    elif t["method"] == "botorch":
-        run_botorch(task.space, evaluate, t["seed"])
     else:
-        methods.run(t["method"], task.space, evaluate, BUDGET, t["seed"])
+        run = {"botorch": run_botorch, "tpe": tpe, "random": random_search}[t["method"]]
+        run(task.space, evaluate, BUDGET, t["seed"])
     assert len(true) == BUDGET
     return [dict(task=t["task"], method=t["method"], seed=t["seed"], true=true, seen=seen,
                  cpu_seconds=time.process_time() - start)]
