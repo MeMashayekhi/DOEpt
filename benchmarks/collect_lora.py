@@ -5,7 +5,9 @@
 
 128 Sobol' points and three definitive screening designs, in random order, are followed by 48
 points near the best 12 so far, so the good region is well covered too. Results:
-output/llm/<model>.jsonl, one row per training run. A stopped collection continues where it was.
+output/llm/<model>.jsonl, one row per training run. ``--repeat`` then trains 8 of the
+configurations three more times with other seeds, to measure the noise
+(output/llm/<model>_repeats.jsonl). A stopped collection continues where it was.
 """
 
 from __future__ import annotations
@@ -35,11 +37,25 @@ def broad(space):
     return [out[i] for i in rng.permutation(len(out))]
 
 
+def repeat(model, rows, path):
+    """Train 8 configurations, spread evenly over those with an error below 50%, with 3 more seeds."""
+    good = sorted((r for r in rows if r["val_error"] < 0.5), key=lambda r: r["val_error"])
+    chosen = [good[i] for i in np.linspace(0, len(good) - 1, 8).round().astype(int)]
+    done = len(path.read_text().splitlines()) if path.exists() else 0
+    for r, seed in [(r, s) for s in (1, 2, 3) for r in chosen][done:]:
+        out = evaluate(r["config"], TASK, INSTANCE, (N_TRAIN, N_VAL, N_TEST), model, seed)
+        row = clean(dict(run=r["run"], seed=seed, model=model, task=TASK, config=r["config"], **out))
+        with open(path, "a") as f:
+            f.write(json.dumps(row) + "\n")
+        print(f"{model} run {r['run']} seed {seed}: error {r['val_error']} then {row['val_error']}, {row['seconds']:.0f}s", flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, choices=list(MODELS))
     p.add_argument("--limit", type=int, default=10**9, help="stop after this many runs in total")
     p.add_argument("--out", type=Path, default=Path("output/llm"))
+    p.add_argument("--repeat", action="store_true", help="also repeat 8 configurations")
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     path, space = a.out / f"{a.model}.jsonl", make_space(a.model)
@@ -62,6 +78,8 @@ def main():
         rows.append(row)
         print(f"{a.model} {i + 1}/{len(first) + N_LOCAL} {kind}: nll {row['val_nll']}, error {row['val_error']}, "
               f"{row['seconds']:.0f}s, {row['peak_gb']:.1f} GB", flush=True)
+    if a.repeat:
+        repeat(a.model, rows, a.out / f"{a.model}_repeats.jsonl")
 
 
 if __name__ == "__main__":

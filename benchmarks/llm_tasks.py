@@ -2,7 +2,8 @@
 
 ``qwen3-8b`` and ``qwen3-4b`` are the published emulators of the BoLT benchmark (LoRA on maths
 questions; the score is accuracy, https://github.com/chewwt/bolt, MIT licence). The others are
-emulators of our own LoRA training runs (``collect_lora.py``; the score is the validation loss).
+emulators of our own LoRA training runs (``collect_lora.py``, ``fit_emulators.py``; the score is
+the logarithm of the validation loss on emotion classification).
 Every task returns a value to minimize, without noise; ``noise`` is the standard deviation
 between repeated training runs.
 """
@@ -16,6 +17,8 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
+from finetune import MODELS, make_space
+from fit_emulators import FOLDER, predict
 
 from doept import Categorical, Integer, Real, Space
 
@@ -73,5 +76,21 @@ class Bolt:
         return -float((self.w["mlp.9.weight"] @ h + self.w["mlp.9.bias"])[0] * self.sd + self.mean)
 
 
+class Trained:
+    """Emulator of our training runs, written by ``fit_emulators.py``."""
+
+    def __init__(self, name: str):
+        self.space = make_space(name)
+        with np.load(FOLDER / "emulators" / f"{name}.npz") as f:
+            self.weights = dict(f)
+        self.noise = float(self.weights["noise"])
+
+    def __call__(self, config: dict) -> float:
+        return float(predict(self.weights, self.space.encode(config))[0])
+
+
+TASKS = (*BOLT, *MODELS)
+
+
 def get_task(name: str):
-    return Bolt(name)
+    return Bolt(name) if name in BOLT else Trained(name)

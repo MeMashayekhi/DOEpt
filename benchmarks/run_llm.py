@@ -22,7 +22,7 @@ from runner import default_workers, run_tasks, single_threaded, write_config  # 
 single_threaded()
 
 import numpy as np  # noqa: E402
-from llm_tasks import BOLT, get_task  # noqa: E402
+from llm_tasks import TASKS, get_task  # noqa: E402
 from methods import random_search, tpe  # noqa: E402
 
 from doept import Optimizer  # noqa: E402
@@ -128,7 +128,7 @@ def worker(t) -> list:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=Path("output/llm"))
-    p.add_argument("--tasks", nargs="+", default=list(BOLT))
+    p.add_argument("--tasks", nargs="+", default=list(TASKS), choices=TASKS)
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--seeds", type=int, default=200)
     p.add_argument("--workers", type=int, default=default_workers())

@@ -132,8 +132,10 @@ def _score(model, rows, size=50):
 
 
 def evaluate(config: dict, task: str, instance: int, sizes: tuple = (N_TRAIN, N_VAL, N_TEST),
-             model_name: str = MODEL) -> dict:
-    """Train with ``config``; ``val_nll`` is the objective (``nan`` if training diverged)."""
+             model_name: str = MODEL, seed: int | None = None) -> dict:
+    """Train with ``config``; ``val_nll`` is the validation loss (``nan`` if training diverged).
+
+    ``instance`` draws the examples and ``seed`` (default: the same) the order and the dropout."""
     from pathlib import Path
 
     import mlx.core as mx
@@ -147,7 +149,8 @@ def evaluate(config: dict, task: str, instance: int, sizes: tuple = (N_TRAIN, N_
     mx.reset_peak_memory()
     train, val, test, chance = load_task(task, instance, *sizes, model_name)
     n_train = len(train)
-    mx.random.seed(instance)
+    seed = instance if seed is None else seed
+    mx.random.seed(seed)
     model, _ = load_model(Path(_model_path(model_name)))
     model.set_dtype(mx.bfloat16)  # some models are stored in float32
     model.freeze()
@@ -174,7 +177,7 @@ def evaluate(config: dict, task: str, instance: int, sizes: tuple = (N_TRAIN, N_
         opt.update(model, g)
         return value
 
-    rng = np.random.default_rng([21, instance])
+    rng = np.random.default_rng([21, seed])
     order = np.concatenate([rng.permutation(n_train) for _ in range(PASSES)])
     model.train()
     diverged = False
