@@ -79,11 +79,11 @@ class Bolt:
 class Trained:
     """Emulator of our training runs, written by ``fit_emulators.py``."""
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, typical_noise: bool = False):
         self.space = make_space(name)
         with np.load(FOLDER / "emulators" / f"{name}.npz") as f:
             self.weights = dict(f)
-        self.noise = float(self.weights["noise"])
+        self.noise = float(self.weights["typical_noise" if typical_noise else "noise"])
 
     def __call__(self, config: dict) -> float:
         return float(predict(self.weights, self.space.encode(config))[0])
@@ -92,5 +92,7 @@ class Trained:
 TASKS = (*BOLT, *MODELS)
 
 
-def get_task(name: str):
-    return Bolt(name) if name in BOLT else Trained(name)
+def get_task(name: str, typical_noise: bool = False):
+    """``typical_noise``: the median over configurations instead of the root mean square, which a few
+    unstable configurations dominate (our own emulators only)."""
+    return Bolt(name) if name in BOLT else Trained(name, typical_noise)

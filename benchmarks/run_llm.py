@@ -105,7 +105,7 @@ def run_botorch(space, evaluate, budget, seed, n_init=10):
 
 
 def worker(t) -> list:
-    task = task_of(t["task"])
+    task = task_of(t["task"], t["typical_noise"])
     eps = np.random.default_rng([t["seed"], 7]).normal(0.0, task.noise, BUDGET)
     true, seen = [], []
 
@@ -131,12 +131,13 @@ def main():
     p.add_argument("--tasks", nargs="+", default=list(TASKS), choices=TASKS)
     p.add_argument("--methods", nargs="+", default=list(METHODS), choices=METHODS)
     p.add_argument("--seeds", type=int, default=200)
+    p.add_argument("--typical-noise", action="store_true", help="sensitivity check: median instead of pooled noise; use another --out")
     p.add_argument("--workers", type=int, default=default_workers())
     a = p.parse_args()
     for t in a.tasks:
         get_task(t)  # downloads what is missing
     write_config(a.out, vars(a))
-    tasks = [dict(task_id=f"{t}|{m}|{s}", task=t, method=m, seed=s) for s in range(1000, 1000 + a.seeds) for t in a.tasks for m in a.methods]
+    tasks = [dict(task_id=f"{t}|{m}|{s}", task=t, method=m, seed=s, typical_noise=a.typical_noise) for s in range(1000, 1000 + a.seeds) for t in a.tasks for m in a.methods]
     run_tasks(tasks, worker, a.out / "results.jsonl", a.workers)
 
 

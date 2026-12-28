@@ -71,12 +71,13 @@ def build(model):
     repeats = {}
     for r in read(FOLDER / f"{model}_repeats.jsonl"):
         repeats.setdefault(r["run"], [log_loss(rows[r["run"]])]).append(log_loss(r))
-    noise = float(np.sqrt(np.mean([np.var(v, ddof=1) for v in repeats.values()])))
+    variances = [np.var(v, ddof=1) for v in repeats.values()]
+    noise, typical = float(np.sqrt(np.mean(variances))), float(np.sqrt(np.median(variances)))
     weights = fit(X, y)
     (FOLDER / "emulators").mkdir(exist_ok=True)
     r2, rho = 1.0 - np.sum((p - y) ** 2) / np.sum((y - y.mean()) ** 2), spearmanr(p, y)[0]
-    np.savez(FOLDER / "emulators" / f"{model}.npz", noise=noise, r2=r2, rho=rho, **weights)
-    return f"{model}: {len(y)} runs, held-out R2 {r2:.2f}, rank correlation {rho:.2f}; noise of the log loss {noise:.3f}"
+    np.savez(FOLDER / "emulators" / f"{model}.npz", noise=noise, typical_noise=typical, r2=r2, rho=rho, **weights)
+    return f"{model}: {len(y)} runs, held-out R2 {r2:.2f}, rank correlation {rho:.2f}; noise of the log loss {noise:.3f} (median {typical:.3f})"
 
 
 if __name__ == "__main__":
