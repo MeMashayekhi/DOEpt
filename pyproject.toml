@@ -3,7 +3,7 @@ requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
 [project]
-name = "doept"
+name = "DOEpt"
 version = "0.1.0"
 description = "Black-box optimization that starts from an experimental design: definitive screening, Plackett-Burman and fractional factorial designs, followed by Bayesian optimization or sequential zooming."
 readme = "README.md"

@@ -3,7 +3,7 @@
 # It bumps the version, commits, pushes and releases. If the version was already raised,
 # for example by the pull request workflow, use make release instead.
 
-PACKAGE := doept
+PACKAGE := DOEpt
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
 TAG     := v$(VERSION)
 PART    ?= patch

@@ -15,8 +15,8 @@ interface for running evaluations yourself, for example in parallel.
 ## Install
 
 ```bash
-pip install doept            # numpy, scipy
-pip install "doept[pandas]"  # adds DataFrame output
+pip install DOEpt            # numpy, scipy
+pip install "DOEpt[pandas]"  # adds DataFrame output
 ```
 
 ## Quick start
