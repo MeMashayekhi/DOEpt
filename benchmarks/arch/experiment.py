@@ -1,6 +1,6 @@
 """Runs the ARCH meta-experiment: validates each design and optimizes the hyperparameters.
 
-Moved here from the ``doept`` package in version 0.2.0. Fixes over the code used for the
+Moved here from the ``doept`` package before its first release. Fixes over the code used for the
 2024 paper: the learning rate is passed as ``learning_rate`` (Keras 2.11+ ignored ``lr``),
 the scaler is fitted on the training split only, every cross-validation fold trains a new
 model, regression models have a linear output, and the regression-based optimizer

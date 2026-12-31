@@ -32,9 +32,8 @@ jobs:
           uv version --bump patch --no-sync
           new=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
           sed -i "s/^version: .*/version: $new/" CITATION.cff
-          sed -i "s/^__version__ = .*/__version__ = \"$new\"/" src/doept/__init__.py
           # Commit under the branch author's name so no bot is added as a contributor.
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          git commit -m "Bump version to $new" pyproject.toml uv.lock CITATION.cff src/doept/__init__.py
+          git commit -m "Bump version to $new" pyproject.toml uv.lock CITATION.cff
           git push origin "HEAD:$BRANCH"

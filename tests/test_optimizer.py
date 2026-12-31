@@ -104,3 +104,53 @@ def test_to_dataframe():
 def test_invalid_arguments(kwargs):
     with pytest.raises(ValueError):
         Optimizer(SPACE, 20, **kwargs)
+
+
+@pytest.mark.parametrize("strategy", ["bo", "zoom"])
+def test_tuple_and_numpy_choices(strategy):
+    space = {"hidden": [(64, 64), (128, 64), (32,)], "lr": np.logspace(-4, -1, 4), "x": (0.0, 1.0)}
+    res = minimize(lambda c: len(c["hidden"]) + c["lr"] + c["x"], space, 16, strategy=strategy, seed=0)
+    assert res.n_evals == 16
+    assert isinstance(res.x["hidden"], tuple)
+
+
+@pytest.mark.parametrize("strategy", ["bo", "zoom"])
+def test_batches_stay_within_the_budget_when_the_space_is_exhausted(strategy):
+    opt = Optimizer({"a": ["p", "q"], "b": ["r", "s"]}, 8, strategy=strategy, seed=0)
+    batch = opt.ask(20)
+    assert len(batch) == 8 and opt.done
+    assert len({tuple(c.values()) for c in batch}) == 4  # all four configurations, then repeats
+    opt.tell(batch, range(8))
+    assert opt.result().n_evals == 8 and not opt._pending
+
+
+@pytest.mark.parametrize("strategy", ["bo", "zoom"])
+def test_ranges_far_from_zero_use_the_whole_budget(strategy):
+    space = {"t": (1.7e9, 1.7e9 + 10.0), "y": (0.0, 1.0)}
+    res = minimize(lambda c: c["y"] + (c["t"] - 1.7e9), space, 20, strategy=strategy, seed=0)
+    assert res.n_evals == 20
+
+
+def test_results_told_out_of_order():
+    opt = Optimizer(SPACE, 20, seed=0)
+    batch = opt.ask(6)
+    opt.tell(batch[::-1], [objective(c) for c in batch[::-1]])
+    assert not opt._pending and opt.remaining == 14
+    opt.tell({"x": 0.1, "y": 0.2, "n": 3, "act": "relu"}, 1.0)  # never asked for: counts as well
+    assert opt.remaining == 13
+
+
+def test_n_models_through_minimize():
+    space = {"x": (0.0, 1.0), "y": (0.0, 1.0)}
+    res = minimize(lambda c: (c["x"] - 0.3) ** 2 + c["y"], space, 11, n_models=3, seed=0)
+    assert res.n_evals == 11
+    with pytest.raises(ValueError):
+        minimize(lambda c: c["x"], space, 11, n_models=-1)
+
+
+def test_no_budget_warns_unless_only_the_design_is_wanted(recwarn):
+    minimize(objective, SPACE, strategy="none", seed=0)
+    assert not recwarn
+    with pytest.warns(UserWarning, match="no budget"):
+        res = minimize(objective, SPACE, seed=0)
+    assert res.n_evals == res.n_init

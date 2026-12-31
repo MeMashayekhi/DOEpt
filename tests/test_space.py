@@ -85,3 +85,41 @@ def test_log_bounds_are_exact():
     assert p.from_unit(0.0) == 1e-4 and p.from_unit(1.0) == 0.5
     space = Space({"lr": (1e-4, 0.5, "log")})
     assert [space.decode(u)["lr"] for u in ([0.0], [1.0])] == [1e-4, 0.5]
+
+
+@pytest.mark.parametrize(
+    "choices",
+    [
+        [(64, 64), (128, 64)],
+        [(64, 64), (128,), ()],
+        [[64, 64], [128, 64]],
+        np.logspace(-4, -1, 4),
+        np.array([16, 32, 64]),
+        [None, "l1", True],
+        [1, 1.0, True],
+    ],
+)
+def test_choices_round_trip(choices):
+    space = Space({"c": choices, "x": (0.0, 1.0)})
+    configs = space.decode([[(i + 0.5) / len(choices), 0.5] for i in range(len(choices))])
+    assert [c["c"] for c in configs] == list(choices)
+    assert not any(isinstance(c["c"], np.generic) for c in configs)
+    assert space.decode(space.encode(configs)) == configs
+
+
+def test_numpy_value_of_a_python_choice():
+    space = Space({"c": [16, 32, 64]})
+    assert space.encode({"c": np.int64(32)}) == space.encode({"c": 32})
+
+
+def test_log_as_a_choice():
+    assert Space({"scale": ["linear", "sqrt", "log"]}).params[0].choices == ("linear", "sqrt", "log")
+    with pytest.raises(ValueError):  # a mistyped range, not three choices
+        Space({"lr": ("1e-4", 0.5, "log")})
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("nan")])
+def test_bounds_must_be_finite(bad):
+    for make in (lambda: Real("x", 0.0, bad), lambda: Real("x", -bad, 0.0), lambda: Integer("n", 1, bad)):
+        with pytest.raises(ValueError, match="finite"):
+            make()

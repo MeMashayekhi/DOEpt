@@ -77,8 +77,8 @@ class Optimizer:
     Args:
         space: a :class:`~doept.Space` or a mapping in shorthand, e.g.
             ``{"lr": (1e-4, 0.5, "log"), "layers": (1, 4), "act": ["relu", "tanh"]}``.
-        budget: total number of evaluations. Defaults to the size of the initial design,
-            which only makes sense with ``strategy="none"``.
+        budget: total number of evaluations. Defaults to the size of the initial design, which
+            leaves nothing for the ``"bo"`` and ``"zoom"`` strategies; they warn about it.
         design: initial design, one of ``"dsd"`` (definitive screening, default), ``"pb"``
             (Plackett-Burman), ``"ff5"`` (fractional factorial, resolution V), ``"full"``
             (two-level full factorial), ``"lhs"``, ``"sobol"`` or ``"random"``.
@@ -126,6 +126,12 @@ class Optimizer:
         self.budget = len(init) if budget is None else int(budget)
         if self.budget < 1:
             raise ValueError("budget must be positive")
+        if budget is None and strategy != "none":
+            warnings.warn(
+                f"no budget given: only the {len(init)} runs of the {self.design} design are evaluated and "
+                f"strategy {strategy!r} is not used; set budget, or strategy='none' for the design alone",
+                stacklevel=2,
+            )
         if len(init) > self.budget:
             warnings.warn(
                 f"the {self.design} design has {len(init)} runs but the budget is {self.budget}; "
@@ -136,7 +142,7 @@ class Optimizer:
         self.n_init = len(init)
         self._queue = [u for u in init]
         self._seen = {_key(u) for u in init}
-        self._pending: dict = {}
+        self._pending: list = []  # (key of the configuration, point), asked but not told
         self._radius = 1.0
         self._U: list = []
         self._y: list = []  # internal values: smaller is better, nan for failures
@@ -197,7 +203,7 @@ class Optimizer:
         return self.strategy == "none" and not self._queue
 
     def _model_data(self):
-        U = np.array(self._U + list(self._pending.values()))
+        U = np.array(self._U + [u for _, u in self._pending])
         y = np.array(self._y, dtype=float)
         finite = np.isfinite(y)
         fill = np.max(y[finite]) if finite.any() else 0.0
@@ -230,8 +236,16 @@ class Optimizer:
         except (ValueError, np.linalg.LinAlgError):  # pragma: no cover - degenerate fits
             return self._random_unseen()
 
+    def _point(self, config) -> np.ndarray:
+        """Canonical point of a configuration. ``ask`` and ``tell`` both match configurations by it:
+        for a range far from zero it differs from the proposed point by rounding errors."""
+        return self.space.snap(self.space.encode(config))
+
     def ask(self, n: Optional[int] = None):
-        """Next configuration to evaluate, or a list of ``n`` of them.
+        """Next configuration to evaluate, or a list of at most ``n`` of them.
+
+        The list is shorter when the budget or the design ends first. Configurations repeat
+        only when a finite space has no new ones left.
 
         Raises:
             RuntimeError: when the budget is spent or the design is finished.
@@ -244,10 +258,10 @@ class Optimizer:
             u = self._next()
             if u is None:
                 break
-            key = _key(u)
-            self._seen.add(key)
-            self._pending[key] = u
-            out.append(self.space.decode(u))
+            config = self.space.decode(u)
+            self._seen.add(_key(u))
+            self._pending.append((_key(self._point(config)), u))
+            out.append(config)
         if n is None:
             if not out:
                 raise RuntimeError("nothing left to ask: the budget is spent or the design is finished")
@@ -263,9 +277,11 @@ class Optimizer:
         if isinstance(config, dict):
             config, value = [config], [value]
         for c, v in zip(config, value, strict=True):
-            u = self.space.snap(self.space.encode(c))
+            u = self._point(c)
             key = _key(u)
-            self._pending.pop(key, None)
+            asked = next((i for i, (k, _) in enumerate(self._pending) if k == key), None)
+            if asked is not None:
+                del self._pending[asked]
             self._seen.add(key)
             v = float("nan") if v is None else float(v)
             v = v if math.isfinite(v) else float("nan")
@@ -306,6 +322,7 @@ def minimize(
     strategy: str = "bo",
     n_init: Optional[int] = None,
     zoom: float = 0.5,
+    n_models: int = 0,
     seed=None,
     callback: Optional[Callable[[OptimizeResult], Any]] = None,
     catch: tuple = (),
@@ -332,6 +349,7 @@ def minimize(
         strategy=strategy,
         n_init=n_init,
         zoom=zoom,
+        n_models=n_models,
         maximize=maximize,
         seed=seed,
     )

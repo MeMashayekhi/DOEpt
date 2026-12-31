@@ -7,6 +7,7 @@ cube with ``u = (c + 1) / 2``.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence, Union
 
@@ -21,6 +22,15 @@ def _check_name(name: str) -> str:
     return name
 
 
+def _check_range(name: str, low, high, log: bool) -> None:
+    if not (math.isfinite(low) and math.isfinite(high)):
+        raise ValueError(f"{name}: bounds must be finite")
+    if not low < high:
+        raise ValueError(f"{name}: low must be smaller than high")
+    if log and low <= 0:
+        raise ValueError(f"{name}: a log-scale parameter needs low > 0")
+
+
 @dataclass(frozen=True)
 class Real:
     """A continuous parameter in ``[low, high]``, on a log scale when ``log=True``."""
@@ -32,10 +42,7 @@ class Real:
 
     def __post_init__(self):
         _check_name(self.name)
-        if not float(self.low) < float(self.high):
-            raise ValueError(f"{self.name}: low must be smaller than high")
-        if self.log and self.low <= 0:
-            raise ValueError(f"{self.name}: a log-scale parameter needs low > 0")
+        _check_range(self.name, self.low, self.high, self.log)
 
     def _scale(self, value):
         return np.log(value) if self.log else np.asarray(value, dtype=float)
@@ -70,12 +77,9 @@ class Integer:
 
     def __post_init__(self):
         _check_name(self.name)
+        _check_range(self.name, self.low, self.high, self.log)
         if int(self.low) != self.low or int(self.high) != self.high:
             raise ValueError(f"{self.name}: integer bounds must be whole numbers")
-        if not self.low < self.high:
-            raise ValueError(f"{self.name}: low must be smaller than high")
-        if self.log and self.low <= 0:
-            raise ValueError(f"{self.name}: a log-scale parameter needs low > 0")
 
     def _real(self):
         return Real(self.name, float(self.low), float(self.high), self.log)
@@ -93,9 +97,14 @@ class Integer:
         return int(v)
 
 
+def _plain(value):
+    """NumPy scalars as Python ones, so that a choice has the same ``repr`` in both forms."""
+    return value.item() if isinstance(value, np.generic) else value
+
+
 @dataclass(frozen=True)
 class Categorical:
-    """A parameter taking one of ``choices``.
+    """A parameter taking one of ``choices``, which can be any objects, tuples included.
 
     The unit interval is split into ``len(choices)`` equal buckets. Designs place the low
     level (-1) in the first choice and the high level (+1) in the last; a three-level design
@@ -109,7 +118,7 @@ class Categorical:
 
     def __post_init__(self):
         _check_name(self.name)
-        object.__setattr__(self, "choices", tuple(self.choices))
+        object.__setattr__(self, "choices", tuple(_plain(c) for c in self.choices))
         if len(self.choices) < 2:
             raise ValueError(f"{self.name}: a categorical parameter needs at least two choices")
         if len(set(map(repr, self.choices))) != len(self.choices):
@@ -129,20 +138,18 @@ class Categorical:
         return [self.choices[i] for i in idx]
 
     def to_unit(self, value):
-        values = np.atleast_1d(np.asarray(value, dtype=object))
-        reprs = [repr(c) for c in self.choices]
+        """Unit coordinate of one choice. Choices are compared by ``repr``: 1, 1.0 and True differ."""
         try:
-            idx = np.array([reprs.index(repr(v)) for v in values])
+            idx = [repr(c) for c in self.choices].index(repr(_plain(value)))
         except ValueError as err:
             raise ValueError(f"{self.name}: {value!r} is not one of {self.choices}") from err
-        u = (idx + 0.5) / self.k
-        return u if np.ndim(value) else float(u[0])
+        return (idx + 0.5) / self.k
 
     def snap(self, u):
         return (self.index(u) + 0.5) / self.k
 
     def to_python(self, v):
-        return v.item() if hasattr(v, "item") else v
+        return v
 
 
 Parameter = Union[Real, Integer, Categorical]
@@ -156,8 +163,9 @@ def _from_shorthand(name: str, spec: Any) -> Parameter:
     """Build a parameter from the dictionary shorthand.
 
     ``(low, high)`` or ``[low, high]`` with two numbers is a range: integer when both are
-    integers, real otherwise. A third element ``"log"`` puts it on a log scale. Any other
-    sequence is a list of categorical choices.
+    integers, real otherwise. A third element ``"log"`` after numbers puts it on a log
+    scale. Any other sequence is a list of categorical choices; use :class:`Categorical` for
+    a choice between two numbers.
     """
     if isinstance(spec, (Real, Integer, Categorical)):
         if spec.name != name:
@@ -166,7 +174,7 @@ def _from_shorthand(name: str, spec: Any) -> Parameter:
     if isinstance(spec, (str, bytes)) or not isinstance(spec, Iterable):
         raise ValueError(f"{name}: give (low, high), (low, high, 'log') or a list of choices")
     spec = list(spec)
-    log = len(spec) == 3 and spec[2] == "log"
+    log = len(spec) == 3 and isinstance(spec[2], str) and spec[2] == "log" and any(map(_is_number, spec[:2]))
     bounds = spec[:2] if log else spec
     if len(bounds) == 2 and all(_is_number(b) for b in bounds):
         lo, hi = sorted(bounds)

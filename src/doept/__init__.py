@@ -12,12 +12,18 @@ See :func:`minimize`, :class:`Optimizer` (ask and tell), :class:`Space` and the 
 generators in :mod:`doept.designs`.
 """
 
+from importlib.metadata import PackageNotFoundError as _PackageNotFoundError
+from importlib.metadata import version as _version
+
 from . import designs
 from .designs import DESIGNS, coded_design, design_table
 from .optimizer import STRATEGIES, Optimizer, OptimizeResult, maximize, minimize
 from .space import Categorical, Integer, Real, Space
 
-__version__ = "0.2.0"
+try:
+    __version__ = _version("doept")  # single source: pyproject.toml
+except _PackageNotFoundError:  # run from the source tree without installing it
+    __version__ = "0+unknown"
 
 __all__ = [
     "DESIGNS",

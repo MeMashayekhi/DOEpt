@@ -5,15 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}  # otherwise uv run goes back to the version in .python-version
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --group bench --python ${{ matrix.python }}
+      - run: uv sync --group bench
       - run: uv run ruff check src tests benchmarks
       - run: uv run pytest
-      - name: Benchmark smoke test
-        run: uv run python benchmarks/run_llm.py --seeds 2 --workers 2 --methods dsd+bo lhs+bo shuffled+bo tpe random --out output/smoke
+      - name: Benchmark smoke test  # on the emulators that can be downloaded
+        run: uv run python benchmarks/run_llm.py --tasks qwen3-8b qwen3-4b --seeds 2 --workers 2 --methods dsd+bo lhs+bo shuffled+bo tpe random --out output/smoke
 
   package:
     runs-on: ubuntu-latest

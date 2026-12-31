@@ -41,7 +41,9 @@ result.x, result.fun
 
 `(low, high)` with two integers is an integer range, with a float it is a real range, and a
 third element `"log"` puts it on a log scale. Any other list is a set of categorical
-choices. You can also build the space from `Real`, `Integer` and `Categorical` objects.
+choices, which can be any objects, such as `[(64, 64), (128, 64)]`. Two numbers are always a
+range: for a choice between 16 and 32 use `Categorical("batch_size", [16, 32])`. You can also
+build the space from `Real`, `Integer` and `Categorical` objects.
 
 ### Choosing the design and strategy
 
@@ -83,7 +85,7 @@ fractional_factorial(8)          # resolution V: 64 runs
 
 The `benchmarks/` folder holds the study of the paper: tuning the LoRA settings of language
 models with 30 training runs, compared with random search, TPE and BoTorch. See
-[benchmarks/README.md](benchmarks/README.md).
+[benchmarks/README.md](https://github.com/MeMashayekhi/DOEpt/blob/main/benchmarks/README.md).
 
 ```bash
 uv run --group bench --with botorch python benchmarks/run_llm.py   # about three minutes
@@ -101,14 +103,16 @@ uv run pytest
 uv run ruff check src tests benchmarks
 ```
 
-Releases: raise `version` in `pyproject.toml` (and `__version__` in `src/doept/__init__.py`),
-add an entry to `CHANGELOG.md`, then publish a GitHub release tagged `v<version>`. The
-`Publish to PyPI` workflow builds the package and uploads it with trusted publishing.
+Releases: the version is set in `pyproject.toml` only. Add an entry to `CHANGELOG.md`, commit,
+then run `make release` to publish the current version or `make publish [PART=minor]` to raise
+it first. Both check the repository, ask for confirmation and create a GitHub release tagged
+`v<version>`; the `Publish to PyPI` workflow then builds the package and uploads it with
+trusted publishing.
 
 ## Citing
 
-See [CITATION.cff](CITATION.cff).
+See [CITATION.cff](https://github.com/MeMashayekhi/DOEpt/blob/main/CITATION.cff).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/MeMashayekhi/DOEpt/blob/main/LICENSE).
